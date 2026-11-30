@@ -1,6 +1,20 @@
 import { useCallback, useState } from "react";
 import api from "api/api";
 
+// 로그인 사용자 ID (반응 여부 조회·반응/댓글 작성자 기준)
+const getLoginUserId = () => String(localStorage.getItem("user_id") || "").trim();
+
+// 서버의 반응 집계 문자열("LIKE:3,LAUGH:1")을 { LIKE: 3, LAUGH: 1 } 형태로 풀어 넣는 함수
+const withReactionCounts = (item) => {
+  if (!item) return item;
+  const reaction_counts = {};
+  String(item.reaction_summary || "").split(",").forEach((pair) => {
+    const [type, cnt] = pair.split(":");
+    if (type) reaction_counts[type] = Number(cnt) || 0;
+  });
+  return { ...item, reaction_counts };
+};
+
 export default function useHeadofficeNoticeData() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -9,12 +23,14 @@ export default function useHeadofficeNoticeData() {
   const [saving, setSaving] = useState(false);
   const [noticeFiles, setNoticeFiles] = useState([]);
 
-  // GET /HeadOffice/NoticeList
-  const loadList = useCallback(async () => {
+  // GET /HeadOffice/NoticeList?board_type={NOTICE|CREATIVE|HUMOR}
+  const loadList = useCallback(async (boardType = "NOTICE") => {
     setLoading(true);
     try {
-      const res = await api.get("/HeadOffice/NoticeList");
-      setRows(Array.isArray(res.data) ? res.data : []);
+      const res = await api.get("/HeadOffice/NoticeList", {
+        params: { board_type: boardType, login_user_id: getLoginUserId() },
+      });
+      setRows(Array.isArray(res.data) ? res.data.map(withReactionCounts) : []);
     } catch (e) {
       console.error("공지사항 목록 조회 실패:", e);
       setRows([]);
@@ -28,12 +44,13 @@ export default function useHeadofficeNoticeData() {
     setDetailLoading(true);
     try {
       const [detailRes, filesRes] = await Promise.all([
-        api.get("/HeadOffice/NoticeDetail", { params: { idx } }),
+        api.get("/HeadOffice/NoticeDetail", { params: { idx, login_user_id: getLoginUserId() } }),
         api.get("/HeadOffice/NoticeFileList", { params: { notice_idx: idx } }),
       ]);
-      setDetail(detailRes.data || null);
+      const detailData = detailRes.data ? withReactionCounts(detailRes.data) : null;
+      setDetail(detailData);
       setNoticeFiles(Array.isArray(filesRes.data) ? filesRes.data : []);
-      return detailRes.data || null;
+      return detailData;
     } catch (e) {
       console.error("공지사항 상세 조회 실패:", e);
       setDetail(null);
@@ -46,11 +63,12 @@ export default function useHeadofficeNoticeData() {
 
   // POST /HeadOffice/NoticeSave (upsert)
   // 반환값: { ok: true, idx } | { ok: false }
-  const saveNotice = useCallback(async ({ editIdx, title, content, largeType, middleType, expireDt, userId }) => {
+  const saveNotice = useCallback(async ({ editIdx, boardType, title, content, largeType, middleType, expireDt, userId }) => {
     setSaving(true);
     try {
       const res = await api.post("/HeadOffice/NoticeSave", {
         idx: editIdx || null,
+        board_type: boardType || "NOTICE",
         title,
         content,
         large_type: largeType,
@@ -85,8 +103,11 @@ export default function useHeadofficeNoticeData() {
   // 첨부파일 동기화: 삭제 대상 삭제 후 신규 파일 업로드
   // pendingFiles: Array<{ file: File, name: string }>
   // deletedFileOrders: Set<number> (삭제할 image_order)
-  const syncNoticeFiles = useCallback(async ({ noticeIdx, pendingFiles, deletedFileOrders, existingFiles }) => {
-    if (!noticeIdx) return;
+  // 반환값: { uploadedOrders } = 업로드한 파일 순서대로 서버가 매긴 image_order 배열
+  // pendingCaptions: pendingFiles와 같은 순서의 이미지 설명 배열 (선택)
+  const syncNoticeFiles = useCallback(async ({ noticeIdx, pendingFiles, pendingCaptions = [], deletedFileOrders, existingFiles }) => {
+    const uploadedOrders = [];
+    if (!noticeIdx) return { uploadedOrders };
 
     // 삭제
     const toDelete = (existingFiles || []).filter((f) => deletedFileOrders.has(Number(f.image_order)));
@@ -105,13 +126,40 @@ export default function useHeadofficeNoticeData() {
       const formData = new FormData();
       formData.append("notice_idx", String(noticeIdx));
       pendingFiles.forEach((pf) => formData.append("files", pf.file));
+      formData.append("captions", JSON.stringify(pendingFiles.map((_, i) => pendingCaptions[i] || "")));
       try {
-        await api.post("/HeadOffice/NoticeFilesUpload", formData, {
+        const res = await api.post("/HeadOffice/NoticeFilesUpload", formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
+        (res.data?.files || []).forEach((f) => uploadedOrders.push(Number(f.image_order)));
       } catch (e) {
         console.error("공지 파일 업로드 실패:", e);
       }
+    }
+    return { uploadedOrders };
+  }, []);
+
+  // POST /HeadOffice/NoticeFileCaptionSave
+  // captions: [{ image_order, caption }] → 저장된 첨부 이미지 설명 수정 (빈 값은 설명 삭제)
+  const saveNoticeFileCaptions = useCallback(async ({ noticeIdx, captions }) => {
+    try {
+      await api.post("/HeadOffice/NoticeFileCaptionSave", { notice_idx: noticeIdx, captions });
+      return true;
+    } catch (e) {
+      console.error("첨부 이미지 설명 저장 실패:", e);
+      return false;
+    }
+  }, []);
+
+  // POST /HeadOffice/NoticeFileReorder
+  // orders: 화면 순서대로 나열한 현재 image_order 배열 → 서버에서 1부터 다시 매김
+  const reorderNoticeFiles = useCallback(async ({ noticeIdx, orders }) => {
+    try {
+      await api.post("/HeadOffice/NoticeFileReorder", { notice_idx: noticeIdx, orders });
+      return true;
+    } catch (e) {
+      console.error("첨부파일 순서 저장 실패:", e);
+      return false;
     }
   }, []);
 
@@ -120,6 +168,105 @@ export default function useHeadofficeNoticeData() {
     setNoticeFiles([]);
     setDetail(null);
   }, []);
+
+  // 피드에서 사진을 눌렀을 때 해당 글의 첨부파일만 따로 조회하는 함수 (상세 상태는 건드리지 않음)
+  const fetchNoticeFiles = useCallback(async (idx) => {
+    try {
+      const res = await api.get("/HeadOffice/NoticeFileList", { params: { notice_idx: idx } });
+      return Array.isArray(res.data) ? res.data : [];
+    } catch (e) {
+      console.error("첨부파일 조회 실패:", e);
+      return [];
+    }
+  }, []);
+
+  // 목록 행과 열려 있는 상세 데이터에 같은 변경을 반영하는 함수 (반응·댓글 수 갱신용)
+  const patchPost = useCallback((idx, patchFn) => {
+    setRows((prev) => prev.map((r) => (Number(r.idx) === Number(idx) ? { ...r, ...patchFn(r) } : r)));
+    setDetail((prev) => (prev && Number(prev.idx) === Number(idx) ? { ...prev, ...patchFn(prev) } : prev));
+  }, []);
+
+  // POST /HeadOffice/NoticeReactionToggle
+  // 반응을 누르거나 취소하고 화면의 반응 수·내 반응 표시를 갱신. 실패 시 false 반환
+  const toggleReaction = useCallback(async ({ idx, reactionType }) => {
+    try {
+      const res = await api.post("/HeadOffice/NoticeReactionToggle", {
+        notice_idx: idx,
+        reaction_type: reactionType,
+        user_id: getLoginUserId(),
+      });
+      if (res.data?.code !== 200) return false;
+      const active = !!res.data.active;
+      patchPost(idx, (item) => {
+        const mine = new Set(String(item.my_reactions || "").split(",").filter(Boolean));
+        if (active) mine.add(reactionType);
+        else mine.delete(reactionType);
+        const counts = { ...(item.reaction_counts || {}) };
+        counts[reactionType] = Math.max(0, (Number(counts[reactionType]) || 0) + (active ? 1 : -1));
+        return { reaction_counts: counts, my_reactions: Array.from(mine).join(",") };
+      });
+      return true;
+    } catch (e) {
+      console.error("반응 저장 실패:", e);
+      return false;
+    }
+  }, [patchPost]);
+
+  // GET /HeadOffice/NoticeCommentList
+  const loadComments = useCallback(async (idx) => {
+    try {
+      const res = await api.get("/HeadOffice/NoticeCommentList", { params: { notice_idx: idx } });
+      return Array.isArray(res.data) ? res.data : [];
+    } catch (e) {
+      console.error("댓글 조회 실패:", e);
+      return null;
+    }
+  }, []);
+
+  // POST /HeadOffice/NoticeCommentSave → 성공 시 목록의 댓글 수 +1
+  const saveComment = useCallback(async ({ idx, content }) => {
+    try {
+      const res = await api.post("/HeadOffice/NoticeCommentSave", {
+        notice_idx: idx,
+        content,
+        user_id: getLoginUserId(),
+      });
+      if (res.data?.code !== 200) return false;
+      patchPost(idx, (item) => ({ comment_cnt: (Number(item.comment_cnt) || 0) + 1 }));
+      return true;
+    } catch (e) {
+      console.error("댓글 저장 실패:", e);
+      return false;
+    }
+  }, [patchPost]);
+
+  // POST /HeadOffice/NoticeCommentUpdate → 본인 댓글 내용 수정
+  const updateComment = useCallback(async ({ commentIdx, content }) => {
+    try {
+      const res = await api.post("/HeadOffice/NoticeCommentUpdate", {
+        idx: commentIdx,
+        content,
+        user_id: getLoginUserId(),
+      });
+      return res.data?.code === 200;
+    } catch (e) {
+      console.error("댓글 수정 실패:", e);
+      return false;
+    }
+  }, []);
+
+  // POST /HeadOffice/NoticeCommentDelete → 성공 시 목록의 댓글 수 -1
+  const deleteComment = useCallback(async ({ idx, commentIdx }) => {
+    try {
+      const res = await api.post("/HeadOffice/NoticeCommentDelete", { idx: commentIdx, user_id: getLoginUserId() });
+      if (res.data?.code !== 200) return false;
+      patchPost(idx, (item) => ({ comment_cnt: Math.max(0, (Number(item.comment_cnt) || 0) - 1) }));
+      return true;
+    } catch (e) {
+      console.error("댓글 삭제 실패:", e);
+      return false;
+    }
+  }, [patchPost]);
 
   return {
     rows,
@@ -134,5 +281,13 @@ export default function useHeadofficeNoticeData() {
     deleteNotice,
     syncNoticeFiles,
     clearNoticeFiles,
+    fetchNoticeFiles,
+    reorderNoticeFiles,
+    saveNoticeFileCaptions,
+    toggleReaction,
+    loadComments,
+    saveComment,
+    updateComment,
+    deleteComment,
   };
 }

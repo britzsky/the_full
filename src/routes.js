@@ -150,7 +150,7 @@ const routes = [
       },
       {
         type: "collapse",
-        name: "📢 공지사항",
+        name: "📋 게시판",
         key: "headoffice_notices",
         route: "/headoffice/notices",
         component: <HeadofficeNotice />,

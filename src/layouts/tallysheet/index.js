@@ -35,11 +35,203 @@ import api from "api/api";
 import PropTypes from "prop-types";
 import { API_BASE_URL } from "config";
 import ExcelJS from "exceljs";
+import Chart from "chart.js/auto";
 import DownloadIcon from "@mui/icons-material/Download";
 import PreviewOverlay from "utils/PreviewOverlay";
 import DailyBudgetChart from "utils/DailyBudgetChart";
 import TallyWeekOverPanel from "utils/TallyWeekOverPanel";
-import { filterTallyRowsByVisibility } from "utils/tallyBudgetWeeks";
+import {
+  buildDailyFoodUsed,
+  evaluateBudgetWeeks,
+  fetchWeekOverList,
+  filterTallyRowsByVisibility,
+} from "utils/tallyBudgetWeeks";
+
+// 화면과 같은 색상과 일자 기준으로 누적 예산·사용금액 그래프를 엑셀에 삽입합니다.
+const addDailyBudgetExcelChart = (workbook, sheet, startRow, title, dailyBudget, data) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 820;
+  canvas.height = 260;
+  const formatWon = (amount) => `${Math.round(amount).toLocaleString("ko-KR")}원`;
+  const chart = new Chart(canvas, {
+    type: "line",
+    data: {
+      labels: data.map(({ day }) => `${day}일`),
+      datasets: [
+        {
+          label: `누적 예산 (일 ${formatWon(dailyBudget)})`,
+          data: data.map(({ budget }) => budget),
+          borderColor: "#e53935",
+          borderDash: [6, 4],
+          borderWidth: 2,
+          pointRadius: 0,
+        },
+        {
+          label: "식자재 누적 사용금액",
+          data: data.map(({ used }) => used),
+          borderColor: "#1e88e5",
+          backgroundColor: "#1e88e5",
+          borderWidth: 2,
+          pointRadius: 2,
+        },
+      ],
+    },
+    plugins: [{
+      id: "tallyExcelChartBackground",
+      // 엑셀에 삽입되는 그래프 이미지 전체를 흰색으로 채웁니다.
+      beforeDraw: ({ ctx, width, height }) => {
+        ctx.save();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      },
+    }],
+    options: {
+      responsive: false,
+      animation: false,
+      devicePixelRatio: 2,
+      plugins: {
+        title: { display: true, text: title },
+        legend: { position: "bottom" },
+      },
+      scales: {
+        x: { ticks: { autoSkip: false, maxRotation: 0, font: { size: 10 } } },
+        y: { ticks: { callback: formatWon, font: { size: 10 } } },
+      },
+    },
+  });
+
+  try {
+    const imageId = workbook.addImage({ base64: chart.toBase64Image(), extension: "png" });
+    sheet.addImage(imageId, {
+      tl: { col: 5, row: startRow - 1 },
+      ext: { width: 820, height: 260 },
+      editAs: "oneCell",
+    });
+  } finally {
+    chart.destroy();
+  }
+};
+
+// 현재월·전월 각각의 주차 검토 내역과 거래처별 누적 금액 그래프를 추가합니다.
+const appendBudgetExcelSheets = async (workbook, reports, sheetLabels) => {
+  const weekColumns = [
+    { header: "거래처", width: 26 },
+    { header: "조회 연월", width: 12 },
+    { header: "주차", width: 9 },
+    { header: "시작일", width: 13 },
+    { header: "종료일", width: 13 },
+    { header: "상태", width: 9 },
+    { header: "누적 예산", width: 16, style: { numFmt: "#,##0" } },
+    { header: "누적 사용금액", width: 16, style: { numFmt: "#,##0" } },
+    { header: "예산 대비", width: 12, style: { numFmt: "0.00%" } },
+    { header: "초과 사유", width: 52, style: { alignment: { vertical: "top", wrapText: true } } },
+    { header: "개선 계획", width: 52, style: { alignment: { vertical: "top", wrapText: true } } },
+  ];
+  const dailyColumns = [
+    { header: "거래처", width: 26 },
+    { header: "조회 연월", width: 12 },
+    { header: "일자", width: 9, style: { numFmt: '0"일"' } },
+    { header: "누적 예산", width: 16, style: { numFmt: "#,##0" } },
+    { header: "식자재 누적 사용금액", width: 24, style: { numFmt: "#,##0" } },
+  ];
+
+  const addSheet = (name, columns) => {
+    const sheet = workbook.addWorksheet(name, { views: [{ state: "frozen", ySplit: 1 }] });
+    sheet.columns = columns;
+    const header = sheet.getRow(1);
+    header.height = 22;
+    header.eachCell((cell) => {
+      cell.font = { bold: true };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF0F0F0" } };
+    });
+    return sheet;
+  };
+  const weekSheets = new Map(
+    Object.entries(sheetLabels).map(([period, label]) =>
+      [period, addSheet(`${label} 사유 및 계획`, weekColumns)]
+    )
+  );
+  const dailySheets = new Map(
+    Object.entries(sheetLabels).map(([period, label]) =>
+      [period, addSheet(`${label} 누적 금액`, dailyColumns)]
+    )
+  );
+
+  const today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  // 주차 판정 색상은 화면의 초과·정상·미판정 색상과 같습니다.
+  const statusStyles = {
+    over: { label: "초과", color: "FFD32F2F" },
+    ok: { label: "정상", color: "FF2E7D32" },
+    pending: { label: "", color: "FF9E9E9E" },
+  };
+  const batchSize = 6;
+
+  // 전체 거래처를 받을 때 저장 내역 조회가 한꺼번에 몰리지 않도록 나누어 요청합니다.
+  for (let offset = 0; offset < reports.length; offset += batchSize) {
+    const batch = reports.slice(offset, offset + batchSize);
+    const savedByReport = await Promise.all(
+      batch.map(({ accountId, year, month }) => fetchWeekOverList(accountId, year, month))
+    );
+
+    batch.forEach(({ accountId, accountName, year, month, budget, rows }, index) => {
+      const period = `${year}-${String(month).padStart(2, "0")}`;
+      const weekSheet = weekSheets.get(period);
+      const dailySheet = dailySheets.get(period);
+      const monthlyBudget = parseNumber(budget);
+      const dailyUsed = buildDailyFoodUsed(rows, year, month, accountId);
+      const savedByWeek = new Map(savedByReport[index].map((row) => [Number(row.week_no), row]));
+
+      evaluateBudgetWeeks({ year, month, budget: monthlyBudget, dailyUsed, today }).forEach((week) => {
+        const saved = savedByWeek.get(week.weekNo);
+        const started = today >= week.startDate;
+        const status = statusStyles[week.status];
+        const row = weekSheet.addRow([
+          accountName,
+          period,
+          week.weekNo,
+          week.startDate,
+          week.endDate,
+          status.label,
+          started ? week.baseBudget : null,
+          started ? week.cumUsed : null,
+          started ? week.ratio / 100 : null,
+          saved?.over_reason ?? "",
+          saved?.fix_plan ?? "",
+        ]);
+        for (let column = 3; column <= 6; column += 1) {
+          const cell = row.getCell(column);
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: status.color } };
+          cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+          cell.alignment = { horizontal: "center", vertical: "middle" };
+        }
+      });
+
+      let cumulativeUsed = 0;
+      const dailyBudget = monthlyBudget / dailyUsed.length;
+      const chartStartRow = dailySheet.rowCount + 1;
+      const chartData = dailyUsed.map((used, dayIndex) => {
+        const day = dayIndex + 1;
+        cumulativeUsed += used;
+        const cumulativeBudget = dailyBudget * day;
+        dailySheet.addRow([accountName, period, day, cumulativeBudget, cumulativeUsed]);
+        return { day, budget: cumulativeBudget, used: cumulativeUsed };
+      });
+      addDailyBudgetExcelChart(
+        workbook, dailySheet, chartStartRow,
+        `${accountName} / ${period} 누적 예산 대비 식자재 누적 사용금액`,
+        dailyBudget, chartData
+      );
+    });
+  }
+
+  [...weekSheets.values(), ...dailySheets.values()].forEach((sheet) => {
+    sheet.autoFilter = {
+      from: { row: 1, column: 1 },
+      to: { row: sheet.rowCount, column: sheet.columnCount },
+    };
+  });
+};
 
 // 읽기 전용 메모 칸: 클릭(포커스)해도 기본 테두리 유지, 입력 커서(깜빡이는 막대·I빔) 미표시
 const READ_ONLY_NOTE_SX = {
@@ -2853,7 +3045,7 @@ function TallySheet() {
     [toExcelColName]
   );
 
-  // ✅ 집계표 엑셀 다운로드 (현재월/전월 시트 동시 생성)
+  // 현재월·전월 집계표와 식자재 예산 내역을 엑셀로 다운로드합니다.
   const handleExcelDownload = useCallback(async () => {
     // 거래처 미선택 시 안내
     if (!selectedAccountId) {
@@ -2885,6 +3077,10 @@ function TallySheet() {
     // 엑셀 시트 헤더에 표시할 조회 날짜 레이블
     const nowReportDateLabel = `${year}-${String(month).padStart(2, "0")}`;
     const prevReportDateLabel = `${prevYear}-${String(prevMonth).padStart(2, "0")}`;
+    const reportSheetLabels = {
+      [nowReportDateLabel]: `현재월(${nowReportDateLabel})`,
+      [prevReportDateLabel]: `전월(${prevReportDateLabel})`,
+    };
 
     // ─── 현재 거래처만 다운로드 ───────────────────────────────────────────────
     if (mode === "current") {
@@ -2897,6 +3093,14 @@ function TallySheet() {
       }
 
       try {
+        Swal.fire({
+          title: "다운로드 중...",
+          text: "선택한 거래처의 예산 내역을 불러오는 중입니다.",
+          allowOutsideClick: false,
+          allowEscapeKey: false,
+          didOpen: () => Swal.showLoading(),
+        });
+
         const workbook = new ExcelJS.Workbook();
         workbook.creator = "tallysheet";
         workbook.created = new Date();
@@ -2904,7 +3108,7 @@ function TallySheet() {
         // 현재월 시트 생성
         if (hasNow) {
           buildTallyExcelSheet(workbook, {
-            sheetName: `현재월(${nowReportDateLabel})`,
+            sheetName: reportSheetLabels[nowReportDateLabel],
             accountName: currentAccountName,
             reportDateLabel: nowReportDateLabel,
             budget: budgetGrant,
@@ -2918,7 +3122,7 @@ function TallySheet() {
         // 전월 시트 생성
         if (hasPrev) {
           buildTallyExcelSheet(workbook, {
-            sheetName: `전월(${prevReportDateLabel})`,
+            sheetName: reportSheetLabels[prevReportDateLabel],
             accountName: currentAccountName,
             reportDateLabel: prevReportDateLabel,
             budget: budget2Grant,
@@ -2929,8 +3133,20 @@ function TallySheet() {
           });
         }
 
+        await appendBudgetExcelSheets(workbook, [
+          {
+            accountId: selectedAccountId, accountName: currentAccountName,
+            year, month, budget: budgetGrant, rows: dataRows,
+          },
+          {
+            accountId: selectedAccountId, accountName: currentAccountName,
+            year: prevYear, month: prevMonth, budget: budget2Grant, rows: data2Rows,
+          },
+        ], reportSheetLabels);
+
         // 파일명에서 특수문자 제거 후 다운로드
         const buffer = await workbook.xlsx.writeBuffer();
+        Swal.close();
         const blob = new Blob([buffer], {
           type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         });
@@ -3020,13 +3236,14 @@ function TallySheet() {
 
       // 시트 2개 생성: 현재월 / 전월
       // 각 시트에 전체 업장 블록을 account_name 오름차순으로 이어서 작성
-      const nowSheet = workbook.addWorksheet(`현재월(${nowReportDateLabel})`);
-      const prevSheet = workbook.addWorksheet(`전월(${prevReportDateLabel})`);
+      const nowSheet = workbook.addWorksheet(reportSheetLabels[nowReportDateLabel]);
+      const prevSheet = workbook.addWorksheet(reportSheetLabels[prevReportDateLabel]);
 
       // 각 시트의 현재 마지막 행 위치 (다음 업장 블록 시작 rowOffset 계산용)
       let nowRowOffset = 0;
       let prevRowOffset = 0;
       const BLOCK_GAP = 1; // 업장 블록 사이 공백 행 수
+      const budgetReports = [];
 
       // API 응답 rows 배열 → day 컬럼에 parseNumber 적용하는 공통 변환
       const parseGroupRows = (rows) =>
@@ -3061,6 +3278,9 @@ function TallySheet() {
           const nowBudget = nowGroup ? pickBudget(nowGroup.rows) : 0;
           const nowTableRows = makeTableData(rawRows, daysInMonthNow);
           const nowUsed = parseNumber((nowTableRows || []).find((r) => r?.name === "총합")?.total);
+          budgetReports.push({
+            accountId: accId, accountName: accName, year, month, budget: nowBudget, rows: rawRows,
+          });
 
           const lastRow = buildTallyExcelSheet(workbook, {
             sheetName: `현재월(${nowReportDateLabel})`,
@@ -3084,6 +3304,10 @@ function TallySheet() {
           const prevBudget = prevGroup ? pickBudget(prevGroup.rows) : 0;
           const prevTableRows = makeTableData(rawRows, daysInMonthPrev);
           const prevUsed = parseNumber((prevTableRows || []).find((r) => r?.name === "총합")?.total);
+          budgetReports.push({
+            accountId: accId, accountName: accName, year: prevYear, month: prevMonth,
+            budget: prevBudget, rows: rawRows,
+          });
 
           const lastRow = buildTallyExcelSheet(workbook, {
             sheetName: `전월(${prevReportDateLabel})`,
@@ -3101,6 +3325,7 @@ function TallySheet() {
         }
       }
 
+      await appendBudgetExcelSheets(workbook, budgetReports, reportSheetLabels);
       Swal.close();
 
       if (workbook.worksheets.length === 0) {
@@ -3131,6 +3356,8 @@ function TallySheet() {
     accountList,
     tableData,
     table2Data,
+    dataRows,
+    data2Rows,
     year,
     month,
     prevYear,

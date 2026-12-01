@@ -43,11 +43,24 @@ export const filterTallyRowsByVisibility = (rows, targetYear, targetMonth, targe
   });
 };
 
-// 일자별 식자재 사용금액 배열(소모품 type 1002 제외)을 만드는 함수
+// 집계표 행이 식자재 예산 사용금액에 들어가는지 판정하는 함수 (BudgetTotalSave 프로시저 5단계와 같은 기준)
+// - 2026-11 이전 : 소모품 type 1002(기타경비)만 제외
+// - 2026-11      : 위에 더해 한결소래(20250819193510)의 type 1044 제외
+// - 2026-12 부터 : 매핑 마스터에서 소모품(account_type=1)인 type 전부 제외
+export const isFoodBudgetRow = (row, year, month, accountId) => {
+  const t = String(row?.type ?? "");
+  if (t === "1002") return false;
+  const ym = Number(year) * 100 + Number(month);
+  if (ym === 202611 && String(accountId ?? "").trim() === "20250819193510" && t === "1044") return false;
+  if (ym >= 202612 && String(row?.account_type ?? "") === "1") return false;
+  return true;
+};
+
+// 일자별 식자재 사용금액 배열(소모품 제외, isFoodBudgetRow 기준)을 만드는 함수
 export const buildDailyFoodUsed = (rows, year, month, accountId) => {
   const days = dayjs(`${year}-${String(month).padStart(2, "0")}-01`).daysInMonth();
-  const foodRows = filterTallyRowsByVisibility(rows, year, month, accountId).filter(
-    (r) => String(r?.type) !== "1002"
+  const foodRows = filterTallyRowsByVisibility(rows, year, month, accountId).filter((r) =>
+    isFoodBudgetRow(r, year, month, accountId)
   );
   return Array.from({ length: days }, (_, i) =>
     foodRows.reduce((sum, r) => sum + toNumber(r[`day_${i + 1}`]), 0)

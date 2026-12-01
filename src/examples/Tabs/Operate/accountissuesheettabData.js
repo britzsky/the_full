@@ -10,6 +10,18 @@ const RESULT_OPTIONS = [
   { value: "2", label: "해결" },
 ];
 
+// 구분 ID와 이전에 구분명으로 저장된 값을 같은 조건으로 조회한다.
+const matchesTypeFilter = (type, filterType, typeLabelById) => {
+  if (!filterType) return true;
+  const typeCode = String(type ?? "").trim();
+  if (typeCode === filterType) return true;
+  return (
+    Boolean(typeCode) &&
+    !typeLabelById.has(typeCode) &&
+    typeCode === typeLabelById.get(filterType)?.trim()
+  );
+};
+
 // 날짜 문자열 자리수 보정
 const pad2 = (n) => String(n).padStart(2, "0");
 // 서버/입력에서 내려오는 다양한 날짜 포맷을 YYYY-MM-DD로 통일
@@ -219,10 +231,11 @@ export default function useAccountIssueSheetData(teamCode = 1) {
   const [accountList, setAccountList] = useState([]);
   const [typeList, setTypeList] = useState([]);
   const [loading, setLoading] = useState(true);
-  // 접수일 기준 연/월 필터 상태
+  // 접수일 기준 연/월과 구분 필터 상태
   const currentYear = useMemo(() => new Date().getFullYear(), []);
   const [filterYear, setFilterYear] = useState(() => new Date().getFullYear());
   const [filterMonth, setFilterMonth] = useState("");
+  const [filterType, setFilterType] = useState("");
   const [selectedAccountKey, setSelectedAccountKey] = useState(null);
   const [selectedRowId, setSelectedRowId] = useState(null);
   const [ctxMenu, setCtxMenu] = useState({
@@ -328,16 +341,17 @@ export default function useAccountIssueSheetData(teamCode = 1) {
       .filter((row) => row.hasData);
   }, [panelRows, accountList, accountNameById]);
 
-  // 좌측 편집 목록과 우측 요약 모두 접수일 기준 같은 연/월 필터를 사용한다.
+  // 좌측 편집 목록과 우측 집계에 연/월 및 구분 조건을 적용한다.
   const filteredRows = useMemo(() => {
     return (rows || []).filter((row) => {
+      if (!matchesTypeFilter(row.type, filterType, typeLabelById)) return false;
       const normalizedSubDate = toDateInputValue(row.sub_date);
       if (!normalizedSubDate && row.idx == null) return true;
       return matchesYearMonthFilter(normalizedSubDate, filterYear, filterMonth);
     });
-  }, [rows, filterYear, filterMonth]);
+  }, [rows, filterYear, filterMonth, filterType, typeLabelById]);
 
-  const filteredAnalysisRows = useMemo(
+  const analysisRowsInPeriod = useMemo(
     () =>
       analysisRows.filter((row) =>
         matchesYearMonthFilter(row.subDate, filterYear, filterMonth)
@@ -345,10 +359,18 @@ export default function useAccountIssueSheetData(teamCode = 1) {
     [analysisRows, filterYear, filterMonth]
   );
 
-  // 업장별 요약(총건수/해결/보류/미입력)
+  const filteredAnalysisRows = useMemo(
+    () =>
+      analysisRowsInPeriod.filter((row) =>
+        matchesTypeFilter(row.typeCode, filterType, typeLabelById)
+      ),
+    [analysisRowsInPeriod, filterType, typeLabelById]
+  );
+
+  // 거래처 선택 목록은 조회 기간 전체를 기준으로 구성한다.
   const accountSummaryRows = useMemo(() => {
     const map = new Map();
-    filteredAnalysisRows.forEach((row) => {
+    analysisRowsInPeriod.forEach((row) => {
       const key = row.accountKey;
       if (!map.has(key)) {
         map.set(key, {
@@ -356,21 +378,12 @@ export default function useAccountIssueSheetData(teamCode = 1) {
           accountId: row.accountId,
           accountName: row.accountName || "미지정",
           total: 0,
-          resolved: 0,
-          pending: 0,
-          noResult: 0,
           unresolved: 0,
         });
       }
       const target = map.get(key);
       target.total += 1;
-      if (row.isResolved) {
-        target.resolved += 1;
-      } else {
-        target.unresolved += 1;
-        if (row.isPending) target.pending += 1;
-        if (row.isNoResult) target.noResult += 1;
-      }
+      if (!row.isResolved) target.unresolved += 1;
     });
 
     return Array.from(map.values()).sort((a, b) => {
@@ -378,24 +391,7 @@ export default function useAccountIssueSheetData(teamCode = 1) {
       if (b.total !== a.total) return b.total - a.total;
       return String(a.accountName).localeCompare(String(b.accountName), "ko");
     });
-  }, [filteredAnalysisRows]);
-
-  // 전체 요약
-  const overallSummary = useMemo(() => {
-    return filteredAnalysisRows.reduce(
-      (acc, row) => {
-        acc.total += 1;
-        if (row.isResolved) acc.resolved += 1;
-        else {
-          acc.unresolved += 1;
-          if (row.isPending) acc.pending += 1;
-          if (row.isNoResult) acc.noResult += 1;
-        }
-        return acc;
-      },
-      { total: 0, resolved: 0, unresolved: 0, pending: 0, noResult: 0 }
-    );
-  }, [filteredAnalysisRows]);
+  }, [analysisRowsInPeriod]);
 
   const selectedSummary = useMemo(
     () => accountSummaryRows.find((row) => row.key === selectedAccountKey) || null,
@@ -406,6 +402,20 @@ export default function useAccountIssueSheetData(teamCode = 1) {
     if (!selectedAccountKey) return filteredAnalysisRows;
     return filteredAnalysisRows.filter((row) => row.accountKey === selectedAccountKey);
   }, [filteredAnalysisRows, selectedAccountKey]);
+
+  // 우측 거래처별 표에 표시되는 행을 기준으로 집계한다.
+  const currentPanelSummary = useMemo(() => {
+    return scopedRows.reduce(
+      (acc, row) => {
+        acc.total += 1;
+        if (row.isResolved) acc.resolved += 1;
+        if (row.isPending) acc.pending += 1;
+        if (row.isNoResult) acc.noResult += 1;
+        return acc;
+      },
+      { total: 0, resolved: 0, pending: 0, noResult: 0 }
+    );
+  }, [scopedRows]);
 
   const unresolvedRows = useMemo(() => {
     // 미해결건 확인은 거래처 선택과 무관하게 항상 전체 거래처 기준으로 표시
@@ -427,8 +437,6 @@ export default function useAccountIssueSheetData(teamCode = 1) {
       return String(a.idx || "").localeCompare(String(b.idx || ""));
     });
   }, [scopedRows]);
-
-  const currentPanelSummary = selectedSummary || overallSummary;
 
   // 거래처 목록 조회
   const fetchAccountList = async () => {
@@ -452,6 +460,7 @@ export default function useAccountIssueSheetData(teamCode = 1) {
       type: item.type,
     }));
     setTypeList(list);
+    setFilterType((previous) => (list.some((item) => String(item.idx) === previous) ? previous : ""));
     return list;
   };
 
@@ -506,9 +515,10 @@ export default function useAccountIssueSheetData(teamCode = 1) {
     );
   }, [typeList, typeLabelById]);
 
-  // 팀코드 변경 시 우측 선택 상태 초기화
+  // 팀코드 변경 시 거래처와 구분 선택 초기화
   useEffect(() => {
     setSelectedAccountKey(null);
+    setFilterType("");
   }, [teamCode]);
 
   // 선택된 업장이 목록에서 사라지면 선택 해제
@@ -617,6 +627,7 @@ export default function useAccountIssueSheetData(teamCode = 1) {
     // 행 추가 직후 새 행을 선택 상태로 만들어 즉시 입력 가능하게 한다.
     setSelectedRowId(newRow.id);
     setSelectedAccountKey(null);
+    setFilterType("");
     scrollToBottom(mainTableScrollRef);
   };
 
@@ -956,6 +967,8 @@ export default function useAccountIssueSheetData(teamCode = 1) {
     setFilterYear,
     filterMonth,
     setFilterMonth,
+    filterType,
+    setFilterType,
     accountNameById,
     typeLabelById,
     selectedAccountKey,

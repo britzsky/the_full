@@ -327,14 +327,9 @@ const AttendanceCell = React.memo(function AttendanceCell({
   // ✅ 실입사일 이전 날짜는 입력 잠금(조회는 가능)
   const isJoinLocked = Boolean(table.options.meta?.isCellLocked?.(row.original, column.id));
   const val = getValue() || { type: "", start: "", end: "", salary: "", note: "" };
-  const [salaryDraft, setSalaryDraft] = useState("");
-  const [noteDraft, setNoteDraft] = useState("");
-
-  useEffect(() => {
-    const salaryRaw = String(val?.salary ?? "").replace(/[^0-9]/g, "");
-    setSalaryDraft(salaryRaw);
-    setNoteDraft(val?.note ?? "");
-  }, [val?.salary, val?.note, row.index, column.id]);
+  // 급여 입력칸 표시값 (숫자만 남겨 천 단위 콤마 적용)
+  const salaryRaw = String(val?.salary ?? "").replace(/[^0-9]/g, "");
+  const salaryDisplay = salaryRaw !== "" ? Number(salaryRaw).toLocaleString() : "";
 
   const bgColor = typeColors[val.type] || "#ffefd5";
 
@@ -504,11 +499,16 @@ const AttendanceCell = React.memo(function AttendanceCell({
           disabled={isJoinLocked}
           type="text"
           placeholder="급여"
-          value={salaryDraft !== "" ? Number(salaryDraft).toLocaleString() : ""}
-          onChange={(e) => setSalaryDraft(e.target.value.replace(/[^0-9]/g, ""))}
-          onBlur={() => {
+          // 입력 중에는 입력칸에만 콤마를 적용하고, 포커스가 빠질 때 표 데이터에 반영
+          key={`salary_${salaryRaw}`}
+          defaultValue={salaryDisplay}
+          onInput={(e) => {
+            const digits = e.currentTarget.value.replace(/[^0-9]/g, "");
+            e.currentTarget.value = digits !== "" ? Number(digits).toLocaleString() : "";
+          }}
+          onBlur={(e) => {
             if (isJoinLocked) return;
-            handleChange("salary", salaryDraft);
+            handleChange("salary", e.currentTarget.value.replace(/[^0-9]/g, ""));
           }}
           style={{
             fontSize: "0.725rem",
@@ -528,11 +528,12 @@ const AttendanceCell = React.memo(function AttendanceCell({
           disabled={isJoinLocked}
           type="text"
           placeholder={val.type === "3" ? "초과" : val.type === "17" ? "조기퇴근" : "대체휴무"}
-          value={noteDraft}
-          onChange={(e) => setNoteDraft(e.target.value)}
-          onBlur={() => {
+          // 입력 중에는 입력칸만 바뀌고, 포커스가 빠질 때 표 데이터에 반영
+          key={`note_${val?.note ?? ""}`}
+          defaultValue={val?.note ?? ""}
+          onBlur={(e) => {
             if (isJoinLocked) return;
-            handleChange("note", noteDraft);
+            handleChange("note", e.currentTarget.value);
           }}
           style={{
             fontSize: "0.725rem",
@@ -593,59 +594,48 @@ const normalizeDispatchValue = (field, v) => {
 
 function DispatchEditableCell({ getValue, row, table, field, maskingEnabled = false }) {
   const value = getValue() ?? "";
-  const [inputValue, setInputValue] = useState(value);
-  const [isComposing, setIsComposing] = useState(false);
   const rid = String(row?.original?._rid ?? "");
   const isMaskedSensitiveField = shouldMaskSensitiveField(field, maskingEnabled);
 
   const original = table.options.meta?.getOriginalDispatchValueByRid?.(rid, field) ?? "";
-  useEffect(() => {
-    if (isComposing) return;
-    setInputValue(value ?? "");
-  }, [value, rid, field, isComposing]);
-
-  const comparedValue = isMaskedSensitiveField ? value : inputValue;
-  const isChanged =
-    normalizeDispatchValue(field, comparedValue) !== normalizeDispatchValue(field, original);
+  const isChanged = normalizeDispatchValue(field, value) !== normalizeDispatchValue(field, original);
   const displayValue = isMaskedSensitiveField
     ? maskSensitiveFieldValue(field, value, maskingEnabled)
-    : inputValue;
+    : value;
 
-  const commitValue = useCallback(
-    (nextVal) => {
-      if (isMaskedSensitiveField) return;
-      table.options.meta?.updateDispatchByRid?.(rid, { [field]: nextVal });
-    },
-    [isMaskedSensitiveField, table, rid, field]
-  );
+  // 입력 중 변경 여부를 React 렌더 없이 입력칸 글자색으로만 표시하는 함수
+  const paintChanged = (el, nextVal) => {
+    const changed =
+      normalizeDispatchValue(field, nextVal) !== normalizeDispatchValue(field, original);
+    el.style.color = changed ? "red" : "black";
+    el.style.fontWeight = changed ? 700 : 400;
+  };
 
-  const handleChange = (e) => {
+  // 입력 중 처리: 연락처/주민번호 자동 하이픈만 입력칸에 직접 반영 (한글 조합 중에는 값을 건드리지 않음)
+  const handleInput = (e) => {
     if (isMaskedSensitiveField) return;
-    const newVal = formatSensitiveFieldInputValue(field, e.target.value);
-    setInputValue(newVal);
+    const el = e.currentTarget;
+    if (!e.nativeEvent?.isComposing) {
+      const formatted = formatSensitiveFieldInputValue(field, el.value);
+      if (formatted !== el.value) el.value = formatted;
+    }
+    paintChanged(el, el.value);
   };
 
-  const handleCompositionStart = () => {
-    setIsComposing(true);
-  };
-
-  const handleCompositionEnd = (e) => {
-    const newVal = formatSensitiveFieldInputValue(field, e.currentTarget.value);
-    setIsComposing(false);
-    setInputValue(newVal);
-    commitValue(newVal);
-  };
-
-  const handleBlur = () => {
-    commitValue(formatSensitiveFieldInputValue(field, inputValue));
+  // 포커스가 빠질 때 값이 바뀐 경우에만 파출 목록 state에 반영하는 함수
+  const handleBlur = (e) => {
+    if (isMaskedSensitiveField) return;
+    const nextVal = formatSensitiveFieldInputValue(field, e.currentTarget.value);
+    if (String(nextVal ?? "") === String(value ?? "")) return;
+    table.options.meta?.updateDispatchByRid?.(rid, { [field]: nextVal });
   };
 
   return (
     <input
-      value={displayValue}
-      onChange={handleChange}
-      onCompositionStart={handleCompositionStart}
-      onCompositionEnd={handleCompositionEnd}
+      // 값이 바뀌면(저장·재조회·마스킹 전환) 입력칸을 새 값으로 다시 생성
+      key={`${rid}_${field}_${displayValue}`}
+      defaultValue={displayValue}
+      onInput={handleInput}
       onBlur={handleBlur}
       readOnly={isMaskedSensitiveField}
       style={{
@@ -1692,12 +1682,9 @@ function RecordSheet() {
           })
         );
 
-        startTransition(() => {
-          setDispatchRows(mapped);
-
-          // ✅ 중요: 조회 직후 snapshot도 동일하게 세팅해야 빨간글씨가 남지 않음
-          setOriginalDispatchRows(mapped.map((r) => ({ ...r })));
-        });
+        // 조회 결과와 원본 스냅샷을 같은 렌더에 반영해 저장 후 빨간글씨가 바로 지워지게 함
+        setDispatchRows(mapped);
+        setOriginalDispatchRows(mapped.map((r) => ({ ...r })));
         setDispatchLoadedViewKey(viewKey);
       } catch (err) {
         if (mySeq !== dispatchReqSeqRef.current) return;
@@ -2251,6 +2238,10 @@ function RecordSheet() {
     },
     [refreshRecordSheetViews, selectedAccountId, year, month]
   );
+
+  // 파출 컬럼에서 쓰는 삭제/복원 함수 참조 (컬럼이 매 렌더 새로 만들어지면 입력 셀이 재마운트되어 한글 입력 중 포커스가 빠짐)
+  const handleToggleDispatchRef = useRef(handleToggleDispatch);
+  handleToggleDispatchRef.current = handleToggleDispatch;
 
   // ✅ originalMap (_rid 매칭)
   const originalDispatchMap = useMemo(() => {
@@ -2845,10 +2836,12 @@ function RecordSheet() {
         header: "관리",
         id: "actions",
         size: "1%",
-        cell: ({ row }) => <DispatchActionCell row={row} onToggle={handleToggleDispatch} />,
+        cell: ({ row }) => (
+          <DispatchActionCell row={row} onToggle={(r) => handleToggleDispatchRef.current(r)} />
+        ),
       },
     ],
-    [dispatchAmountMap, handleToggleDispatch, dispatchMaskingEnabled]
+    [dispatchAmountMap, dispatchMaskingEnabled]
   );
 
   const dispatchTable = useReactTable({

@@ -45,6 +45,7 @@ import {
   evaluateBudgetWeeks,
   fetchWeekOverList,
   filterTallyRowsByVisibility,
+  isFoodBudgetRow,
 } from "utils/tallyBudgetWeeks";
 
 // 화면과 같은 색상과 일자 기준으로 누적 예산·사용금액 그래프를 엑셀에 삽입합니다.
@@ -2671,10 +2672,10 @@ function TallySheet() {
     getCoreRowModel: getCoreRowModel(),
   });
 
-  // type 1002(소모품)는 소모품 바에서 따로 표시 → 식자재 합계에서 제외
+  // 소모품 type은 소모품 바에서 따로 표시 → 식자재 합계에서 제외 (isFoodBudgetRow 기준)
   const usedTotalNow = useMemo(() => {
     return filterRowsByTypeVisibility(dataRows, year, month)
-      .filter((r) => String(r?.type) !== "1002")
+      .filter((r) => isFoodBudgetRow(r, year, month, selectedAccountId))
       .reduce((sum, r) => {
         return sum + Array.from({ length: daysInMonthNow }, (_, i) =>
           parseNumber(r[`day_${i + 1}`])
@@ -2684,7 +2685,7 @@ function TallySheet() {
 
   const usedTotalPrev = useMemo(() => {
     return filterRowsByTypeVisibility(data2Rows, prevYear, prevMonth)
-      .filter((r) => String(r?.type) !== "1002")
+      .filter((r) => isFoodBudgetRow(r, prevYear, prevMonth, selectedAccountId))
       .reduce((sum, r) => {
         return sum + Array.from({ length: daysInMonthPrev }, (_, i) =>
           parseNumber(r[`day_${i + 1}`])
@@ -2697,12 +2698,13 @@ function TallySheet() {
   const suppliesBudgetForTab = tabValue === 1 ? supplies2Budget : suppliesBudget;
   const suppliesUsedForTab = tabValue === 1 ? supplies2Used : suppliesUsed;
 
-  // 선택 탭(현재월/전월)의 일자별 식자재 사용금액 배열(소모품 type 1002 제외, 예산 그래프용)
+  // 선택 탭(현재월/전월)의 일자별 식자재 사용금액 배열(소모품 제외, 예산 그래프용)
   const dailyUsedForTab = useMemo(() => {
-    const rows = (tabValue === 1
+    const rows = tabValue === 1
       ? filterRowsByTypeVisibility(data2Rows, prevYear, prevMonth)
+        .filter((r) => isFoodBudgetRow(r, prevYear, prevMonth, selectedAccountId))
       : filterRowsByTypeVisibility(dataRows, year, month)
-    ).filter((r) => String(r?.type) !== "1002");
+        .filter((r) => isFoodBudgetRow(r, year, month, selectedAccountId));
     const days = tabValue === 1 ? daysInMonthPrev : daysInMonthNow;
     return Array.from({ length: days }, (_, i) =>
       rows.reduce((sum, r) => sum + parseNumber(r[`day_${i + 1}`]), 0)
@@ -3248,7 +3250,8 @@ function TallySheet() {
       // API 응답 rows 배열 → day 컬럼에 parseNumber 적용하는 공통 변환
       const parseGroupRows = (rows) =>
         rows.map((item) => {
-          const row = { account_id: item.account_id, name: item.name, type: item.type };
+          // account_type: 주차·누적 금액 시트의 식자재 사용금액 계산 시 소모품 제외 기준
+          const row = { account_id: item.account_id, name: item.name, type: item.type, account_type: item.account_type };
           for (let i = 1; i <= 31; i++) row[`day_${i}`] = parseNumber(item[`day_${i}`]);
           return row;
         });

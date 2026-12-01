@@ -39,7 +39,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import PreviewOverlay from "utils/PreviewOverlay";
 import DailyBudgetChart from "utils/DailyBudgetChart";
 import TallyWeekOverPanel from "utils/TallyWeekOverPanel";
-import { filterTallyRowsByVisibility } from "utils/tallyBudgetWeeks";
+import { filterTallyRowsByVisibility, isFoodBudgetRow } from "utils/tallyBudgetWeeks";
 import accountLabelSx from "utils/accountLabelSx";
 
 // 읽기 전용 메모 칸: 클릭(포커스)해도 기본 테두리 유지, 입력 커서(깜빡이는 막대·I빔) 미표시
@@ -2418,10 +2418,10 @@ function TallySheet() {
     getCoreRowModel: getCoreRowModel(),
   });
 
-  // type 1002(소모품)는 소모품 바에서 따로 표시 → 식자재 합계에서 제외
+  // 소모품 type은 소모품 바에서 따로 표시 → 식자재 합계에서 제외 (isFoodBudgetRow 기준)
   const usedTotalNow = useMemo(() => {
     return filterRowsByTypeVisibility(dataRows, year, month)
-      .filter((r) => String(r?.type) !== "1002")
+      .filter((r) => isFoodBudgetRow(r, year, month, selectedAccountId))
       .reduce((sum, r) => {
         return sum + Array.from({ length: daysInMonthNow }, (_, i) =>
           parseNumber(r[`day_${i + 1}`])
@@ -2431,7 +2431,7 @@ function TallySheet() {
 
   const usedTotalPrev = useMemo(() => {
     return filterRowsByTypeVisibility(data2Rows, prevYear, prevMonth)
-      .filter((r) => String(r?.type) !== "1002")
+      .filter((r) => isFoodBudgetRow(r, prevYear, prevMonth, selectedAccountId))
       .reduce((sum, r) => {
         return sum + Array.from({ length: daysInMonthPrev }, (_, i) =>
           parseNumber(r[`day_${i + 1}`])
@@ -2444,12 +2444,13 @@ function TallySheet() {
   const suppliesBudgetForTab = tabValue === 1 ? supplies2Budget : suppliesBudget;
   const suppliesUsedForTab = tabValue === 1 ? supplies2Used : suppliesUsed;
 
-  // 선택 탭(현재월/전월)의 일자별 식자재 사용금액 배열(소모품 type 1002 제외, 예산 그래프용)
+  // 선택 탭(현재월/전월)의 일자별 식자재 사용금액 배열(소모품 제외, 예산 그래프용)
   const dailyUsedForTab = useMemo(() => {
-    const rows = (tabValue === 1
+    const rows = tabValue === 1
       ? filterRowsByTypeVisibility(data2Rows, prevYear, prevMonth)
+        .filter((r) => isFoodBudgetRow(r, prevYear, prevMonth, selectedAccountId))
       : filterRowsByTypeVisibility(dataRows, year, month)
-    ).filter((r) => String(r?.type) !== "1002");
+        .filter((r) => isFoodBudgetRow(r, year, month, selectedAccountId));
     const days = tabValue === 1 ? daysInMonthPrev : daysInMonthNow;
     return Array.from({ length: days }, (_, i) =>
       rows.reduce((sum, r) => sum + parseNumber(r[`day_${i + 1}`]), 0)

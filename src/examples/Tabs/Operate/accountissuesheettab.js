@@ -42,6 +42,13 @@ const TOP_ACCOUNT_INPUT_MIN_WIDTH = 240;
 const TOP_ACCOUNT_DROPDOWN_MIN_WIDTH = 240;
 const LEFT_ACCOUNT_DROPDOWN_WIDTH = 240;
 const TOP_FILTER_CONTROL_HEIGHT = 38;
+const TOP_FILTER_SELECT_SX = {
+  width: 110,
+  "& .MuiOutlinedInput-root": {
+    height: TOP_FILTER_CONTROL_HEIGHT,
+    background: "#fff",
+  },
+};
 // 왼쪽 편집 테이블 컬럼 폭
 const LEFT_COL_WIDTH = {
   subDate: 90,
@@ -83,6 +90,8 @@ export default function AccountIssueSheetTab() {
     setFilterYear,
     filterMonth,
     setFilterMonth,
+    filterType,
+    setFilterType,
     accountNameById,
     typeLabelById,
     selectedAccountKey,
@@ -783,7 +792,7 @@ export default function AccountIssueSheetTab() {
 
   return (
     <>
-      {/* 상단: 거래처 필터 + 액션 버튼 */}
+      {/* 상단 검색 조건과 작업 버튼 영역 */}
       <MDBox
         pt={1}
         pb={1}
@@ -797,27 +806,51 @@ export default function AccountIssueSheetTab() {
       >
         {/* 접수일 기준 연/월 필터 영역 */}
         <TextField
+          id="account-issue-filter-year"
           select
           size="small"
+          label="연도"
           value={filterYear}
           onChange={(e) => setFilterYear(Number(e.target.value))}
-          sx={{ minWidth: 110, background: "#fff" }}
+          sx={TOP_FILTER_SELECT_SX}
+          InputLabelProps={{ shrink: true }}
           SelectProps={{ native: true }}
         >
           <option value={currentYear}>{currentYear}년</option>
         </TextField>
         <TextField
+          id="account-issue-filter-month"
           select
           size="small"
+          label="월"
           value={filterMonth}
           onChange={(e) => setFilterMonth(e.target.value)}
-          sx={{ minWidth: 110, background: "#fff" }}
+          sx={TOP_FILTER_SELECT_SX}
+          InputLabelProps={{ shrink: true }}
           SelectProps={{ native: true }}
         >
           <option value="">전체</option>
           {Array.from({ length: 12 }, (_, index) => index + 1).map((monthValue) => (
             <option key={monthValue} value={monthValue}>
               {monthValue}월
+            </option>
+          ))}
+        </TextField>
+        <TextField
+          id="account-issue-filter-type"
+          select
+          size="small"
+          label="구분"
+          value={filterType}
+          onChange={(e) => setFilterType(e.target.value)}
+          sx={TOP_FILTER_SELECT_SX}
+          InputLabelProps={{ shrink: true }}
+          SelectProps={{ native: true }}
+        >
+          <option value="">전체</option>
+          {typeList.map(({ idx, type }) => (
+            <option key={idx} value={String(idx)}>
+              {type}
             </option>
           ))}
         </TextField>
@@ -1602,6 +1635,16 @@ export default function AccountIssueSheetTab() {
                     </tr>
                   );
                 })}
+                {leftSortedRowIds.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={8}
+                      style={{ textAlign: "center", padding: "16px" }}
+                    >
+                      표시할 건이 없습니다.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </Box>

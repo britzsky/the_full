@@ -162,6 +162,8 @@ export default function useTallysheetData(account_id, year, month) {
               account_id: item.account_id,
               name: item.name,
               type: item.type,
+              // 업체 구분(0 식재료, 1 소모품, 2 복합): 식자재 예산 사용금액 계산 시 소모품 제외 기준
+              account_type: item.account_type,
               count_year: item.count_year,
               count_month: item.count_month,
             };
@@ -218,6 +220,8 @@ export default function useTallysheetData(account_id, year, month) {
               account_id: item.account_id,
               name: item.name,
               type: item.type,
+              // 업체 구분(0 식재료, 1 소모품, 2 복합): 식자재 예산 사용금액 계산 시 소모품 제외 기준
+              account_type: item.account_type,
               count_year: item.count_year,
               count_month: item.count_month,
             };

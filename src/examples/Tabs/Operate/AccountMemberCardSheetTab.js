@@ -336,7 +336,8 @@ function AccountMemberSheet() {
   ];
 
   const contractOptions = [
-    { value: "1", label: "4대보험" },
+    { value: "1", label: "정규직" },
+    { value: "3", label: "계약직" },
     { value: "2", label: "프리랜서" },
   ];
 

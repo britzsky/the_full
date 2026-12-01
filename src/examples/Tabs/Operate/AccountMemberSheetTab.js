@@ -649,8 +649,10 @@ function AccountMemberSheet() {
     return String(positionText ?? "").trim();
   };
 
+  // 계약형태 옵션(저장값 1 정규직, 2 프리랜서, 3 계약직 / 화면 표시 순서 정규직·계약직·프리랜서)
   const contractOptions = [
-    { value: "1", label: "4대보험" },
+    { value: "1", label: "정규직" },
+    { value: "3", label: "계약직" },
     { value: "2", label: "프리랜서" },
   ];
 

@@ -20,6 +20,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 //    (이 파일에 예전에 따로 들고 있던 계산식은 최신 로직과 어긋나 있었음 - 2026-09 정리)
 import { isEmployeeMealColumnPeriod, calculateTotal } from "utils/dinerTotalCalc";
 import accountLabelSx from "utils/accountLabelSx";
+import { useFillViewportHeight } from "utils/HygieneCardBoard";
 
 // 🔹 데이케어 컬럼이 보이는 account_id 목록 (기본 레이아웃용)
 const DAYCARE_ACCOUNT_IDS = [
@@ -1239,6 +1240,44 @@ function DinersNumberSheet() {
     month
   );
 
+  // 숫자 컬럼별 월 합계와 평균(값이 있는 날만 나눔)을 계산하는 값
+  const summaryRows = useMemo(() => {
+    const totals = {};
+    const avgs = {};
+    const counts = {};
+
+    visibleColumns.forEach((key) => {
+      if (numericCols.includes(key)) {
+        totals[key] = 0;
+        counts[key] = 0;
+      }
+    });
+
+    (activeRows || []).forEach((row) => {
+      visibleColumns.forEach((key) => {
+        if (!numericCols.includes(key)) return;
+        const val = parseNumber(row?.[key]);
+        totals[key] += val;
+        if (val > 0) counts[key] += 1;
+      });
+    });
+
+    Object.keys(totals).forEach((key) => {
+      const c = counts[key] || 0;
+      avgs[key] = c > 0 ? Math.round(totals[key] / c) : 0;
+    });
+
+    return { totals, avgs };
+  }, [activeRows, visibleColumns]);
+
+  // 하단 고정 합계 행이 평균 행과 겹치지 않도록 띄우는 높이
+  const summaryStickyRowHeight = 28;
+
+  // 표 카드 영역을 화면 맨 아래까지 채우는 높이 (바깥 페이지 대신 카드 안에서만 스크롤)
+  const [tableAreaRef, tableAreaHeight] = useFillViewportHeight();
+  // 표 영역 위쪽 여백(px)
+  const tableAreaTopGap = 8;
+
   // ✅ 저장 처리
   const handleSave = async () => {
     if (!originalRows || originalRows.length === 0) {
@@ -1400,6 +1439,52 @@ function DinersNumberSheet() {
           cell.border = borderThin;
           cell.alignment = { vertical: "middle", horizontal: "center" };
         });
+      });
+
+      // 본문 아래에 붙는 합계 행(화면 테이블과 동일)
+      const sumRowNo = dataStartRow + activeRows.length;
+      ws.getCell(sumRowNo, 1).value = "합계";
+      ws.getCell(sumRowNo, 1).alignment = { vertical: "middle", horizontal: "center" };
+      ws.getCell(sumRowNo, 1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFEB3B" } };
+      ws.getCell(sumRowNo, 1).font = { bold: true };
+      ws.getCell(sumRowNo, 1).border = borderThin;
+
+      visibleColumns.forEach((key, colIdx) => {
+        const colNo = colIdx + 2;
+        const cell = ws.getCell(sumRowNo, colNo);
+        if (numericCols.includes(key) && key !== "total") {
+          cell.value = parseNumber(summaryRows.totals[key]);
+          cell.numFmt = "#,##0";
+        } else {
+          cell.value = "";
+        }
+        cell.alignment = { vertical: "middle", horizontal: "center" };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFEB3B" } };
+        cell.font = { bold: true };
+        cell.border = borderThin;
+      });
+
+      // 합계 행 바로 아래 평균 행
+      const avgRowNo = sumRowNo + 1;
+      ws.getCell(avgRowNo, 1).value = "평균";
+      ws.getCell(avgRowNo, 1).alignment = { vertical: "middle", horizontal: "center" };
+      ws.getCell(avgRowNo, 1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFB2EBF2" } };
+      ws.getCell(avgRowNo, 1).font = { bold: true };
+      ws.getCell(avgRowNo, 1).border = borderThin;
+
+      visibleColumns.forEach((key, colIdx) => {
+        const colNo = colIdx + 2;
+        const cell = ws.getCell(avgRowNo, colNo);
+        if (numericCols.includes(key) && key !== "total") {
+          cell.value = parseNumber(summaryRows.avgs[key]);
+          cell.numFmt = "#,##0";
+        } else {
+          cell.value = "";
+        }
+        cell.alignment = { vertical: "middle", horizontal: "center" };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFB2EBF2" } };
+        cell.font = { bold: true };
+        cell.border = borderThin;
       });
 
       ws.getColumn(1).width = 14;
@@ -1578,10 +1663,19 @@ function DinersNumberSheet() {
         </MDBox>
       </MDBox>
 
-      <MDBox pt={1} pb={3}>
+      {/* 식수 표 카드 영역 (화면 높이에 맞춰 고정, 표는 카드 안에서만 스크롤) */}
+      <MDBox ref={tableAreaRef} pt={`${tableAreaTopGap}px`}>
         <Grid container spacing={6}>
           <Grid item xs={12}>
-            <Card sx={{ height: "calc(95vh - 160px)", display: "flex", flexDirection: "column" }}>
+            <Card
+              sx={{
+                height: tableAreaHeight
+                  ? `${tableAreaHeight - tableAreaTopGap}px`
+                  : "calc(95vh - 160px)",
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
               <MDBox
                 pt={0}
                 sx={{
@@ -1606,6 +1700,12 @@ function DinersNumberSheet() {
                     backgroundColor: "#f0f0f0",
                     position: "sticky",
                     zIndex: 10,
+                  },
+                  // 합계·평균 행을 표 하단에 고정하는 공통 스타일
+                  "& tfoot td": {
+                    position: "sticky",
+                    zIndex: 9,
+                    fontWeight: 700,
                   },
                 }}
               >
@@ -1829,6 +1929,34 @@ function DinersNumberSheet() {
                       </tr>
                     ))}
                   </tbody>
+                  {/* 월 합계·평균 행 영역(계 컬럼은 비움) */}
+                  <tfoot>
+                    <tr>
+                      <td style={{ bottom: summaryStickyRowHeight, background: "#ffeb3b" }}>
+                        합계
+                      </td>
+                      {visibleColumns.map((key) => (
+                        <td
+                          key={`sum-${key}`}
+                          style={{ bottom: summaryStickyRowHeight, background: "#ffeb3b" }}
+                        >
+                          {numericCols.includes(key) && key !== "total"
+                            ? formatNumber(summaryRows.totals[key])
+                            : ""}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td style={{ bottom: 0, background: "#b2ebf2" }}>평균</td>
+                      {visibleColumns.map((key) => (
+                        <td key={`avg-${key}`} style={{ bottom: 0, background: "#b2ebf2" }}>
+                          {numericCols.includes(key) && key !== "total"
+                            ? formatNumber(summaryRows.avgs[key])
+                            : ""}
+                        </td>
+                      ))}
+                    </tr>
+                  </tfoot>
                 </table>
               </MDBox>
             </Card>

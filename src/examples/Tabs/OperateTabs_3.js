@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useTransition } from "react";
 import { Tabs, Tab, Box, Card } from "@mui/material";
+import { useLocation } from "react-router-dom";
 import MDBox from "components/MDBox";
 import LoadingScreen from "layouts/loading/loadingscreen";
 
@@ -47,6 +48,13 @@ const hasAccess = (tab, deptCode, posCode) => {
 };
 
 function OperateTabs_2() {
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const requestedStatus = searchParams.get("recruitmentStatus");
+  const openJoinFilter = searchParams.get("joinToday") === "Y";
+  const allowedStatuses = openJoinFilter ? ["D", "Y", "all"] : ["D", "Y"];
+  const recruitmentStatus = allowedStatuses.includes(requestedStatus) ? requestedStatus : "";
+  const initialJoinTodayOnly = Boolean(recruitmentStatus) && openJoinFilter;
   const [tabIndex, setTabIndex] = useState(0);
   const [contentTabIndex, setContentTabIndex] = useState(0);
   const [tabSwitchLoading, setTabSwitchLoading] = useState(false);
@@ -90,7 +98,13 @@ function OperateTabs_2() {
       key: "property",
       label: "📦 현장 채용현황",
       iconIndex: 1,
-      component: <AccountMemberRecSheetTab />,
+      component: (
+        <AccountMemberRecSheetTab
+          key={recruitmentStatus ? location.key : "recruitment"}
+          initialStatus={recruitmentStatus === "all" ? "" : recruitmentStatus || "Y"}
+          initialJoinTodayOnly={initialJoinTodayOnly}
+        />
+      ),
       allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9], // 🔹 부서권한
       allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7], // 🔹 직책권한
       accessMode: "AND",
@@ -144,6 +158,16 @@ function OperateTabs_2() {
 
   // 🔹 현재 유저 기준으로 보여줄 탭만 필터링
   const visibleTabs = tabConfig.filter((tab) => hasAccess(tab, deptCode, posCode));
+  const recruitmentTabIndex = visibleTabs.findIndex((tab) => tab.key === "property");
+
+  // 입사일 알림에서 이동하면 권한이 있는 채용현황 탭을 엽니다.
+  useEffect(() => {
+    if (!recruitmentStatus || recruitmentTabIndex < 0) return;
+    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    setTabIndex(recruitmentTabIndex);
+    setContentTabIndex(recruitmentTabIndex);
+    setTabSwitchLoading(false);
+  }, [location.key, recruitmentStatus, recruitmentTabIndex]);
 
   // 🔹 권한 변경/로그인 변경 등으로 visibleTabs 길이가 줄었을 때 index 보정
   useEffect(() => {

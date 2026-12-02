@@ -69,9 +69,7 @@ import AccountSales from "layouts/accountsales/accountsales";
 import PurchaseDeadLineTally from "examples/Tabs/Accounting/AccountPurchaseDeadlineTab";
 import AccountingTab_2 from "examples/Tabs/AccountingTab_2";
 import PurchaseTally from "examples/Tabs/Accounting/AccountPurchaseTallyTab";
-import HeadOfficeCorporateCardManager from "layouts/accounting/corporatecardsheet";
-import AccountCorporateCardManager from "layouts/accounting/accountcorporatecardsheet";
-import AccountPersonPurchaseManager from "layouts/accounting/accountpersonpurchasesheet";
+import AccountingTab_3 from "examples/Tabs/AccountingTab_3";
 
 // 인사
 import HumanResourceTab_1 from "layouts/humanresource/humanresourcetab_1";
@@ -391,37 +389,16 @@ const routes = [
       },
       {
         type: "collapse",
-        name: "💳 본사 법인카드",
-        key: "headofficecorporatecard",
+        name: "💳 법인카드·개인구매",
+        key: "corporatecard",
         //icon: <Icon fontSize="small">*</Icon>,
-        route: "/purchase/headofficecorporatecard",
-        component: <HeadOfficeCorporateCardManager />,
+        route: "/purchase/corporatecard",
+        component: <AccountingTab_3 />,
+        // 메뉴 권한은 세 탭 권한의 합집합, 탭별 권한은 AccountingTab_3에서 판단
         allowedDepartments: [0, 2, 4, 5, 6, 9], // 🔹 부서권한
         allowUserIds: [
           "sy9", // 전수연 매니저
         ],
-        accessMode: "OR",
-      },
-      {
-        type: "collapse",
-        name: "💳 현장 법인카드",
-        key: "accountcorporatecard",
-        //icon: <Icon fontSize="small">*</Icon>,
-        route: "/purchase/accountcorporatecard",
-        component: <AccountCorporateCardManager />,
-        allowedDepartments: [0, 2, 6, 9], // 🔹 부서권한
-        // allowUserIds: [""],
-        accessMode: "OR",
-      },
-      {
-        type: "collapse",
-        name: "💳 개인구매 관리",
-        key: "accountpersonpurchase",
-        //icon: <Icon fontSize="small">*</Icon>,
-        route: "/purchase/accountpersonpurchase",
-        component: <AccountPersonPurchaseManager />,
-        allowedDepartments: [0, 2, 6, 9], // 🔹 부서권한
-        // allowUserIds: [""],
         accessMode: "OR",
       },
       {

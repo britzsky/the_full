@@ -7,6 +7,7 @@ import Swal from "sweetalert2";
 import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
 import ContractForm from "./ContractForm";
+import { DISPATCH_FIELDS } from "./dispatchTerms";
 
 // 조항 본문에 쓸 수 있는 값 자리 안내 (ERP에서는 노란 입력칸, PDF에서는 계약서 값으로 바뀜)
 const TOKEN_GUIDE = [
@@ -27,8 +28,20 @@ const TOKEN_GUIDE = [
   ["{{sign}}", "근로자 성명·서명칸 (줄 오른쪽)"],
 ];
 
-// 양식 구분 셀렉트 표시 이름 (직원관리 구분과 같은 값)
-const CORP_LABELS = { 1: "(주)더채움", 2: "더채움" };
+const DISPATCH_TOKEN_GUIDE = [
+  ...TOKEN_GUIDE.filter(([token]) =>
+    ["contract_period", "week_work_days", "start_time", "end_time", "job_name", "work_place", "name"]
+      .some((key) => token === `{{${key}}}`)
+  ),
+  ["{{base_pay}}", "임금 금액"],
+  ["{{wage_hour}}", "시급 선택"],
+  ["{{break_minutes}}", "오전·오후 휴게시간"],
+  ["{{daily_work}}", "매일단위 근무 선택"],
+  ...Object.entries(DISPATCH_FIELDS).map(([key, { label }]) => [`{{${key}}}`, label]),
+];
+
+// 서버의 조항 양식 구분에 대응하는 표시 이름
+const CORP_LABELS = { 1: "(주)더채움/법인", 2: "더채움/개인", 3: "(주)더채움/법인(파출)" };
 
 // 편집·미리보기 전환 스위치 칸 스타일
 const switchBoxSx = {
@@ -46,6 +59,7 @@ function ContractTemplateEditor({ clauses, info, corType, onCorTypeChange, previ
   const [draft, setDraft] = useState(clauses);
   // 화면 보기 방식 (edit: 조항 편집, preview: 양식 미리보기)
   const [view, setView] = useState("edit");
+  const dispatch = corType === "3";
 
   // 서버에서 조항 양식을 다시 불러오면 편집 내용도 그 값으로 맞춤
   useEffect(() => {
@@ -58,7 +72,7 @@ function ContractTemplateEditor({ clauses, info, corType, onCorTypeChange, previ
   const addClause = () =>
     setDraft((prev) => [...prev, { title: `[제${prev.length + 1}조]`, body: "□ " }]);
 
-  // 법인/개인 양식 전환 (저장하지 않은 수정 내용이 있으면 버릴지 확인)
+  // 편집할 양식 전환 (저장하지 않은 수정 내용이 있으면 버릴지 확인)
   const handleCorTypeChange = async (next) => {
     if (next === corType) return;
     if (changed) {
@@ -136,7 +150,7 @@ function ContractTemplateEditor({ clauses, info, corType, onCorTypeChange, previ
             );
           })}
         </MDBox>
-        {/* 편집할 양식 구분 선택 (법인·개인 양식은 따로 저장되고, 계약서는 직원관리 구분의 양식으로 그려짐) */}
+        {/* 편집할 조항 양식 구분 선택 */}
         <TextField
           select
           size="small"
@@ -144,7 +158,7 @@ function ContractTemplateEditor({ clauses, info, corType, onCorTypeChange, previ
           onChange={(e) => handleCorTypeChange(e.target.value)}
           // 옆 편집·미리보기 스위치와 같은 높이(40px)로 맞추고, 한글이 위로 떠 보이는 만큼 글자를 1px 내림
           sx={{
-            minWidth: 130,
+            minWidth: 190,
             "& .MuiOutlinedInput-root": { height: 40 },
             "& .MuiInputBase-input": { lineHeight: "1.4375em", pt: "9.5px", pb: "7.5px" },
           }}
@@ -171,7 +185,7 @@ function ContractTemplateEditor({ clauses, info, corType, onCorTypeChange, previ
         >
           되돌리기
         </MDButton>
-        <MDButton variant="outlined" color="info" onClick={addClause}>
+        <MDButton variant="outlined" color="info" onClick={addClause} disabled={!clauses.length && dispatch}>
           + 조항 추가
         </MDButton>
         <MDButton variant="gradient" color="info" disabled={!changed} onClick={handleSave}>
@@ -200,7 +214,7 @@ function ContractTemplateEditor({ clauses, info, corType, onCorTypeChange, previ
             항목입니다. □로 시작하는 줄은 줄이 넘어가면 □ 뒤에 맞춰 들여씁니다. 아래 값 자리를
             그대로 쓰면 계약서마다 입력한 값으로 바뀝니다.
             <MDBox sx={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", mt: 0.5 }}>
-              {TOKEN_GUIDE.map(([token, label]) => (
+              {(dispatch ? DISPATCH_TOKEN_GUIDE : TOKEN_GUIDE).map(([token, label]) => (
                 <span key={token}>
                   <code style={{ color: "#1687b2" }}>{token}</code> {label}
                 </span>
@@ -213,6 +227,7 @@ function ContractTemplateEditor({ clauses, info, corType, onCorTypeChange, previ
             form={previewForm}
             onChange={() => {}}
             readOnly
+            dispatch={dispatch}
             clauses={draft}
             onClausesChange={setDraft}
           />
@@ -221,7 +236,7 @@ function ContractTemplateEditor({ clauses, info, corType, onCorTypeChange, previ
 
       {/* 미리보기: 편집 중인 조항으로 그린 실제 양식 (예시 값) */}
       {view === "preview" && (
-        <ContractForm form={previewForm} onChange={() => {}} readOnly clauses={draft} />
+        <ContractForm form={previewForm} onChange={() => {}} readOnly dispatch={dispatch} clauses={draft} />
       )}
       </MDBox>
     </>
@@ -237,7 +252,7 @@ ContractTemplateEditor.propTypes = {
     mod_user_id: PropTypes.string,
     unsigned_count: PropTypes.number,
   }).isRequired,
-  // 편집 중인 양식 구분 ("1": 법인, "2": 개인)
+  // 편집 중인 양식 구분 ("1": 법인, "2": 개인, "3": 법인 파출)
   corType: PropTypes.string.isRequired,
   // 양식 구분 변경 처리 (바꾼 구분의 양식을 불러옴)
   onCorTypeChange: PropTypes.func.isRequired,

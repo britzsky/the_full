@@ -316,6 +316,28 @@ const isCellEqual = (a, b) => {
   );
 };
 
+// 여러 셀 일괄 지정 시 한 셀의 근무유형(type)을 바꾼 값을 만드는 함수 (셀에서 직접 바꿀 때와 같은 초기화 규칙)
+const buildTypeChangedCell = (row, dayKey, nextType) => {
+  const base = row?.[dayKey] || {};
+  const next = {
+    ...base,
+    gubun: safeTrim(base.gubun ?? row?.gubun, "nor"),
+    position_type: safeTrim(base.position_type ?? row?.position_type, ""),
+    type: nextType,
+  };
+  if (nextType === "0" || nextType === "") {
+    next.start = "";
+    next.end = "";
+    next.start_time = "";
+    next.end_time = "";
+    next.salary = "";
+    next.note = "";
+  }
+  if (shouldClearSalaryForType(nextType)) next.salary = "";
+  if (shouldSendEmptyNoteForType(nextType)) next.note = "";
+  return next;
+};
+
 // ✅ 출근현황 셀
 const AttendanceCell = React.memo(function AttendanceCell({
   getValue,
@@ -343,6 +365,14 @@ const AttendanceCell = React.memo(function AttendanceCell({
   const handleChange = (field, newVal) => {
     if (isJoinLocked) return;
     const dayKey = column.id;
+
+    // Ctrl/Shift로 고른 셀 중 하나의 근무유형을 바꾸면 선택한 셀 전체에 적용
+    if (
+      field === "type" &&
+      table.options.meta?.applyTypeToSelectedCells?.(row.index, dayKey, newVal)
+    ) {
+      return;
+    }
 
     const rowGubun = safeTrim(row.original?.gubun, "nor");
     const rowPt = safeTrim(row.original?.position_type, "");
@@ -2474,6 +2504,156 @@ function RecordSheet() {
     return map;
   }, [originalAttendanceRows, daysInMonth]);
 
+  // 직원 행·일자별로 셀에서 고를 수 있는 근무유형 목록을 정하는 함수
+  const getAttendanceTypeOptions = useCallback(
+    (rowOriginal, dayNum) => {
+      const memberId = safeTrim(rowOriginal?.member_id ?? rowOriginal?.memberId ?? "", "");
+      const memberStatus = memberId ? employeeDispatchDayStatusMap.get(memberId) : null;
+
+      // ✅ 다른 업장 파출이면 해당 월 전체를 0/6으로 제한
+      // ✅ 같은 업장 파출이면 등록된 일자만 0/6으로 제한
+      const shouldLimitEmployeeDispatchOptions = Boolean(
+        memberStatus?.restrictWholeMonth || memberStatus?.dayMap?.has(dayNum)
+      );
+
+      const rowGubun = safeTrim(rowOriginal?.gubun ?? "", "").toLowerCase();
+
+      let typeOptions = FULL_TYPE_OPTIONS;
+      // ✅ 파출회원(dis)은 기존처럼 0/5 옵션 유지
+      if (rowGubun === "dis") typeOptions = DISPATCH_TYPE_OPTIONS;
+      // ✅ 직원파출관리 조건에 따라 월 전체 또는 등록일자만 0/6 옵션 적용
+      if (shouldLimitEmployeeDispatchOptions) typeOptions = EMPLOYEE_DISPATCH_TYPE_OPTIONS;
+
+      return typeOptions;
+    },
+    [employeeDispatchDayStatusMap]
+  );
+
+  // 입사일 이전 일자 또는 잠긴(마감) 일자인지 판단하는 함수 (셀 입력·일괄 선택 공통)
+  const isAttendanceCellLocked = useCallback(
+    (row, columnId) =>
+      isCellLockedByActJoin(row, columnId) ||
+      lockedDaySet.has(Number(String(columnId).replace("day_", ""))),
+    [isCellLockedByActJoin, lockedDaySet]
+  );
+
+  // Ctrl/Shift 클릭으로 고른 근태 셀 목록 ("행인덱스|day_N" 키)
+  const [selectedCellKeys, setSelectedCellKeys] = useState(() => new Set());
+  // Shift 범위 선택의 기준 셀
+  const cellSelectAnchorRef = useRef(null);
+
+  // 근태 셀 선택을 모두 해제하는 함수
+  const clearCellSelection = useCallback(() => {
+    cellSelectAnchorRef.current = null;
+    setSelectedCellKeys((prev) => (prev.size ? new Set() : prev));
+  }, []);
+
+  // 출근부를 새로 불러오면(거래처/연월 변경, 저장 후 재조회) 이전 선택 해제
+  useEffect(() => {
+    clearCellSelection();
+  }, [originalAttendanceRows, clearCellSelection]);
+
+  // 셀이 선택된 동안 Esc 키로 선택 해제
+  useEffect(() => {
+    if (!selectedCellKeys.size) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") clearCellSelection();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedCellKeys.size, clearCellSelection]);
+
+  // 선택한 셀 전체에 근무유형을 넣는 함수 (선택된 셀에서 type을 바꿀 때 호출, 적용했으면 true)
+  const applyTypeToSelectedCells = (rowIndex, dayKey, newType) => {
+    if (selectedCellKeys.size < 2 || !selectedCellKeys.has(`${rowIndex}|${dayKey}`)) return false;
+
+    const nextType = String(newType ?? "");
+    const nextRows = attendanceRows.slice();
+    let skippedCount = 0;
+
+    selectedCellKeys.forEach((key) => {
+      const [indexText, targetDayKey] = key.split("|");
+      const targetIndex = Number(indexText);
+      const row = nextRows[targetIndex];
+      if (!row || isAttendanceCellLocked(row, targetDayKey)) return;
+
+      // 그 셀에서 고를 수 없는 근무유형(예: 파출 인원에 상용)은 건너뜀
+      const dayNum = Number(targetDayKey.replace("day_", ""));
+      const allowed = getAttendanceTypeOptions(row, dayNum).some((o) => o.value === nextType);
+      if (!allowed) {
+        skippedCount += 1;
+        return;
+      }
+
+      nextRows[targetIndex] = {
+        ...row,
+        [targetDayKey]: buildTypeChangedCell(row, targetDayKey, nextType),
+      };
+    });
+
+    setAttendanceRows(nextRows);
+    clearCellSelection();
+
+    if (skippedCount > 0) {
+      Swal.fire(
+        "일부 셀 제외",
+        `${skippedCount}개 셀은 해당 근무유형을 고를 수 없어 바뀌지 않았습니다.`,
+        "info"
+      );
+    }
+    return true;
+  };
+
+  // Ctrl/Shift+클릭으로 근태 셀을 고르는 함수 (이때는 셀렉트박스가 열리지 않게 막음)
+  const handleAttendanceCellMouseDown = (e, rowOriginal, rowIndex, columnId) => {
+    if (!columnId.startsWith("day_")) return;
+
+    const key = `${rowIndex}|${columnId}`;
+    const isToggle = e.ctrlKey || e.metaKey;
+
+    // 보조키 없이 선택 밖 셀을 누르면 선택 해제 후 평소처럼 동작
+    if (!isToggle && !e.shiftKey) {
+      if (selectedCellKeys.size && !selectedCellKeys.has(key)) clearCellSelection();
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+    if (isAttendanceCellLocked(rowOriginal, columnId)) return;
+
+    const anchor = cellSelectAnchorRef.current;
+
+    // Shift: 기준 셀부터 누른 셀까지 직사각형 범위 선택 (Ctrl+Shift는 기존 선택에 추가)
+    if (e.shiftKey && anchor) {
+      const rows = attendanceTable.getRowModel().rows;
+      const fromPos = rows.findIndex((r) => r.index === anchor.rowIndex);
+      const toPos = rows.findIndex((r) => r.index === rowIndex);
+      if (fromPos < 0 || toPos < 0) return;
+
+      const fromDay = Number(anchor.columnId.replace("day_", ""));
+      const toDay = Number(columnId.replace("day_", ""));
+      const next = isToggle ? new Set(selectedCellKeys) : new Set();
+
+      for (let p = Math.min(fromPos, toPos); p <= Math.max(fromPos, toPos); p += 1) {
+        const r = rows[p];
+        for (let d = Math.min(fromDay, toDay); d <= Math.max(fromDay, toDay); d += 1) {
+          if (!isAttendanceCellLocked(r.original, `day_${d}`)) next.add(`${r.index}|day_${d}`);
+        }
+      }
+      setSelectedCellKeys(next);
+      return;
+    }
+
+    // Ctrl(또는 기준 셀 없는 Shift): 누른 셀 하나를 선택/해제
+    cellSelectAnchorRef.current = { rowIndex, columnId };
+    setSelectedCellKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
   const dayColumns = useMemo(
     () =>
       Array.from({ length: daysInMonth }, (_, i) => {
@@ -2488,29 +2668,12 @@ function RecordSheet() {
           header: `${dayNum}일(${weekday})`,
           accessorKey: `day_${dayNum}`,
           meta: { headerBg },
-          cell: (props) => {
-            const memberId = safeTrim(
-              props.row.original?.member_id ?? props.row.original?.memberId ?? "",
-              ""
-            );
-            const memberStatus = memberId ? employeeDispatchDayStatusMap.get(memberId) : null;
-
-            // ✅ 다른 업장 파출이면 해당 월 전체를 0/6으로 제한
-            // ✅ 같은 업장 파출이면 등록된 일자만 0/6으로 제한
-            const shouldLimitEmployeeDispatchOptions = Boolean(
-              memberStatus?.restrictWholeMonth || memberStatus?.dayMap?.has(i + 1)
-            );
-
-            const rowGubun = safeTrim(props.row.original?.gubun ?? "", "").toLowerCase();
-
-            let typeOptions = FULL_TYPE_OPTIONS;
-            // ✅ 파출회원(dis)은 기존처럼 0/5 옵션 유지
-            if (rowGubun === "dis") typeOptions = DISPATCH_TYPE_OPTIONS;
-            // ✅ 직원파출관리 조건에 따라 월 전체 또는 등록일자만 0/6 옵션 적용
-            if (shouldLimitEmployeeDispatchOptions) typeOptions = EMPLOYEE_DISPATCH_TYPE_OPTIONS;
-
-            return <AttendanceCell {...props} typeOptions={typeOptions} />;
-          },
+          cell: (props) => (
+            <AttendanceCell
+              {...props}
+              typeOptions={getAttendanceTypeOptions(props.row.original, dayNum)}
+            />
+          ),
           size: isMobile ? 52 : 80,
         };
       }),
@@ -2519,7 +2682,7 @@ function RecordSheet() {
       year,
       month,
       isMobile,
-      employeeDispatchDayStatusMap,
+      getAttendanceTypeOptions,
       originalRecordTypeMap,
       holidayDays,
       lockedDaySet,
@@ -2559,9 +2722,8 @@ function RecordSheet() {
       },
       getOrgTimes: (row) => getOrgTimes(row, defaultTimes),
       // 입사일 이전 일자 또는 잠긴(마감) 일자는 셀 입력 비활성화
-      isCellLocked: (row, columnId) =>
-        isCellLockedByActJoin(row, columnId) ||
-        lockedDaySet.has(Number(String(columnId).replace("day_", ""))),
+      isCellLocked: isAttendanceCellLocked,
+      applyTypeToSelectedCells,
     },
   });
 
@@ -3490,9 +3652,14 @@ function RecordSheet() {
                           const v = cell.getValue();
                           bg = typeColors[v?.type || ""] || "";
                         }
+                        // Ctrl/Shift로 일괄 지정 대상에 고른 셀 여부
+                        const isCellSelected = selectedCellKeys.has(`${row.index}|${cell.column.id}`);
                         return (
                           <td
                             key={cell.id}
+                            onMouseDownCapture={(e) =>
+                              handleAttendanceCellMouseDown(e, row.original, row.index, cell.column.id)
+                            }
                             // ✅ 회색(잠금) 셀 클릭 시 실입사일 안내 모달 표시
                             onClick={
                               isJoinLocked
@@ -3507,6 +3674,10 @@ function RecordSheet() {
                               pointerEvents: "auto",
                               userSelect: isJoinLocked ? "none" : "auto",
                               cursor: isJoinLocked ? "not-allowed" : "auto",
+                              // 선택한 셀은 안쪽 파란 테두리로 표시
+                              ...(isCellSelected
+                                ? { outline: "3px solid #1e88e5", outlineOffset: "-3px" }
+                                : {}),
                             }}
                           >
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -3554,6 +3725,37 @@ function RecordSheet() {
                 </tbody>
               </table>
             </MDBox>
+
+            {/* 일괄 지정용으로 고른 셀 개수와 사용법 안내 (화면 하단 고정) */}
+            {selectedCellKeys.size > 0 && (
+              <MDBox
+                sx={{
+                  position: "fixed",
+                  bottom: 24,
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  zIndex: 1300,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.5,
+                  px: 2,
+                  py: 1,
+                  borderRadius: 2,
+                  backgroundColor: "#1e88e5",
+                  color: "#fff",
+                  fontSize: "0.8rem",
+                  fontWeight: "bold",
+                  boxShadow: 3,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                셀 {selectedCellKeys.size}개 선택됨 · 선택한 셀 중 아무 셀의 근무유형을 바꾸면 모두
+                적용 (Esc 해제)
+                <MDButton size="small" color="white" onClick={clearCellSelection}>
+                  선택 해제
+                </MDButton>
+              </MDBox>
+            )}
           </Card>
         </Grid>
 

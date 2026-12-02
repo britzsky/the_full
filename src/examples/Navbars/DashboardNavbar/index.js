@@ -45,6 +45,18 @@ import { useMaterialUIController, setTransparentNavbar, setMiniSidenav } from "c
 
 // 문자열 환경값 공백 제거
 const normalizeText = (value) => (value == null ? "" : String(value).trim());
+const recruitmentReadEvent = "recruitment-join-notification-read";
+
+// 오늘 확인한 입사 알림을 브라우저에서 계정별로 저장합니다.
+const readRecruitmentJoinNotifications = (storageKey) => {
+  try {
+    const read = JSON.parse(localStorage.getItem(storageKey));
+    if (read?.date && Array.isArray(read.keys)) return { ...read, storageKey };
+  } catch {
+    // 저장소에 접근할 수 없는 경우에는 현재 화면에서만 확인 상태를 유지합니다.
+  }
+  return null;
+};
 
 // ERP API 주소의 도메인을 기준으로 공개 웹 주소를 결정한다.
 const resolveTheFullWebBaseUrl = () => {
@@ -119,12 +131,17 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
   const [electronicPaymentNotifications, setElectronicPaymentNotifications] = useState([]);
   // KPI 평가 알림 (팀장확인요청 / 인사팀장확인요청 / 확인완료)
   const [evaluationNotifications, setEvaluationNotifications] = useState([]);
+  const [recruitmentJoinCounts, setRecruitmentJoinCounts] = useState([]);
+  const [recruitmentJoinRead, setRecruitmentJoinRead] = useState(null);
   const [notifLoading, setNotifLoading] = useState(false);
 
   const [userName, setUserName] = useState("");
   const [position_name, setPositionName] = useState("");
 
   const userId = localStorage.getItem("user_id");
+  const recruitmentReadStorageKey = `recruitment-join-notification-read:${userId || ""}`;
+  const department = normalizeText(localStorage.getItem("department"));
+  const canViewRecruitmentJoinAlert = department === "3" || department === "6";
   const webPosition = String(localStorage.getItem("web_position") ?? "").trim().toUpperCase();
   const canViewPromotionAlert = webPosition === "P" || webPosition === "A";
   const canViewInquiryAlert = webPosition === "I" || webPosition === "A";
@@ -162,6 +179,23 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
   const birthdayMemberCount = birthdayMemberRows.length;
   const electronicPaymentNotifCount = electronicPaymentNotifications.length;
   const evaluationNotifCount = evaluationNotifications.length;
+  const unreadRecruitmentJoinCounts = canViewRecruitmentJoinAlert
+    ? recruitmentJoinCounts.map((row) => {
+      if (!Array.isArray(row.join_keys)) return row;
+      const readKeys = new Set(
+        recruitmentJoinRead?.storageKey === recruitmentReadStorageKey &&
+        recruitmentJoinRead.date === row.join_date
+          ? recruitmentJoinRead.keys
+          : []
+      );
+      const unreadKeys = row.join_keys.filter((key) => !readKeys.has(key));
+      return { ...row, join_count: unreadKeys.length, join_keys: unreadKeys };
+    }).filter((row) => Number(row.join_count) > 0)
+    : [];
+  const recruitmentJoinNotifCount = unreadRecruitmentJoinCounts.reduce(
+    (total, row) => total + Number(row.join_count),
+    0
+  );
   const currentMonthText = `${new Date().getMonth() + 1}월`;
   const inquiryMenuItemTitle =
     inquiryPendingCount > 0 ? `문의 답변 대기 목록 (${inquiryPendingCount})` : "문의 답변 목록";
@@ -899,19 +933,74 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
   }, [canViewInquiryAlert]);
 
   useEffect(() => {
+    const syncRead = (event) => {
+      if (event?.key && event.key !== recruitmentReadStorageKey) return;
+      setRecruitmentJoinRead(readRecruitmentJoinNotifications(recruitmentReadStorageKey));
+    };
+    syncRead();
+    window.addEventListener("storage", syncRead);
+    window.addEventListener(recruitmentReadEvent, syncRead);
+    return () => {
+      window.removeEventListener("storage", syncRead);
+      window.removeEventListener(recruitmentReadEvent, syncRead);
+    };
+  }, [recruitmentReadStorageKey]);
+
+  useEffect(() => {
+    fetchRecruitmentJoinCounts();
+  }, [canViewRecruitmentJoinAlert, userId]);
+
+  useEffect(() => {
     // ✅ 주기적 폴링: 탭이 보일 때만 승인대기/문의답변대기/알림 리스트 갱신
     const intervalId = setInterval(() => {
       if (document.visibilityState !== "visible") return;
       fetchNotifications();
       fetchElectronicPaymentNotifications();
       fetchEvaluationNotifications();
+      fetchRecruitmentJoinCounts();
       if (isAdmin) fetchApprovePendingList(false);
       fetchInquiryPendingList(false);
       fetchBirthdayMemberList(false);
     }, NOTIF_POLL_MS);
 
     return () => clearInterval(intervalId);
-  }, [canViewInquiryAlert, isAdmin]);
+  }, [canViewInquiryAlert, isAdmin, canViewRecruitmentJoinAlert, userId]);
+
+  // 상태별 건수와 확인 여부를 구분할 수 있는 직원별 식별값을 조회합니다.
+  const fetchRecruitmentJoinCounts = async () => {
+    if (DISABLE_NOTIFICATION_API || !canViewRecruitmentJoinAlert || !userId) {
+      setRecruitmentJoinCounts([]);
+      return;
+    }
+    try {
+      const res = await api.get("/Operate/AccountRecJoinTodayCounts", { params: { user_id: userId } });
+      const rows = Array.isArray(res.data) ? res.data : [];
+      setRecruitmentJoinCounts(
+        rows.filter((row) => ["D", "Y"].includes(row?.use_yn) && Number(row.join_count) > 0)
+      );
+    } catch (e) {
+      console.error("오늘 실입사 알림 조회 실패:", e);
+      setRecruitmentJoinCounts([]);
+    }
+  };
+
+  const markRecruitmentJoinRead = ({ join_date: date, join_keys: keys }) => {
+    if (!date || !Array.isArray(keys)) return;
+    const stored = readRecruitmentJoinNotifications(recruitmentReadStorageKey);
+    const previous = stored?.date === date ? stored.keys : [];
+    const current =
+      recruitmentJoinRead?.storageKey === recruitmentReadStorageKey && recruitmentJoinRead.date === date
+        ? recruitmentJoinRead.keys
+        : [];
+    const next = { date, keys: [...new Set([...previous, ...current, ...keys])] };
+    setRecruitmentJoinRead({ ...next, storageKey: recruitmentReadStorageKey });
+    try {
+      localStorage.setItem(recruitmentReadStorageKey, JSON.stringify(next));
+      window.dispatchEvent(new Event(recruitmentReadEvent));
+    } catch {
+      // 브라우저 저장이 막혀도 현재 화면의 알림은 내려갑니다.
+    }
+  };
 
   const fetchNotifications = async () => {
     if (DISABLE_NOTIFICATION_API) {
@@ -1099,6 +1188,7 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
     fetchNotifications();
     fetchElectronicPaymentNotifications();
     fetchEvaluationNotifications();
+    fetchRecruitmentJoinCounts();
     if (isAdmin) fetchApprovePendingList(false);
     fetchInquiryPendingList(false);
     fetchBirthdayMemberList(false);
@@ -1112,19 +1202,21 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
 
   const iconsStyle = { color: "#fff" };
 
-  // ✅ 뱃지 카운트: 전자결재 + KPI평가 + 계약만료 + (관리자면) 승인대기 + 문의답변대기
+  // 종 아이콘 배지에는 확인이 필요한 알림 건수를 합산합니다.
   const totalBadgeCount =
     electronicPaymentNotifCount +
     evaluationNotifCount +
+    recruitmentJoinNotifCount +
     inquiryPendingCount +
     (isAdmin ? pendingCount : 0);
 
-  // 사용자 승인대기 / 문의 답변대기 / 전자결재 / KPI평가 알림이 있으면 뱃지를 강조한다.
+  // 확인이 필요한 알림이 있으면 배지를 강조합니다.
   const shouldBlinkNotificationBadge =
     (isAdmin && pendingCount > 0) ||
     inquiryPendingCount > 0 ||
     electronicPaymentNotifCount > 0 ||
-    evaluationNotifCount > 0;
+    evaluationNotifCount > 0 ||
+    recruitmentJoinNotifCount > 0;
 
   const renderMenu = () => {
     const showPromotionSection = canViewPromotionAlert;
@@ -1133,6 +1225,7 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
     const showHomepageSection = showInquirySection || showPromotionSection || showSurveySection;
     const showElectronicPaymentSection = electronicPaymentNotifCount > 0;
     const showEvaluationSection = evaluationNotifCount > 0;
+    const showRecruitmentJoinSection = recruitmentJoinNotifCount > 0;
     const showApprovalSection = isAdmin && pendingCount > 0;
     const showBirthdaySection = birthdayMemberCount > 0;
     const showContractSection = notifications.length > 0;
@@ -1140,6 +1233,7 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
       showHomepageSection ||
       showElectronicPaymentSection ||
       showEvaluationSection ||
+      showRecruitmentJoinSection ||
       showApprovalSection ||
       showBirthdaySection ||
       showContractSection;
@@ -1230,6 +1324,31 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
                 />
               </MDBox>
             )}
+
+            <Divider sx={{ mx: 2, my: 0.8, opacity: 0.7 }} />
+          </>
+        )}
+
+        {showRecruitmentJoinSection && (
+          <>
+            <MDBox px={2} pt={1} pb={0.5}>
+              <MDTypography variant="button" fontSize="0.72rem" sx={{ fontWeight: 700, color: "text.primary" }}>
+                입사 알림
+              </MDTypography>
+            </MDBox>
+
+            <NotificationItem
+              icon={<ArrowRightIcon sx={{ color: "#fff" }} />}
+              title={`채용 인원 ${recruitmentJoinNotifCount}명`}
+              onClick={() => {
+                markRecruitmentJoinRead({
+                  join_date: unreadRecruitmentJoinCounts[0].join_date,
+                  join_keys: unreadRecruitmentJoinCounts.flatMap((row) => row.join_keys ?? []),
+                });
+                handleCloseMenu();
+                navigate("/fieldstaff2?recruitmentStatus=all&joinToday=Y");
+              }}
+            />
 
             <Divider sx={{ mx: 2, my: 0.8, opacity: 0.7 }} />
           </>
@@ -1531,6 +1650,7 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
                   size="medium"
                   disableRipple
                   sx={{ ...navbarIconButton, color: "#fff" }}
+                  aria-label="알림"
                   aria-controls="notification-menu"
                   aria-haspopup="true"
                   onClick={handleOpenMenu}

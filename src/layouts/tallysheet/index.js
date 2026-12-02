@@ -48,6 +48,39 @@ import {
   isFoodBudgetRow,
 } from "utils/tallyBudgetWeeks";
 
+// 본사 집계표의 표시 순서를 구성하고 셀 동작에 필요한 조회 원본 행 번호를 연결합니다.
+const getTallyDisplayRows = ({ rows, dataRows, visibleRows, groupOtherRows, showOtherRows }) => {
+  if (!groupOtherRows) return rows.map((row) => ({ row, sourceIndex: row.index }));
+
+  const sourceIndexes = new Map(dataRows.map((row, index) => [row, index]));
+  const mainRows = new Map(["1", "1042", "1000", "1002", "1003", "1008"].map((type) => [type, []]));
+  const otherRows = [];
+  const totalRows = [];
+
+  rows.forEach((row) => {
+    const entry = { row, sourceIndex: sourceIndexes.get(visibleRows[row.index]) };
+    const mainTypeRows = mainRows.get(String(row.original.type ?? ""));
+
+    if (row.original.name === "총합") {
+      totalRows.push(entry);
+    } else {
+      (mainTypeRows || otherRows).push(entry);
+    }
+  });
+
+  return [
+    ...mainRows.get("1"),
+    ...mainRows.get("1042"),
+    ...(otherRows.length ? [{ otherCount: otherRows.length }] : []),
+    ...(showOtherRows ? otherRows : []),
+    ...mainRows.get("1000"),
+    ...mainRows.get("1002"),
+    ...mainRows.get("1003"),
+    ...mainRows.get("1008"),
+    ...totalRows,
+  ];
+};
+
 // 화면과 같은 색상과 일자 기준으로 누적 예산·사용금액 그래프를 엑셀에 삽입합니다.
 const addDailyBudgetExcelChart = (workbook, sheet, startRow, title, dailyBudget, data) => {
   const canvas = document.createElement("canvas");
@@ -755,6 +788,7 @@ function TallySheet() {
   const isMobileOrTablet = isMobile || isTablet;
 
   const [tabValue, setTabValue] = useState(0);
+  const [showOtherRows, setShowOtherRows] = useState(false);
   const tallyNoteInputRef = useRef(null);
   const [tallyNoteInputKey, setTallyNoteInputKey] = useState(0);
   const [tallyNoteOrigin, setTallyNoteOrigin] = useState("");
@@ -4224,7 +4258,17 @@ function TallySheet() {
         </thead>
 
         <tbody>
-          {tableInstance.getRowModel().rows.map((row, rIdx) => (
+          {getTallyDisplayRows({
+            rows: tableInstance.getRowModel().rows,
+            dataRows: dataState,
+            visibleRows: filterRowsByTypeVisibility(
+              dataState,
+              isSecond ? prevYear : year,
+              isSecond ? prevMonth : month
+            ),
+            groupOtherRows: localDepartmentCode !== null && localDepartmentCode !== 7,
+            showOtherRows,
+          }).map(({ row, sourceIndex: rIdx, otherCount }) => row ? (
             <tr key={row.id} className={row.original.name === "총합" ? "total-row" : ""}>
               {row.getVisibleCells().map((cell) => {
                 const colKey = cell.column.columnDef.accessorKey;
@@ -4369,6 +4413,30 @@ function TallySheet() {
                   </td>
                 );
               })}
+            </tr>
+          ) : (
+            <tr key="other-items">
+              <td>
+                <Button
+                  type="button"
+                  size="small"
+                  aria-expanded={showOtherRows}
+                  onClick={() => setShowOtherRows((open) => !open)}
+                  sx={{
+                    display: "block",
+                    mx: "auto",
+                    minHeight: 0,
+                    p: 0,
+                    fontSize: "inherit",
+                    lineHeight: "inherit",
+                    whiteSpace: "nowrap",
+                    color: "#344767",
+                  }}
+                >
+                  기타 항목 {otherCount}개 {showOtherRows ? "접기" : "펼치기"}
+                </Button>
+              </td>
+              <td colSpan={tableInstance.getVisibleLeafColumns().length - 1} />
             </tr>
           ))}
         </tbody>

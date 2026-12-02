@@ -1,7 +1,5 @@
 ﻿/* eslint-disable react/function-component-definition */
 import React, { useMemo, useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
-import DashboardLayout from "examples/LayoutContainers/DashboardLayout";
-import DashboardNavbar from "examples/Navbars/DashboardNavbar";
 import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
 import {
@@ -24,11 +22,14 @@ import ImageSearchIcon from "@mui/icons-material/ImageSearch";
 
 import LoadingScreen from "layouts/loading/loadingscreen";
 import Swal from "sweetalert2";
+import PropTypes from "prop-types";
+import useSharedAccountFilter from "./useSharedAccountFilter";
 import { API_BASE_URL } from "config";
 import PreviewOverlay from "utils/PreviewOverlay";
 import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
-import useAccountCorporateCardData from "./data/AccountCorporateCardData";
+import useAccountCorporateCardData from "./AccountCorporateCardTabData";
 import useAccountingMonthLock from "utils/useAccountingMonthLock";
+import TallyCompareModal from "./TallyCompareModal";
 import { KoreanDateField } from "components/KoreanDateInput";
 
 // -------------------------------------------------------------
@@ -277,7 +278,7 @@ const nativeCheckboxCenterStyle = {
   cursor: "pointer",
 };
 
-function AccountCorporateCardSheet() {
+function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const isMobileTablet = useMediaQuery("(max-width:1279.95px)");
@@ -331,6 +332,8 @@ function AccountCorporateCardSheet() {
 
   // ✅ 거래처 검색조건 (string id 유지)
   const [selectedAccountId, setSelectedAccountId] = useState("");
+  // 집계표 비교 모달 열림 여부
+  const [tallyCompareOpen, setTallyCompareOpen] = useState(false);
 
   const { isLocked, isAutoLocked, isOverride, canOverride, toggleOverride, overrideLoading, revokeOverride } =
     useAccountingMonthLock({ accountId: selectedAccountId, year, month, type: 3 }); // 3: 현장 법인카드
@@ -552,6 +555,23 @@ function AccountCorporateCardSheet() {
 
   // saveAll은 아래에서 정의되므로 ref로 참조
   const saveAllRef = useRef(null);
+
+  // 법인카드·개인구매 세 탭의 거래처·연·월 동기화 (탭을 옮기면 같은 거래처·연월로 조회)
+  useSharedAccountFilter({
+    active,
+    sharedFilter,
+    onFilterChange,
+    accountId: selectedAccountId,
+    year,
+    month,
+    applyFilter: (filter) => {
+      setSelectedAccountId(filter.accountId);
+      setYear(filter.year);
+      setMonth(filter.month);
+    },
+    hasDirtyRows: hasDirtyRowsEarly,
+    saveAllRef,
+  });
 
   // 저장 직전 blur로 반영된 입력값을 읽기 위한 최신 상태 보관 ref
   const latestSaveStateRef = useRef({
@@ -2036,30 +2056,21 @@ function AccountCorporateCardSheet() {
   if (loading || !selectedAccountId || masterRows === null) return <LoadingScreen />;
 
   return (
-    <DashboardLayout>
-      {/* ====== 상단 sticky 헤더 ====== */}
+    // 탭 화면 전체 영역 (PC는 AccountingTab_3이 잰 탭 본문 높이를 채우고, 툴바를 뺀 나머지를 결제내역/상세가 나눠 씀)
+    <MDBox
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        height: isMobileTablet ? "auto" : "100%",
+      }}
+    >
+      {/* 조회 조건 및 버튼 툴바 영역 (탭 상단이 고정되므로 툴바는 본문과 함께 배치) */}
       <MDBox
-        sx={{
-          // 스크롤 시 상단 네비가 화면 위에 유지되도록 고정
-          position: "sticky",
-          top: 0,
-          zIndex: isMobile ? theme.zIndex.appBar + 1 : 10,
-          backgroundColor: "#ffffff",
-        }}
-      >
-        <DashboardNavbar title="💳 거래처(현장) 법인카드 관리" />
-      </MDBox>
-
-      <MDBox
-        pt={0.5}
+        pt={0}
         pb={1}
         sx={{
           display: "flex",
           flexDirection: "column",
-          // 모바일에서는 상단 툴바를 고정하지 않음
-          position: isMobile ? "static" : "sticky",
-          zIndex: isMobile ? "auto" : 10,
-          top: isMobile ? "auto" : 78,
           backgroundColor: "#ffffff",
           borderBottom: "1px solid #eee",
         }}
@@ -2073,6 +2084,17 @@ function AccountCorporateCardSheet() {
             gap: 1,
           }}
         >
+          {/* 조회 중인 거래처·연월의 집계표 금액과 비교하는 모달 열기 버튼 (툴바 줄 왼쪽 끝) */}
+          <MDButton
+            variant="gradient"
+            color="info"
+            disabled={!selectedAccountId}
+            onClick={() => setTallyCompareOpen(true)}
+            sx={{ minWidth: 120, mr: isMobile ? 0 : "auto" }}
+          >
+            📋 집계표 비교
+          </MDButton>
+
           {/* ✅ 거래처: 문자 검색 가능한 Autocomplete */}
           <Autocomplete
             size="small"
@@ -2201,8 +2223,8 @@ function AccountCorporateCardSheet() {
       {/* ====== 상단/하단 50:50 영역 ====== */}
       <MDBox
         sx={{
-          height: isMobileTablet ? "auto" : "calc(100vh - 170px)",
-          minHeight: splitContainerMinHeight,
+          flex: isMobileTablet ? "none" : 1,
+          minHeight: isMobileTablet ? splitContainerMinHeight : 0,
           display: "flex",
           flexDirection: "column",
           gap: 1.5,
@@ -3298,9 +3320,39 @@ function AccountCorporateCardSheet() {
           </Box>
         </Box>
       </Modal>
-    </DashboardLayout>
+      {/* 집계표 비교 모달 (보기 전용) */}
+      <TallyCompareModal
+        open={tallyCompareOpen}
+        onClose={() => setTallyCompareOpen(false)}
+        screen="accountcard"
+        accountId={selectedAccountId}
+        accountName={
+          (accountList || []).find((a) => String(a.account_id) === String(selectedAccountId))
+            ?.account_name || ""
+        }
+        year={year}
+        month={month}
+      />
+    </MDBox>
   );
 }
+
+// 법인카드·개인구매 탭 화면에서 받는 값: 보이는 탭 여부, 세 탭 공통 거래처·연·월, 공통값 변경 함수
+AccountCorporateCardSheet.propTypes = {
+  active: PropTypes.bool,
+  sharedFilter: PropTypes.shape({
+    accountId: PropTypes.string,
+    year: PropTypes.number,
+    month: PropTypes.number,
+  }),
+  onFilterChange: PropTypes.func,
+};
+
+AccountCorporateCardSheet.defaultProps = {
+  active: true,
+  sharedFilter: null,
+  onFilterChange: null,
+};
 
 export default AccountCorporateCardSheet;
 

@@ -421,6 +421,13 @@ export default function ElectronicPaymentSheetTab() {
 
   // ✅ 기안일자
   const [draftDt, setDraftDt] = useState(() => dayjs().format("YYYY-MM-DDTHH:mm:ss"));
+  // 작성자가 기안일자를 직접 고쳤는지 여부 (안 고쳤으면 상신 시 날짜가 바뀌었는지 검사한다)
+  const draftDtEditedRef = useRef(false);
+  // 작성자가 화면에서 기안일자를 바꿀 때 쓰는 함수 (상단 입력칸, 지출결의서 일자 선택)
+  const changeDraftDtByUser = useCallback((value) => {
+    draftDtEditedRef.current = true;
+    setDraftDt(value);
+  }, []);
   const [startDt, setStartDt] = useState(getDefaultStartDt);
 
   // ✅ 요청사유
@@ -1182,6 +1189,7 @@ export default function ElectronicPaymentSheetTab() {
     setWriterId(loginUserId || "");
     setWriterList([]);
     setDraftDt(dayjs().format("YYYY-MM-DDTHH:mm:ss"));
+    draftDtEditedRef.current = false;
     setStartDt(getDefaultStartDt());
     setPaymentNote("");
     paymentNoteBufferRef.current = "";
@@ -1257,6 +1265,27 @@ export default function ElectronicPaymentSheetTab() {
       return;
     }
 
+    // 상신에 쓸 기안일자 (아래 날짜 변경 확인에서 지금 시각으로 바뀔 수 있다)
+    let submitDraftDt = draftDt;
+
+    // 화면을 띄워 둔 채 한국 날짜가 넘어가면 기안일자·문서번호가 전날로 남으므로 기안일자 변경을 안내한다.
+    const nowKst = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).replace(" ", "T");
+    const draftDateText = dayjs(draftDt).format("YYYY-MM-DD");
+    if (!draftDtEditedRef.current && draftDateText !== nowKst.slice(0, 10)) {
+      const dateChangeConfirm = await Swal.fire({
+        title: "날짜가 바뀌었습니다",
+        text: `작성 화면을 연 뒤 날짜가 바뀌어 기안일자가 ${draftDateText}로 남아 있습니다. 기안일자를 오늘로 바꾸고 상신을 계속할까요? (입력한 내용은 그대로 유지됩니다.)`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "기안일자 변경",
+        cancelButtonText: "취소",
+        confirmButtonColor: "#1f4e79",
+      });
+      if (!dateChangeConfirm.isConfirmed) return;
+      submitDraftDt = nowKst;
+      setDraftDt(submitDraftDt);
+    }
+
     const submitConfirm = await Swal.fire({
       title: "상신하시겠습니까?",
       text: "상신 후에는 내용을 수정하기 어렵습니다.",
@@ -1269,7 +1298,7 @@ export default function ElectronicPaymentSheetTab() {
     if (!submitConfirm.isConfirmed) return;
 
     const resolvedRequestNo =
-      (await fetchNextRequestNo(docTypeKey, draftDt)) || buildRequestNo(docTypeKey, draftDt, 1);
+      (await fetchNextRequestNo(docTypeKey, submitDraftDt)) || buildRequestNo(docTypeKey, submitDraftDt, 1);
     setRequestNo(resolvedRequestNo);
 
     const clean = (v) => String(v ?? "").trim();
@@ -1431,7 +1460,7 @@ export default function ElectronicPaymentSheetTab() {
 
         department,
         user_id: writerId, // 작성자 user_id
-        draft_dt: dayjs(draftDt).format("YYYY-MM-DD HH:mm:ss"),
+        draft_dt: dayjs(submitDraftDt).format("YYYY-MM-DD HH:mm:ss"),
         start_dt: dayjs(startDt).format("YYYY-MM-DD HH:mm:ss"),
         retention_dt: Number(retentionDt),
         access_level: Number(accessLevel),
@@ -1662,7 +1691,7 @@ export default function ElectronicPaymentSheetTab() {
                       type="datetime-local"
                       size="small"
                       value={draftDt}
-                      onChange={(e) => setDraftDt(e.target.value)}
+                      onChange={(e) => changeDraftDtByUser(e.target.value)}
                       fullWidth
                       inputProps={{ step: 1 }}
                       sx={inputStyle}
@@ -1747,7 +1776,7 @@ export default function ElectronicPaymentSheetTab() {
           setDraftSheet={setDraftSheet}
           onDraftSheetBufferChange={onDraftSheetBufferChange}
           draftDt={draftDt}
-          setDraftDt={setDraftDt}
+          setDraftDt={changeDraftDtByUser}
           startDt={startDt}
           setStartDt={setStartDt}
           isMobile={isMobile}

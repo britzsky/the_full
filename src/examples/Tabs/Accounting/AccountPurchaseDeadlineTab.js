@@ -36,6 +36,7 @@ import ExcelJS from "exceljs";
 import PreviewOverlay from "utils/PreviewOverlay";
 import useAccountPurchaseDeadlineData from "./accountPurchaseDeadlineData";
 import useAccountingMonthLock from "utils/useAccountingMonthLock";
+import TallyCompareModal from "./TallyCompareModal";
 
 // ---------------------------------------
 // 회계 -> 거래처 자료 입력
@@ -229,6 +230,8 @@ function AccountPurchaseDeadlineTab() {
   // 🔹 상단 거래처(사업장) select용 리스트
   const [accountList, setAccountList] = useState([]);
   const [selectedAccountDelYn, setSelectedAccountDelYn] = useState("N");
+  // 집계표 비교 모달 열림 여부
+  const [tallyCompareOpen, setTallyCompareOpen] = useState(false);
   const isDeletedAccount = String(selectedAccountDelYn ?? "N").toUpperCase() === "Y";
   const accountInputRef = useRef("");
   const masterWrapRef = useRef(null);
@@ -2842,6 +2845,17 @@ function AccountPurchaseDeadlineTab() {
               gap: 1,
             }}
           >
+            {/* 조회 중인 거래처·연월의 집계표 금액과 비교하는 모달 열기 버튼 (툴바 줄 왼쪽 끝) */}
+            <MDButton
+              variant="gradient"
+              color="info"
+              disabled={!filters.account_id}
+              onClick={() => setTallyCompareOpen(true)}
+              sx={{ minWidth: isMobile ? 90 : 120, fontSize: isMobile ? "11px" : "13px", mr: isMobile ? 0 : "auto" }}
+            >
+              📋 집계표 비교
+            </MDButton>
+
             <TextField
               select
               label="타입"
@@ -4105,6 +4119,18 @@ function AccountPurchaseDeadlineTab() {
           onChangeIndex={setViewerIndex}
           onClose={handleCloseViewer}
           anchorX={1 / 3}
+        />
+
+        {/* 집계표 비교 모달 (보기 전용) */}
+        <TallyCompareModal
+          open={tallyCompareOpen}
+          onClose={() => setTallyCompareOpen(false)}
+          screen="purchase"
+          accountId={filters.account_id}
+          accountName={getAccountName()}
+          year={filters.year}
+          month={filters.month}
+          purchaseType={String(filters.type ?? "0")}
         />
       </DashboardLayout>
     </LocalizationProvider>

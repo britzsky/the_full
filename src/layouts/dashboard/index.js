@@ -482,9 +482,7 @@ const INTERNAL_ROUTES = {
   ],
   회계: [
     { name: "💳 거래처 자료 입력", route: "/purchaseDeadLineTally/purchasetally" },
-    { name: "💳 본사 법인카드", route: "/purchase/headofficecorporatecard" },
-    { name: "💳 현장 법인카드", route: "/purchase/accountcorporatecard" },
-    { name: "💳 개인구매 관리", route: "/purchase/accountpersonpurchase" },
+    { name: "💳 법인카드·개인구매", route: "/purchase/corporatecard" },
     { name: "📦 매입마감", route: "/purchaseTally/purchasetally" },
     { name: "🧾 거래처 마감 자료", route: "/accountReceiptSheet/account-receipts" },
   ],
@@ -1497,7 +1495,8 @@ function Dashboard() {
     notices,
     meals,
     educations,
-    welfares,
+    welfares, // eslint-disable-line no-unused-vars -- 복리후생 카드 숨김 동안 미사용
+    boardPosts, // 창작·유머 게시판 최신글
     opsSchedules,
     salesSchedules,
     contracts,
@@ -1664,9 +1663,29 @@ function Dashboard() {
             </HeaderCard>
           </Grid>
 
+          {/* 복리후생 카드 (잠시 숨김, 창작·유머 게시판 카드가 대신 표시됨)
           <Grid item xs={12} md={6} lg={3}>
-            <HeaderCard title="복리후생" onClick={() => navigate("/welfare")}> {/*  ✅ 기존대로(라우트 경로만 맞추면 됨) */}
+            <HeaderCard title="복리후생" onClick={() => navigate("/welfare")}>
               <ListLines items={welfares} emptyText="복리후생이 없습니다." />
+            </HeaderCard>
+          </Grid>
+          */}
+
+          {/* 창작·유머 게시판 최신글 카드: 글 클릭 시 해당 게시판 상세, 제목 화살표는 창작게시판 목록으로 이동 */}
+          <Grid item xs={12} md={6} lg={3}>
+            <HeaderCard
+              title="창작·유머 게시판"
+              onClick={() => navigate("/headoffice/notices", { state: { board: "CREATIVE" } })}
+            >
+              <ListLines
+                items={boardPosts}
+                emptyText="게시글이 없습니다."
+                onItemClick={(item) =>
+                  navigate("/headoffice/notices", {
+                    state: { board: item.board, noticeIdx: item.idx ?? null },
+                  })
+                }
+              />
             </HeaderCard>
           </Grid>
         </Grid>

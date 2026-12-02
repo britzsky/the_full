@@ -1,12 +1,13 @@
 // 근로계약서 작성 양식: 원본 엑셀 근로계약서와 같은 표 모양으로 그리고, 회사가 채우는 칸(노란색)만 입력칸으로 둔다
 // 저장된 계약서는 채움원 앱 전자계약 화면에서 같은 양식으로 보인다 (백엔드 templates/contract/labor_contract.html)
-import React from "react";
+import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { IconButton, InputBase } from "@mui/material";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import { getKoreanDateLabel } from "components/KoreanDateInput";
+import { DEFAULT_DISPATCH_TERMS, DISPATCH_FIELDS } from "./dispatchTerms";
 
 // 양식 표 테두리·제목칸 스타일 (엑셀 회색 제목칸, 검은 테두리)
 const tableSx = {
@@ -68,14 +69,48 @@ const editTextSx = {
   "& textarea": { padding: 0 },
 };
 
+// 글자를 고치는 동안에는 칸 높이를 유지하고, 편집을 마치면 본문 길이에 맞춘다.
+function ClauseTextInput({ label, value, onChange, sx }) {
+  const [rows, setRows] = useState(undefined);
+
+  const holdHeight = (event) => {
+    const textarea = event.target;
+    const lineHeight = parseFloat(window.getComputedStyle(textarea).lineHeight);
+    if (lineHeight > 0) setRows(Math.max(1, Math.round(textarea.clientHeight / lineHeight)));
+  };
+
+  return (
+    <InputBase
+      multiline
+      fullWidth
+      rows={rows}
+      value={value || ""}
+      inputProps={{ "aria-label": label }}
+      onChange={onChange}
+      onFocus={holdHeight}
+      onBlur={() => setRows(undefined)}
+      sx={{ ...editTextSx, ...sx }}
+    />
+  );
+}
+
+ClauseTextInput.propTypes = {
+  label: PropTypes.string.isRequired,
+  value: PropTypes.string.isRequired,
+  onChange: PropTypes.func.isRequired,
+  sx: PropTypes.object,
+};
+
+ClauseTextInput.defaultProps = { sx: {} };
+
 // 조항 본문 값 자리별 입력칸 너비 ({{항목}} → 노란 입력칸)
 const TOKEN_INPUT_WIDTH = {
-  day_work_hours: 50,
-  month_work_hours: 70,
+  day_work_hours: 95,
+  month_work_hours: 105,
   week_work_days: 50,
   start_time: 70,
   end_time: 70,
-  break_hours: 50,
+  break_hours: 95,
   job_name: 120,
   work_place: 200,
   probation_months: 40,
@@ -101,10 +136,14 @@ export const PAY_KEYS = [
 // "□ 항목 : 내용" 줄 판별 (항목명에 콜론·값 자리가 없고 12자 이내, 콜론 앞은 띄어쓰기)
 // 서버 ContractHtmlBuilder.LABEL_LINE과 같은 규칙
 const LABEL_LINE = /^\s*□\s*([^:{}]{1,12}?)\s+:\s*(.*)$/;
+// 번호가 붙은 파출 조항도 같은 들여쓰기의 항목명 폭을 맞춘다.
+const DISPATCH_LABEL_LINE = /^([ \t]*)([^:]{1,45}?)\s*:\s+(.*)$/;
 
 // 항목명 표시 폭(em): 한글 1, 띄어쓰기 0.3, 영문·숫자 0.55 (한 조항 안 콜론 위치 맞춤용)
 const labelEm = (label) =>
   [...label].reduce((sum, ch) => sum + (ch === " " ? 0.3 : /[\x21-\x7e]/.test(ch) ? 0.55 : 1), 0);
+
+const dispatchLabelEm = (label) => labelEm(label.replace("{{wage_hour}}", "시"));
 
 // 조항 본문에서 가장 긴 항목명 폭 (해당 줄이 없으면 0)
 const clauseLabelEm = (body) =>
@@ -136,7 +175,7 @@ const sumBreakHours = (form) => {
 export const sumPay = (form) =>
   PAY_KEYS.reduce((sum, key) => sum + (Number(String(form[key] ?? "").replace(/,/g, "")) || 0), 0);
 
-function ContractForm({ form, onChange, readOnly, bulk, clauses, onClausesChange }) {
+function ContractForm({ form, onChange, readOnly, bulk, dispatch, clauses, onClausesChange }) {
   // 조항 글자 편집 모드 (계약서 양식 탭: 조항 제목·본문을 양식 안에서 바로 수정)
   const editable = Boolean(onClausesChange);
 
@@ -153,34 +192,136 @@ function ContractForm({ form, onChange, readOnly, bulk, clauses, onClausesChange
   };
   // 조항 삭제
   const removeClause = (index) => onClausesChange(clauses.filter((_, i) => i !== index));
+  const clauseControls = (index) => (
+    <div style={{ marginTop: 2 }}>
+      <IconButton
+        size="small"
+        aria-label="조항 위로"
+        disabled={index === 0}
+        onClick={() => moveClause(index, -1)}
+      >
+        <ArrowUpwardIcon sx={{ fontSize: 16 }} />
+      </IconButton>
+      <IconButton
+        size="small"
+        aria-label="조항 아래로"
+        disabled={index === clauses.length - 1}
+        onClick={() => moveClause(index, 1)}
+      >
+        <ArrowDownwardIcon sx={{ fontSize: 16 }} />
+      </IconButton>
+      <IconButton size="small" aria-label="조항 삭제" onClick={() => removeClause(index)}>
+        <DeleteOutlineIcon sx={{ fontSize: 16, color: "#c62828" }} />
+      </IconButton>
+    </div>
+  );
 
-  // 일괄 작성에서 대상자마다 따로 채우는 칸 표시 (성명·주민등록번호·주소·종사업무)
+  // 일괄 작성에서 대상자마다 따로 채우는 칸 표시
   const auto = <span style={{ color: "#1687b2", fontSize: 12 }}>대상자별 자동 입력</span>;
+  const dispatchTerms = { ...DEFAULT_DISPATCH_TERMS, ...form.dispatch_terms };
+  const wageUnit = form.base_pay ? dispatchTerms.wage_unit : form.dispatch_terms?.wage_unit;
+  const updateDispatchTerms = (values) =>
+    onChange("dispatch_terms", { ...form.dispatch_terms, ...values });
+
+  // 원본의 선택지는 모두 표시하고 선택한 항목에 원 또는 점을 표시한다.
+  const dispatchOption = (key, value, label = value, mark = false, selected = dispatchTerms[key] === value, circle = true) => {
+    return (
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={selected}
+        disabled={readOnly}
+        onClick={() => updateDispatchTerms({ [key]: value })}
+        style={{
+          font: "inherit",
+          color: "inherit",
+          background: "transparent",
+          border: mark || !circle ? 0 : `1px solid ${selected ? "#555" : "transparent"}`,
+          borderRadius: "50%",
+          // 글자 수가 많을수록 타원 양 끝이 좁아져 좌우 여백을 늘림
+          padding: mark || !circle ? 0 : `0 ${(0.15 + 0.12 * String(label).length).toFixed(2)}em`,
+          // 선택 타원은 글자보다 조금만 크게 (PDF 타원 높이 1.25em과 맞춤)
+          lineHeight: mark || !circle ? undefined : 1.15,
+          whiteSpace: "nowrap",
+          cursor: readOnly ? "default" : "pointer",
+        }}
+      >
+        {label}
+        {mark && (
+          <>
+            {"("}
+            <span style={{ display: "inline-block", width: "3em", textAlign: "center", transform: "scale(1.15)" }}>
+              {selected ? "●" : "\u00a0"}
+            </span>
+            {")"}
+          </>
+        )}
+      </button>
+    );
+  };
+
+  const dispatchYesNo = (key) => (
+    <>{dispatchOption(key, "없음", "없음", true)}{"    "}{dispatchOption(key, "있음", "있음", true)}</>
+  );
+
+  const dispatchChoices = {
+    wage_hour: () => dispatchOption("wage_unit", "시", "시", false, wageUnit === "시", false),
+    wage_unit: () => (
+      <>
+        ( {dispatchOption("wage_unit", "일", "일", false, wageUnit === "일")},{" "}
+        {dispatchOption("wage_unit", "월", "월", false, wageUnit === "월")} )
+      </>
+    ),
+    bonus: () => dispatchYesNo("bonus"),
+    allowance: () => dispatchYesNo("allowance"),
+    pay_method: () => (
+      <>
+        {dispatchOption("pay_method", "을의 예금통장에 지급", "“을”의 예금통장에 지급 ", true)},{" "}
+        {dispatchOption("pay_method", "을에게 직접 지급", "“을”에게 직접지급", true)}
+      </>
+    ),
+    pay_cycle: () => (
+      <>{dispatchOption("pay_cycle", "매월")}({dispatchOption("pay_cycle", "매주")} 또는 {dispatchOption("pay_cycle", "매일")})</>
+    ),
+  };
 
   // 회사 입력칸 (노란색, 서명완료 건은 읽기 전용)
-  const input = (key, width = 70, opts = {}) => (
-    <input
-      value={form[key] ?? ""}
-      disabled={readOnly}
-      type={opts.type || "text"}
-      data-date-label={opts.type === "date" ? getKoreanDateLabel(form[key]) : undefined}
-      placeholder={opts.placeholder || ""}
-      onChange={(e) => onChange(key, opts.money ? formatMoney(e.target.value) : e.target.value)}
-      style={{
-        // 기본 너비보다 값이 길면(소수점 6자리 등) 글자 수만큼 늘어남
-        width:
-          typeof width === "number"
-            ? `max(${width}px, ${String(form[key] ?? "").length + 2}ch)`
-            : width,
-        backgroundColor: readOnly ? "#f5f5f5" : "#fff9c4",
-        border: "1px solid #d4b800",
-        borderRadius: 2,
-        padding: "2px 4px",
-        fontSize: 13,
-        textAlign: opts.money ? "right" : "center",
-      }}
-    />
-  );
+  const input = (key, width = 70, opts = {}) => {
+    const value = opts.value ?? (opts.dispatch ? dispatchTerms[key] : form[key]) ?? "";
+    return (
+      <input
+        value={opts.dispatch && opts.money ? formatMoney(value) : value}
+        disabled={readOnly}
+        aria-label={opts.label}
+        type={opts.type || "text"}
+        inputMode={opts.numeric || opts.money ? "numeric" : undefined}
+        maxLength={opts.maxLength ?? (opts.dispatch ? (opts.numeric ? 3 : 100) : undefined)}
+        data-date-label={opts.type === "date" ? getKoreanDateLabel(form[key]) : undefined}
+        placeholder={opts.placeholder || ""}
+        onChange={(e) => {
+          let next = e.target.value;
+          if (opts.money) next = formatMoney(next);
+          if (opts.numeric) next = next.replace(/\D/g, "");
+          if (opts.onValueChange) opts.onValueChange(next);
+          else if (opts.dispatch) updateDispatchTerms({ [key]: next });
+          else onChange(key, next);
+        }}
+        style={{
+          width,
+          maxWidth: "100%",
+          boxSizing: "border-box",
+          backgroundColor: readOnly ? (dispatch ? "transparent" : "#f5f5f5") : "#fff9c4",
+          color: dispatch ? "inherit" : undefined,
+          border: dispatch ? 0 : "1px solid #d4b800",
+          borderBottom: dispatch && !opts.plain ? "1px solid #555" : undefined,
+          borderRadius: dispatch ? 0 : 2,
+          padding: "2px 4px",
+          fontSize: 13,
+          textAlign: opts.money ? "right" : "center",
+        }}
+      />
+    );
+  };
 
   // 휴게 횟수 (1회 / 2회, 2차 시간대가 입력돼 있으면 2회)
   const breakCount = form.break_count || (form.break_start2 || form.break_end2 ? "2" : "1");
@@ -231,6 +372,27 @@ function ContractForm({ form, onChange, readOnly, bulk, clauses, onClausesChange
       }}
     />
   );
+
+  const dispatchDate = (date) => {
+    const [year, month, day] = String(date || "").split("-");
+    const datePart = (value, width) => (
+      <span
+        style={{
+          display: "inline-block",
+          minWidth: width,
+          textAlign: "center",
+        }}
+      >
+        {value || "\u00a0"}
+      </span>
+    );
+    return (
+      <>
+        {datePart(year || "20", 44)}년 {datePart(month && Number(month), 28)}월{" "}
+        {datePart(day && Number(day), 28)}일
+      </>
+    );
+  };
 
   // 제3조 휴게 시간대 ({{break_times}} 자리: 횟수 선택 + 1회·2회 시간대 입력칸)
   const breakTimes = (
@@ -321,7 +483,103 @@ function ContractForm({ form, onChange, readOnly, bulk, clauses, onClausesChange
 
   // 조항 본문의 값 자리({{항목}})를 입력칸·표시값으로 바꾸는 함수
   const renderToken = (key, idx) => {
+    if (dispatch && dispatchChoices[key]) {
+      return <React.Fragment key={idx}>{dispatchChoices[key]()}</React.Fragment>;
+    }
+    if (dispatch && key === "daily_work") {
+      const daily = dispatchTerms.work_cycle === "매일 단위";
+      return (
+        <React.Fragment key={idx}>
+          (또는 {dispatchOption("work_cycle", daily ? "매주" : "매일 단위", "매일단위", false, daily)})
+        </React.Fragment>
+      );
+    }
+    if (dispatch && (key === "start_time" || key === "end_time")) {
+      const [hour = "", minute = ""] = String(form[key] || "").split(":");
+      const label = key === "start_time" ? "근로 시작" : "근로 종료";
+      const clockInput = (value, unit, setValue) =>
+        input(key, 36, { value, numeric: true, maxLength: 2, label: `${label} ${unit}`, onValueChange: setValue });
+      return (
+        <React.Fragment key={idx}>
+          {clockInput(hour, "시", (value) =>
+            onChange(key, value || minute ? `${value}:${minute}` : ""))}시{" "}
+          {clockInput(minute, "분", (value) =>
+            onChange(key, hour || value ? `${hour}:${value}` : ""))}분
+        </React.Fragment>
+      );
+    }
+    if (dispatch && key === "break_minutes") {
+      const am = dispatchTerms.break_am_minutes || "";
+      const pm = dispatchTerms.break_pm_minutes || "";
+      const breakInputFor = (field, options = {}) =>
+        input(field, 44, { dispatch: true, numeric: true, label: DISPATCH_FIELDS[field].label, ...options });
+      return (
+        <React.Fragment key={idx}>
+          {am === pm && !dispatchTerms.separate_breaks ? (
+            <>오전, 오후 각각 {breakInputFor("break_am_minutes", {
+              label: "오전·오후 휴게시간(분)",
+              onValueChange: (value) =>
+                updateDispatchTerms({ break_am_minutes: value, break_pm_minutes: value }),
+            })}분</>
+          ) : (
+            <>
+              오전 {breakInputFor("break_am_minutes", {
+                onValueChange: (value) => updateDispatchTerms({ break_am_minutes: value, separate_breaks: "Y" }),
+              })}분, 오후 {breakInputFor("break_pm_minutes", {
+                onValueChange: (value) => updateDispatchTerms({ break_pm_minutes: value, separate_breaks: "Y" }),
+              })}분
+            </>
+          )}
+        </React.Fragment>
+      );
+    }
+    if (dispatch && DISPATCH_FIELDS[key]) {
+      const { label, options, width, money, numeric } = DISPATCH_FIELDS[key];
+      return (
+        <React.Fragment key={idx}>
+          {options ? (
+            <select
+              value={dispatchTerms[key] || ""}
+              aria-label={label}
+              disabled={readOnly}
+              onChange={(e) => updateDispatchTerms({ [key]: e.target.value })}
+              style={{
+                backgroundColor: readOnly ? "transparent" : "#fff9c4",
+                color: "inherit",
+                border: 0,
+                borderBottom: "1px solid #555",
+                fontSize: 13,
+              }}
+            >
+              {options.map((value) => <option key={value} value={value}>{value || " "}</option>)}
+            </select>
+          ) : input(key, width, { dispatch: true, label, money, numeric, plain: key.startsWith("allowance_name") })}
+          {key === "pay_day" && /^[0-9]*$/.test(dispatchTerms.pay_day || "") ? "일" : ""}
+        </React.Fragment>
+      );
+    }
+    if (dispatch && key === "base_pay") {
+      return <React.Fragment key={idx}>{input(key, 95, { money: true, label: "임금 금액" })}</React.Fragment>;
+    }
     if (key === "contract_period") {
+      if (dispatch) {
+        const start = input("contract_start_dt", 132, { type: "date", label: "계약 시작일" });
+        return (
+          <React.Fragment key={idx}>
+            {start}부터{" "}
+            {form.contract_kind === "계약직" ? (
+              <>
+                {input("contract_end_dt", 132, { type: "date", label: "계약 종료일" })}까지 (
+                {input("duration_count", 42, { dispatch: true, numeric: true, label: "계약기간 수" })}{" "}
+                {dispatchOption("duration_unit", "일")}, {dispatchOption("duration_unit", "주")},{" "}
+                {dispatchOption("duration_unit", "월")})
+              </>
+            ) : (
+              "(기간의 정함 없음)"
+            )}
+          </React.Fragment>
+        );
+      }
       // 제2조 계약기간 (정규직은 시작일만, 계약직은 종료일까지)
       return form.contract_kind === "계약직" ? (
         <React.Fragment key={idx}>
@@ -330,26 +588,73 @@ function ContractForm({ form, onChange, readOnly, bulk, clauses, onClausesChange
         </React.Fragment>
       ) : (
         <React.Fragment key={idx}>
-          계약기간의 정함이 없는 ( {input("contract_start_dt", 140, { type: "date" })} ) 부터로
-          정한다.
+          계약기간의 정함이 없는 ( {input("contract_start_dt", 140, { type: "date" })} ) 부터로 정한다.
         </React.Fragment>
       );
     }
     if (key === "break_times") return <React.Fragment key={idx}>{breakTimes}</React.Fragment>;
-    if (key === "name") return <React.Fragment key={idx}>{form.name}</React.Fragment>;
-    if (key === "job_name" && bulk) return <React.Fragment key={idx}>{auto}</React.Fragment>;
+    if (key === "name") return <React.Fragment key={idx}>{dispatch && bulk ? auto : form.name}</React.Fragment>;
+    if (key === "job_name" && bulk && !dispatch) return <React.Fragment key={idx}>{auto}</React.Fragment>;
     // 일괄 작성 취업장소: 대상자 구분이 섞여 비어 있으면 '직원별 구분' 안내 (직접 입력하면 그 장소로 저장)
     if (key === "work_place" && bulk) {
       return (
         <React.Fragment key={idx}>
-          {input(key, TOKEN_INPUT_WIDTH[key], { placeholder: "직원별 구분" })}
+          {input(key, TOKEN_INPUT_WIDTH[key], { placeholder: dispatch ? "대상자별 근무지" : "직원별 구분", plain: dispatch })}
         </React.Fragment>
       );
     }
     if (TOKEN_INPUT_WIDTH[key]) {
-      return <React.Fragment key={idx}>{input(key, TOKEN_INPUT_WIDTH[key])}</React.Fragment>;
+      return <React.Fragment key={idx}>{input(key, TOKEN_INPUT_WIDTH[key], { plain: dispatch && (key === "work_place" || key === "job_name") })}</React.Fragment>;
     }
     return <React.Fragment key={idx}>{`{{${key}}}`}</React.Fragment>;
+  };
+
+  const renderTextTokens = (text) =>
+    text.split(/\{\{(\w+)\}\}/).map((part, idx) =>
+      // eslint-disable-next-line react/no-array-index-key
+      idx % 2 === 0 ? <React.Fragment key={idx}>{part}</React.Fragment> : renderToken(part, idx)
+    );
+
+  const renderDispatchLines = (body) => {
+    const lines = String(body || "").split("\n");
+    const shortest = new Map();
+    const widths = new Map();
+    const labels = lines.map((line) => {
+      const match = DISPATCH_LABEL_LINE.exec(line);
+      if (match && !match[2].replace("{{wage_hour}}", "시").includes("{{")) {
+        const indent = match[1];
+        const width = dispatchLabelEm(match[2]);
+        shortest.set(indent, Math.min(shortest.get(indent) ?? width, width));
+        return match;
+      }
+      return null;
+    });
+    const alignedLabels = labels.map((match) => {
+      if (!match) return null;
+      const indent = match[1];
+      const width = dispatchLabelEm(match[2]);
+      // 긴 항목 하나가 같은 들여쓰기의 나머지 줄을 밀지 않도록 한다.
+      if (width - shortest.get(indent) > 3) return null;
+      widths.set(indent, Math.max(widths.get(indent) || 0, width));
+      return match;
+    });
+    return lines.map((line, index) => {
+      const match = alignedLabels[index];
+      return (
+        // eslint-disable-next-line react/no-array-index-key
+        <div key={index} style={{ paddingLeft: "1.65em", whiteSpace: "pre-wrap", minHeight: "1em" }}>
+          {match ? (
+            <>
+              {match[1]}
+              <span style={{ display: "inline-block", width: `${widths.get(match[1]) + 0.25}em`, whiteSpace: "pre" }}>
+                {renderTextTokens(match[2])}
+              </span>
+              {": "}{renderTextTokens(match[3])}
+            </>
+          ) : renderLine(line)}
+        </div>
+      );
+    });
   };
 
   // 조항 본문 한 줄 그리기 (표 자리, 서명 자리, □ 줄 들여쓰기)
@@ -360,14 +665,7 @@ function ContractForm({ form, onChange, readOnly, bulk, clauses, onClausesChange
     if (trimmed === "{{pay_table}}") return payTable;
     const hasSign = line.includes("{{sign}}");
     const labelMatch = !hasSign && labelWidth > 0 ? LABEL_LINE.exec(line) : null;
-    const parts = (labelMatch ? labelMatch[2] : line.replace("{{sign}}", "")).split(
-      /\{\{(\w+)\}\}/
-    );
-    // 본문 값 자리 그리기 (짝수 칸은 문구, 홀수 칸은 {{항목}} 이름)
-    const content = parts.map((part, idx) =>
-      // eslint-disable-next-line react/no-array-index-key
-      idx % 2 === 0 ? <React.Fragment key={idx}>{part}</React.Fragment> : renderToken(part, idx)
-    );
+    const content = renderTextTokens(labelMatch ? labelMatch[2] : line.replace("{{sign}}", ""));
     // "□ 항목 : 내용" 줄: 항목 칸 폭을 조항 안에서 같게 해 콜론 위치 정렬, 긴 내용은 콜론 뒤에 맞춰 줄바꿈
     if (labelMatch) {
       return (
@@ -398,6 +696,101 @@ function ContractForm({ form, onChange, readOnly, bulk, clauses, onClausesChange
 
   // 양식 甲 칸에 표시할 회사 정보 (값이 없으면 법인)
   const corp = CORP_INFO[form.cor_type ?? "1"] || CORP_INFO[1];
+
+  if (dispatch) {
+    const partyStyle = { marginLeft: "39%", lineHeight: 1.7 };
+    const signLineStyle = { display: "grid", gridTemplateColumns: "160px 1fr", alignItems: "baseline" };
+    const partyLabel = (label) => (
+      <><span style={{ display: "inline-block", width: "5.8em" }}>{label}</span>:{" "}</>
+    );
+    return (
+      <div style={{ overflowX: "auto" }}>
+        <article
+          style={{
+            boxSizing: "border-box",
+            width: 736,
+            margin: "0 auto",
+            padding: "38px 30px 24px",
+            fontSize: 13,
+            lineHeight: 1.56,
+            color: "#111",
+            background: "#fff",
+          }}
+        >
+          <h1 style={{ margin: "0 0 27px", textAlign: "center", fontSize: 24, fontWeight: "normal" }}>
+            근로계약서
+          </h1>
+          <p style={{ margin: 0, fontSize: "inherit", lineHeight: "inherit" }}>
+            주식회사 더채움(이하 “갑”이라함)와{" "}
+            <span style={{ display: "inline-block", minWidth: "5em", borderBottom: "1px solid #555", textAlign: "center" }}>
+              {bulk ? auto : form.name || "\u00a0"}
+            </span>
+            (이하 “을”이라함)은(는) 다음과 같이 근로계약을<br />
+            체결하고 이를 성실히 이행할 것을 약정합니다.
+          </p>
+          {/* 파출 계약 조항과 양식 편집 영역 */}
+          {clauses.map((clause, index) => (
+            // eslint-disable-next-line react/no-array-index-key
+            <section key={index} style={{ marginTop: 23 }}>
+              {editable ? (
+                <>
+                  <ClauseTextInput
+                    label="조항 제목"
+                    value={clause.title || ""}
+                    onChange={(e) => changeClause(index, "title", e.target.value)}
+                    sx={{ fontWeight: "bold" }}
+                  />
+                  <ClauseTextInput
+                    label="조항 본문"
+                    value={clause.body || ""}
+                    onChange={(e) => changeClause(index, "body", e.target.value)}
+                    sx={{ ml: "1.65em", width: "calc(100% - 1.65em)" }}
+                  />
+                  {clauseControls(index)}
+                </>
+              ) : (
+                <>
+                  <h2 style={{ margin: "0 0 3px", fontSize: "inherit", fontWeight: "bold" }}>
+                    {clause.title}
+                  </h2>
+                  {renderDispatchLines(clause.body)}
+                </>
+              )}
+            </section>
+          ))}
+          {/* 계약일자와 사용자·근로자 서명란 */}
+          <div style={{ margin: "36px 0 30px", textAlign: "center" }}>
+            계약일자 : {" "}
+            {bulk ? auto : readOnly
+              ? dispatchDate(form.contract_dt)
+              : input("contract_dt", 132, { type: "date", label: "계약일자" })}
+          </div>
+          {/* 사용자(갑) 서명란: (갑) 표시 아래에 주소·회사명·대표자 */}
+          <div style={{ ...partyStyle, marginBottom: 24 }}>
+            (갑)
+            <div style={{ paddingLeft: 30 }}>
+              <div style={{ whiteSpace: "nowrap" }}>{partyLabel("주　　소")}{CORP_INFO[1].addr.replace(/,(?=\d)/g, ", ")}(탑동)</div>
+              <div>{partyLabel("회 사 명")}{CORP_INFO[1].name}</div>
+              <div style={signLineStyle}>
+                <span>{partyLabel("대 표 자")}최 희 영</span><span>(인)</span>
+              </div>
+            </div>
+          </div>
+          <div style={partyStyle}>
+            (을)
+            <div style={{ paddingLeft: 30 }}>
+              <div style={signLineStyle}>
+                <span>{partyLabel("성　　명")}{bulk ? auto : input("name", 70, { label: "성명", plain: true })}</span>
+                <span>(인)</span>
+              </div>
+              <div>{partyLabel("연 락 처")}{bulk ? auto : input("phone", 130, { dispatch: true, label: "연락처", plain: true })}</div>
+              <div>{partyLabel("주민등록번호")}{bulk ? auto : input("rrn", 140, { label: "주민등록번호", plain: true })}</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    );
+  }
 
   return (
     <div style={{ overflowX: "auto" }}>
@@ -493,43 +886,19 @@ function ContractForm({ form, onChange, readOnly, bulk, clauses, onClausesChange
               // eslint-disable-next-line react/no-array-index-key
               <tr key={index}>
                 <th style={{ ...thStyle, whiteSpace: "normal", verticalAlign: "middle" }}>
-                  <InputBase
-                    multiline
-                    fullWidth
+                  <ClauseTextInput
+                    label="조항 제목"
                     value={clause.title || ""}
                     onChange={(e) => changeClause(index, "title", e.target.value)}
-                    sx={{
-                      ...editTextSx,
-                      "& textarea": { textAlign: "center", fontWeight: "bold" },
-                    }}
+                    sx={{ "& textarea": { padding: 0, textAlign: "center", fontWeight: "bold" } }}
                   />
-                  <div style={{ marginTop: 2 }}>
-                    <IconButton
-                      size="small"
-                      disabled={index === 0}
-                      onClick={() => moveClause(index, -1)}
-                    >
-                      <ArrowUpwardIcon sx={{ fontSize: 16 }} />
-                    </IconButton>
-                    <IconButton
-                      size="small"
-                      disabled={index === clauses.length - 1}
-                      onClick={() => moveClause(index, 1)}
-                    >
-                      <ArrowDownwardIcon sx={{ fontSize: 16 }} />
-                    </IconButton>
-                    <IconButton size="small" onClick={() => removeClause(index)}>
-                      <DeleteOutlineIcon sx={{ fontSize: 16, color: "#c62828" }} />
-                    </IconButton>
-                  </div>
+                  {clauseControls(index)}
                 </th>
                 <td colSpan={4} style={tdStyle}>
-                  <InputBase
-                    multiline
-                    fullWidth
+                  <ClauseTextInput
+                    label="조항 본문"
                     value={clause.body || ""}
                     onChange={(e) => changeClause(index, "body", e.target.value)}
-                    sx={editTextSx}
                   />
                 </td>
               </tr>
@@ -582,6 +951,7 @@ ContractForm.propTypes = {
   form: PropTypes.object.isRequired,
   onChange: PropTypes.func.isRequired,
   readOnly: PropTypes.bool,
+  dispatch: PropTypes.bool,
   bulk: PropTypes.bool,
   // 조항 목록 [{ title, body }] (계약서 양식 탭에서 관리)
   clauses: PropTypes.arrayOf(PropTypes.object),
@@ -590,6 +960,7 @@ ContractForm.propTypes = {
 };
 
 ContractForm.defaultProps = {
+  dispatch: false,
   readOnly: false,
   bulk: false,
   clauses: [],

@@ -1,5 +1,6 @@
 ﻿/* eslint-disable react/function-component-definition */
 import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import PropTypes from "prop-types";
 import {
   useReactTable,
   getCoreRowModel,
@@ -7,6 +8,7 @@ import {
   flexRender,
 } from "@tanstack/react-table";
 import Grid from "@mui/material/Grid";
+import Chip from "@mui/material/Chip";
 import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
 import { TextField, useTheme, useMediaQuery, IconButton, Tooltip } from "@mui/material";
@@ -156,10 +158,11 @@ const START_TIMES = generateTimeOptions("5:30", "16:00", 30);
 const END_TIMES = generateTimeOptions("10:00", "20:00", 30);
 
 // 운영 -> 채용관리 -> 현장 채용현황
-function AccountMemberRecSheet() {
+function AccountMemberRecSheet({ initialStatus = "Y", initialJoinTodayOnly = false }) {
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const accountInputRef = useRef("");
-  const [activeStatus, setActiveStatus] = useState("Y");
+  const [activeStatus, setActiveStatus] = useState(initialStatus);
+  const [joinTodayOnly, setJoinTodayOnly] = useState(initialJoinTodayOnly);
   const tableContainerRef = useRef(null);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -187,7 +190,7 @@ function AccountMemberRecSheet() {
     accountList,
     workSystemList,
     fetchAccountMembersAllList,
-  } = useAccountMemberRecSheetData(selectedAccountId, activeStatus);
+  } = useAccountMemberRecSheetData(selectedAccountId, activeStatus, joinTodayOnly);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -256,7 +259,7 @@ function AccountMemberRecSheet() {
         setSnapshotTick((t) => t + 1);
       })
       .finally(() => setLoading(false));
-  }, [selectedAccountId, activeStatus]);
+  }, [selectedAccountId, activeStatus, joinTodayOnly]);
 
   // total 계산
   const calculateTotal = (row) => {
@@ -564,7 +567,7 @@ function AccountMemberRecSheet() {
 
       ws.columns = EXCEL_COLUMNS.map((c) => ({ key: c.key, width: c.width }));
 
-      const statusLabel = mapOptionLabel(ACTIVE_STATUS_OPTIONS, activeStatus);
+      const statusLabel = activeStatus ? mapOptionLabel(ACTIVE_STATUS_OPTIONS, activeStatus) : "전체";
       const accountLabel = selectedAccountId ? getAccountName(selectedAccountId) : "전체";
       const now = new Date();
       const y = now.getFullYear();
@@ -1629,6 +1632,27 @@ function AccountMemberRecSheet() {
           backgroundColor: "#ffffff",
         }}
       >
+        {joinTodayOnly && (
+          <Chip
+            size="small"
+            label="금일 실입사자"
+            aria-label="금일 실입사자 필터 해제"
+            onDelete={() => {
+              setLoading(true);
+              if (!activeStatus) setActiveStatus("Y");
+              setJoinTodayOnly(false);
+            }}
+            sx={{
+              height: 24,
+              fontSize: "0.75rem",
+              bgcolor: "#e3f2fd",
+              color: "#1565c0",
+              "& .MuiChip-label": { transform: "translateY(1px)" },
+              "& .MuiChip-deleteIcon": { color: "#1565c0", fontSize: "14px" },
+            }}
+          />
+        )}
+
         <TextField
           select
           size="small"
@@ -1636,10 +1660,12 @@ function AccountMemberRecSheet() {
           onChange={(e) => {
             setLoading(true);
             setActiveStatus(e.target.value);
+            if (e.target.value === "N") setJoinTodayOnly(false);
           }}
           sx={{ minWidth: 150 }}
           SelectProps={{ native: true }}
         >
+          {joinTodayOnly && <option value="">전체 채용상태</option>}
           <option value="D">진행중</option>
           <option value="Y">채용확정</option>
           <option value="N">채용취소</option>
@@ -1734,5 +1760,10 @@ function AccountMemberRecSheet() {
     </>
   );
 }
+
+AccountMemberRecSheet.propTypes = {
+  initialStatus: PropTypes.oneOf(["", "D", "Y"]),
+  initialJoinTodayOnly: PropTypes.bool,
+};
 
 export default AccountMemberRecSheet;

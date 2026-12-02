@@ -1,6 +1,7 @@
 /* eslint-disable react/function-component-definition */
 import { useState, useEffect, useCallback } from "react";
 import api from "api/api";
+import { stripImageMarkers } from "layouts/HeadofficeNotice/BoardViews";
 
 // 일정 목록에서 동일 일정이 중복 응답될 경우 1건만 유지
 const dedupeSchedulesByIdx = (rows) => {
@@ -85,6 +86,7 @@ export default function useDashBoardData() {
   const [meals, setMeals] = useState([]);
   const [educations, setEducations] = useState([]);
   const [welfares, setWelfares] = useState([]);
+  const [boardPosts, setBoardPosts] = useState([]); // 창작·유머 게시판 최신글 목록
 
   // 일정 2개
   const [opsSchedules, setOpsSchedules] = useState([]);
@@ -172,6 +174,37 @@ export default function useDashBoardData() {
         date: (x.date || x.reg_dt || "").slice(0, 10),
       }))
     );
+
+  // 창작·유머 게시판 글을 합쳐 최신순 5건을 조회하는 함수 (제목 없는 유머 글은 본문 첫 줄 표시)
+  const fetchBoardPosts = async () => {
+    const boards = [
+      { boardType: "CREATIVE", label: "창작" },
+      { boardType: "HUMOR", label: "유머" },
+    ];
+    const lists = await Promise.all(
+      boards.map(({ boardType, label }) =>
+        api
+          .get("/HeadOffice/NoticeList", { params: { board_type: boardType, login_user_id: getLoginUserId() } })
+          .then((res) =>
+            (res.data || []).map((x) => {
+              const firstLine = stripImageMarkers(x.content).split("\n").find((line) => line.trim()) || "";
+              return {
+                idx: x.idx ?? null,
+                board: boardType,
+                content: `[${label}] ${String(x.title || "").trim() || firstLine.trim() || "사진 글"}`,
+                date: (x.reg_dt || "").slice(0, 10),
+                reg_dt: x.reg_dt || "",
+              };
+            })
+          )
+          .catch(() => [])
+      )
+    );
+    return lists
+      .flat()
+      .sort((a, b) => String(b.reg_dt).localeCompare(String(a.reg_dt)))
+      .slice(0, 5);
+  };
 
   // 당일 전체 팀 일정에 급식사업부 일정관리의 동행자 정보(user_ids, user_names)를 idx 기준으로 합쳐 조회하는 함수
   const fetchTodaySchedules = async () => {
@@ -305,6 +338,7 @@ export default function useDashBoardData() {
       fetchTodos(account_id),
       fetchHeadOfficeEvents(new Date().getFullYear(), new Date().getMonth() + 1),
       fetchHolidayMap(new Date().getFullYear(), new Date().getMonth() + 1),
+      fetchBoardPosts(),
     ]);
 
     const pick = (idx, fallback) => (results[idx].status === "fulfilled" ? results[idx].value : fallback);
@@ -344,6 +378,7 @@ export default function useDashBoardData() {
     setTodos(pick(8, []));
     setCalendarEvents(pick(9, []));
     setCalendarHolidays(pick(10, new Map()));
+    setBoardPosts(pick(11, []));
 
     results.forEach((r, i) => {
       if (r.status === "rejected") console.error("Dashboard fetch fail idx:", i, r.reason);
@@ -359,6 +394,7 @@ export default function useDashBoardData() {
     meals,
     educations,
     welfares,
+    boardPosts,
     opsSchedules,
     salesSchedules,
     contracts,

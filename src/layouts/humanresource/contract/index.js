@@ -11,6 +11,7 @@ import DashboardLayout from "examples/LayoutContainers/DashboardLayout";
 import DashboardNavbar from "examples/Navbars/DashboardNavbar";
 import ContractForm, { formatMoney, PAY_KEYS, sumPay } from "./ContractForm";
 import ContractTemplateEditor from "./ContractTemplateEditor";
+import { DEFAULT_DISPATCH_TERMS } from "./dispatchTerms";
 import useContractData from "./data/ContractData";
 
 // 직원 직책 코드 → 종사업무 기본값 (현장 직원관리 직책 구분과 동일)
@@ -77,6 +78,7 @@ const emptyForm = () => ({
   name: "",
   rrn: "",
   address: "",
+  dispatch_terms: {},
   contract_dt: "",
   contract_start_dt: "",
   contract_end_dt: "",
@@ -129,6 +131,23 @@ const PREVIEW_FORM = {
   meal_pay: "200,000",
 };
 
+const DISPATCH_PREVIEW_FORM = {
+  ...PREVIEW_FORM,
+  member_type: "파출",
+  contract_kind: "계약직",
+  contract_end_dt: dayjs().endOf("month").format("YYYY-MM-DD"),
+  work_place: "예시 요양원",
+  base_pay: "180,000",
+  dispatch_terms: {
+    ...DEFAULT_DISPATCH_TERMS,
+    phone: "010-0000-0000",
+    weekly_holiday: "일",
+    break_am_minutes: "120",
+    break_pm_minutes: "120",
+    pay_day: "25일",
+  },
+};
+
 // 조회한 숫자 값을 입력칸 문자열로 변환 (null은 빈칸, 금액은 콤마)
 // 실입사일 전날 (작성일자 기본값, 실입사일이 없거나 형식이 다르면 빈 값)
 const dayBefore = (date) =>
@@ -139,6 +158,7 @@ const dayBefore = (date) =>
 const toFormValues = (row) => {
   const next = { ...emptyForm() };
   Object.keys(next).forEach((key) => {
+    if (key === "dispatch_terms") return;
     const value = row[key];
     if (value === null || value === undefined) return;
     // 시간·일수 값은 DB 소수 자리(예: 8.000000)의 끝자리 0을 지워 표시
@@ -147,6 +167,13 @@ const toFormValues = (row) => {
       next[key] = String(value).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
     else next[key] = String(value);
   });
+  if (next.member_type === "파출") {
+    next.cor_type = "1";
+    next.dispatch_terms = {
+      phone: row.phone || "",
+      ...JSON.parse(row.dispatch_terms || "{}"),
+    };
+  }
   return next;
 };
 
@@ -266,8 +293,9 @@ function ContractManager() {
   const [templates, setTemplates] = useState({
     1: { clauses: [], info: {} },
     2: { clauses: [], info: {} },
+    3: { clauses: [], info: {} },
   });
-  // 계약서 수정(양식) 탭에서 편집 중인 양식 구분 ("1": (주)더채움 법인, "2": 더채움 개인)
+  // 계약서 수정 탭에서 편집 중인 조항 양식 구분
   const [templateCorType, setTemplateCorType] = useState("1");
   // 현황에서 PDF로 보고 있는 계약서 행과 PDF 화면 주소 (없으면 목록 표시)
   const [viewRow, setViewRow] = useState(null);
@@ -297,11 +325,14 @@ function ContractManager() {
     saveTemplate,
   } = useContractData();
 
-  // 구분별 계약서 조항 양식을 불러오는 함수 (화면 진입 시 법인·개인 둘 다, 양식 탭 진입·저장 후 다시)
+  // 계약서 구분별 조항 양식을 불러온다.
   const loadTemplate = useCallback(
     async (corType) => {
       try {
         const data = await fetchTemplate(corType);
+        if (corType === "3" && String(data.template_type) !== corType) {
+          throw new Error("법인(파출) 양식 응답을 확인해 주세요.");
+        }
         setTemplates((prev) => ({
           ...prev,
           [corType]: {
@@ -323,10 +354,14 @@ function ContractManager() {
   useEffect(() => {
     loadTemplate("1");
     loadTemplate("2");
+    loadTemplate("3");
   }, [loadTemplate]);
 
   const isSigned = form.status === "서명완료";
   const isBulk = writeMode === "bulk" && !form.contract_id;
+  const isDispatch = (isBulk ? bulkTab : form.member_type) === "파출";
+  const writeTemplate = templates[isDispatch ? 3 : form.cor_type === "2" ? 2 : 1];
+  const dispatchTemplateUnavailable = isDispatch && !writeTemplate.clauses.length;
 
   // 파출 직원별 가장 최근 기준월 1건 (조회 결과가 최신월 순이라 최근 기준월 파출부터 표시)
   const latestDispatch = dispatchList.filter(
@@ -376,7 +411,7 @@ function ContractManager() {
   const handleAccountSelect = (accountId) => {
     const account = accountList.find((row) => String(row.account_id) === String(accountId));
     setForm((prev) => ({
-      ...prev,
+      ...(prev.member_type === "파출" ? emptyForm() : prev),
       account_id: accountId,
       account_name: account?.account_name || "",
       member_id: "",
@@ -402,7 +437,9 @@ function ContractManager() {
   const handleMemberSelect = (member) => {
     if (!member) {
       setForm((prev) => ({
-        ...prev,
+        ...(prev.member_type === "파출"
+          ? { ...emptyForm(), account_id: prev.account_id, account_name: prev.account_name }
+          : prev),
         member_id: "",
         member_type: "직원",
         name: "",
@@ -412,27 +449,39 @@ function ContractManager() {
       }));
       return;
     }
-    setForm((prev) => ({
-      ...prev,
-      member_id: member.member_id,
-      member_type: member.member_type,
-      cor_type: member.member_type === "직원" && String(member.cor_type) === "2" ? "2" : "1",
-      // 취업장소가 회사명 기본값이면 직원 구분에 맞는 회사명으로 (직접 입력한 장소는 유지)
-      work_place: COMPANY_PLACES.includes(prev.work_place)
-        ? member.member_type === "직원" && String(member.cor_type) === "2"
-          ? "더채움"
-          : "주식회사 더채움"
-        : prev.work_place,
-      name: member.name || "",
-      rrn: member.rrn || "",
-      address: member.address || "",
-      // 작성일자는 실입사일 전날, 계약 시작일은 실입사일 (실입사일이 없으면 입력값 유지)
-      contract_dt: dayBefore(member.act_join_dt) || prev.contract_dt,
-      contract_start_dt: member.act_join_dt || prev.contract_start_dt,
-      start_time: member.start_time || prev.start_time,
-      end_time: member.end_time || prev.end_time,
-      job_name: POSITION_LABELS[member.position_type] || prev.job_name,
-    }));
+    setForm((prev) => {
+      const dispatch = member.member_type === "파출";
+      const changedForm = dispatch !== (prev.member_type === "파출");
+      const base = changedForm
+        ? { ...emptyForm(), account_id: prev.account_id, account_name: prev.account_name }
+        : prev;
+      const corType = !dispatch && String(member.cor_type) === "2" ? "2" : "1";
+      let workPlace = base.work_place;
+      if (dispatch && (changedForm || !workPlace)) {
+        workPlace = prev.account_name;
+      } else if (COMPANY_PLACES.includes(workPlace)) {
+        workPlace = COMPANY_PLACES[Number(corType) - 1];
+      }
+
+      return {
+        ...base,
+        member_id: member.member_id,
+        member_type: member.member_type,
+        contract_kind: dispatch && changedForm ? "계약직" : base.contract_kind,
+        cor_type: corType,
+        work_place: workPlace,
+        name: member.name || "",
+        rrn: member.rrn || "",
+        address: member.address || "",
+        dispatch_terms: dispatch ? { ...base.dispatch_terms, phone: member.phone || "" } : {},
+        // 작성일자는 실입사일 전날, 계약 시작일은 실입사일 (실입사일이 없으면 입력값 유지)
+        contract_dt: dayBefore(member.act_join_dt) || base.contract_dt,
+        contract_start_dt: member.act_join_dt || base.contract_start_dt,
+        start_time: member.start_time || base.start_time,
+        end_time: member.end_time || base.end_time,
+        job_name: POSITION_LABELS[member.position_type] || base.job_name,
+      };
+    });
   };
 
   // 새 계약서 작성 시작 (빈 양식으로 작성 탭 열기, mode: single 1명 / bulk 요양원 일괄)
@@ -442,9 +491,32 @@ function ContractManager() {
     setMemberList([]);
     setDispatchList([]);
     setBulkTargets({});
+    setBulkTab("직원");
     setBulkSearch("");
     setAccountContracts([]);
     setTab("write");
+  };
+
+  // 일괄 작성에서는 같은 양식을 쓰는 대상자끼리 계약 조건을 입력한다.
+  const handleBulkTabChange = (type) => {
+    if (type === bulkTab) return;
+    if (bulkCount > 0) {
+      Swal.fire(
+        "대상자 확인",
+        "직원과 파출은 사용하는 양식이 다릅니다. 선택을 해제한 뒤 전환해 주세요.",
+        "info"
+      );
+      return;
+    }
+    setBulkTab(type);
+    setForm((prev) => ({
+      ...emptyForm(),
+      account_id: prev.account_id,
+      account_name: prev.account_name,
+      contract_kind: type === "파출" ? "계약직" : "정규직",
+      cor_type: "",
+      work_place: "",
+    }));
   };
 
   // 일괄 작성 대상자 체크 처리 (체크하면 추가, 해제하면 제외)
@@ -472,11 +544,11 @@ function ContractManager() {
       ...prev,
       cor_type: corType,
       work_place:
-        !prev.work_place || COMPANY_PLACES.includes(prev.work_place)
+        bulkTab !== "파출" && (!prev.work_place || COMPANY_PLACES.includes(prev.work_place))
           ? companyPlace
           : prev.work_place,
     }));
-  }, [bulkTargets, isBulk]);
+  }, [bulkTargets, bulkTab, isBulk]);
 
   // 일괄 작성 대상 목록 전체 선택·해제 (현재 보이는 목록 기준)
   const toggleBulkAll = (checked) =>
@@ -608,7 +680,7 @@ function ContractManager() {
     const payload = {
       ...form,
       contract_end_dt: form.contract_kind === "계약직" ? form.contract_end_dt : "",
-      total_pay: String(sumPay(form)),
+      total_pay: isDispatch ? form.base_pay : String(sumPay(form)),
       user_id: localStorage.getItem("user_id") || "",
     };
 
@@ -669,7 +741,7 @@ function ContractManager() {
       contract_end_dt: form.contract_kind === "계약직" ? form.contract_end_dt : "",
       // 취업장소가 비어 있으면(구분 섞임) 회사명 기본값으로 보내 서버가 대상자 구분별 회사명으로 저장
       work_place: form.work_place || "주식회사 더채움",
-      total_pay: String(sumPay(form)),
+      total_pay: isDispatch ? form.base_pay : String(sumPay(form)),
       user_id: localStorage.getItem("user_id") || "",
       // 대상자별 요양원(account_id)은 서버에서 공통 값보다 우선 적용됨
       targets: targets.map((t) => ({
@@ -682,7 +754,11 @@ function ContractManager() {
         // 대상자별 작성일자(실입사일 전날)·계약 시작일(실입사일), 실입사일이 없으면 공통 입력값
         contract_dt: dayBefore(t.act_join_dt) || form.contract_dt,
         contract_start_dt: t.act_join_dt || form.contract_start_dt,
-        job_name: POSITION_LABELS[t.position_type] || "",
+        job_name: (isDispatch && form.job_name) || POSITION_LABELS[t.position_type] || "",
+        ...(isDispatch && {
+          dispatch_terms: { ...form.dispatch_terms, phone: t.phone || "" },
+          work_place: form.work_place || t.account_name,
+        }),
       })),
     };
 
@@ -804,13 +880,13 @@ function ContractManager() {
     }
   };
 
-  // 현황 목록에서 서명본 PDF 버튼을 눌렀을 때 PDF 내려받기
+  // 현황 목록과 계약서 보기 화면에서 PDF 내려받기
   const handleDownloadPdf = async (row) => {
     try {
       await downloadContractPdf(row);
     } catch (err) {
       console.error("ContractPdf 다운로드 실패:", err);
-      Swal.fire("다운로드 실패", "서명본 PDF를 내려받지 못했습니다.", "error");
+      Swal.fire("다운로드 실패", "계약서 PDF를 내려받지 못했습니다.", "error");
     }
   };
 
@@ -996,15 +1072,17 @@ function ContractManager() {
                     {statusLabel(viewRow)}
                   </b>
                 </MDBox>
-                {viewRow.status === "서명완료" ? (
+                {(viewRow.status === "서명완료" || viewRow.member_type === "파출") && (
                   <MDButton
                     variant="gradient"
                     color="success"
+                    disabled={!viewPdfUrl}
                     onClick={() => handleDownloadPdf(viewRow)}
                   >
                     PDF 저장
                   </MDButton>
-                ) : (
+                )}
+                {viewRow.status !== "서명완료" && (
                   <>
                     {/* 서명 전(미확인·확인) 계약서 회수 버튼 */}
                     {(viewRow.status === "미확인" || viewRow.status === "확인") && (
@@ -1028,7 +1106,7 @@ function ContractManager() {
                   <iframe
                     title="근로계약서"
                     // 브라우저 PDF 뷰어에서 A4 한 장이 화면 높이에 모두 보이게 페이지 맞춤으로 열기
-                    src={`${viewPdfUrl}#view=Fit`}
+                    src={`${viewPdfUrl}#view=Fit${viewRow.member_type === "파출" ? "&toolbar=0" : ""}`}
                     style={{ width: "100%", height: "100%", border: "none" }}
                   />
                 ) : (
@@ -1102,7 +1180,7 @@ function ContractManager() {
                         "성명",
                         "구분",
                         "계약기간",
-                        "월급여",
+                        "급여",
                         "근무형태",
                         "작성일시",
                         "상태",
@@ -1313,12 +1391,22 @@ function ContractManager() {
                   </>
                 )}
                 {!isSigned && !isBulk && (
-                  <MDButton variant="gradient" color="info" onClick={handleSave}>
+                  <MDButton
+                    variant="gradient"
+                    color="info"
+                    onClick={handleSave}
+                    disabled={dispatchTemplateUnavailable}
+                  >
                     저장
                   </MDButton>
                 )}
                 {isBulk && (
-                  <MDButton variant="gradient" color="info" onClick={handleBulkSave}>
+                  <MDButton
+                    variant="gradient"
+                    color="info"
+                    onClick={handleBulkSave}
+                    disabled={dispatchTemplateUnavailable}
+                  >
                     일괄 저장 ({bulkCount}명)
                   </MDButton>
                 )}
@@ -1352,7 +1440,7 @@ function ContractManager() {
                               key={type}
                               component="button"
                               type="button"
-                              onClick={() => setBulkTab(type)}
+                              onClick={() => handleBulkTabChange(type)}
                               sx={{
                                 display: "inline-flex",
                                 alignItems: "center",
@@ -1508,14 +1596,21 @@ function ContractManager() {
                 )}
 
                 {/* 근로계약서 양식 (노란 칸: 회사 입력, 파란 칸: 근로자 앱 서명) */}
-                <ContractForm
-                  form={form}
-                  onChange={handleFormChange}
-                  readOnly={isSigned}
-                  bulk={isBulk}
-                  // 작성 중인 계약서의 구분(직원관리 값)에 맞는 양식 조항
-                  clauses={templates[form.cor_type === "2" ? 2 : 1].clauses}
-                />
+                {dispatchTemplateUnavailable ? (
+                  <MDBox sx={{ fontSize: 13 }}>
+                    법인(파출) 양식을 불러오지 못했습니다.{" "}
+                    <MDButton onClick={() => loadTemplate("3")}>다시 불러오기</MDButton>
+                  </MDBox>
+                ) : (
+                  <ContractForm
+                    form={form}
+                    onChange={handleFormChange}
+                    readOnly={isSigned}
+                    bulk={isBulk}
+                    dispatch={isDispatch}
+                    clauses={writeTemplate.clauses}
+                  />
+                )}
               </MDBox>
             </>
           )}
@@ -1530,7 +1625,10 @@ function ContractManager() {
                 setTemplateCorType(next);
                 loadTemplate(next);
               }}
-              previewForm={{ ...PREVIEW_FORM, cor_type: templateCorType }}
+              previewForm={{
+                ...(templateCorType === "3" ? DISPATCH_PREVIEW_FORM : PREVIEW_FORM),
+                cor_type: templateCorType === "3" ? "1" : templateCorType,
+              }}
               onSave={handleSaveTemplate}
             />
           )}

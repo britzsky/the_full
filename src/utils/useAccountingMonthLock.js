@@ -11,9 +11,9 @@ const OVERRIDE_USERS = ["hh2", "mh3", "ww1", "britzsky", "ceo"];
  *
  * type 구분 (숫자):
  *   1 = 거래처 자료 입력   (AccountPurchaseDeadlineTab)
- *   2 = 본사 법인카드      (corporatecardsheet)
- *   3 = 현장 법인카드      (accountcorporatecardsheet)
- *   4 = 개인구매 관리      (accountpersonpurchasesheet)
+ *   2 = 본사 법인카드      (HeadOfficeCorporateCardTab)
+ *   3 = 현장 법인카드      (AccountCorporateCardTab)
+ *   4 = 개인구매 관리      (AccountPersonPurchaseTab)
  *
  * - 선택한 연월의 말일이 지나면 자동으로 잠금 (isAutoLocked)
  * - DB override가 있으면 잠금 해제 (isOverride)

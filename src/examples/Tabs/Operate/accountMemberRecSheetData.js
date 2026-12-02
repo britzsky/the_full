@@ -28,7 +28,7 @@ const normalizeTime = (t) => {
   return s.replace(/^0(\d):/, "$1:");
 };
 
-export default function useAccountMemberRecSheetData(account_id, activeStatus) {
+export default function useAccountMemberRecSheetData(account_id, activeStatus, joinTodayOnly) {
   const [activeRows, setActiveRows] = useState([]);
   const [originalRows, setOriginalRows] = useState([]);
   const [accountList, setAccountList] = useState([]);
@@ -51,6 +51,7 @@ export default function useAccountMemberRecSheetData(account_id, activeStatus) {
     const params = {};
     if (account_id) params.account_id = account_id;
     if (activeStatus) params.use_yn = activeStatus;
+    if (joinTodayOnly) params.join_today = "Y";
 
     setLoading(true);
     try {

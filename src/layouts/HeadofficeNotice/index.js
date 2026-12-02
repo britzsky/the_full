@@ -243,11 +243,13 @@ function HeadofficeNotice() {
     setView("detail");
   }, [loadDetail]);
 
-  // 대시보드에서 특정 공지 idx를 state로 전달받은 경우 상세 자동 진입
+  // 대시보드에서 게시판 종류(board)와 글 idx를 state로 전달받은 경우 해당 게시판 탭·상세로 자동 진입
   useEffect(() => {
+    const targetBoard = location.state?.board;
     const noticeIdx = location.state?.noticeIdx;
-    if (!noticeIdx) return;
-    openDetail(noticeIdx);
+    if (targetBoard && BOARDS[targetBoard]) setBoard(targetBoard);
+    if (!targetBoard && !noticeIdx) return;
+    if (noticeIdx) openDetail(noticeIdx);
     window.history.replaceState({}, "");
   }, [location.state, openDetail]);
 

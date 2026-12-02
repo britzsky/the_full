@@ -123,7 +123,7 @@ export default function useContractData() {
     return URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
   };
 
-  // 구분별 근로계약서 조항 양식을 조회하는 함수 (corType "1" 법인 / "2" 개인, { clauses, mod_dt, mod_user_id, unsigned_count })
+  // 구분별 근로계약서 조항 양식을 조회하는 함수 (1 법인, 2 개인, 3 법인 파출)
   const fetchTemplate = useCallback(async (corType) => {
     const res = await api.get("/Operate/ContractTemplate", { params: { cor_type: corType } });
     return res.data || { clauses: [] };
@@ -135,11 +135,12 @@ export default function useContractData() {
     return res.data;
   };
 
-  // 서명 완료 계약서의 서명본 PDF를 내려받는 함수 (파일명: 요양원_성명_생년월일_근로계약서.pdf)
+  // 계약서 PDF를 요양원_성명_생년월일_계약서종류.pdf 형식으로 내려받는다.
   // 생년월일은 계약서 상세의 주민등록번호 앞 6자리 (조회 실패 시 생년월일 없이 저장)
   const downloadContractPdf = async (row) => {
+    const pdfEndpoint = row.status === "서명완료" ? "ContractPdf" : "ContractViewPdf";
     const [res, detail] = await Promise.all([
-      api.get("/Operate/ContractPdf", {
+      api.get(`/Operate/${pdfEndpoint}`, {
         params: { contract_id: row.contract_id },
         responseType: "blob",
       }),
@@ -150,7 +151,8 @@ export default function useContractData() {
     ]);
     const birth6 = String(detail?.rrn || "").replace(/\D/g, "").slice(0, 6);
     // 파일명에 쓸 수 없는 문자(\ / : * ? " < > |)는 빼고 밑줄로 연결
-    const fileName = [row.account_name, row.name, birth6, "근로계약서"]
+    const title = (row.member_type || detail?.member_type) === "파출" ? "파출 근로계약서" : "근로계약서";
+    const fileName = [row.account_name, row.name, birth6, title]
       .map((part) => String(part || "").replace(/[\\/:*?"<>|]/g, "").trim())
       .filter(Boolean)
       .join("_");

@@ -38,6 +38,8 @@ import AccountMembersFilesTab from "./FieldBoard/AccountMembersFilesTab";
 import PurchaseRequestTab from "./FieldBoard/PurchaseRequestTab";
 // 지점업로드 탭 (급식일자·구분별 식단표/식판 사진 업로드)
 import BranchUploadTab from "./FieldBoard/BranchUploadTab";
+// 공지사항 탭 (본사가 작성한 현장 공지 조회 전용)
+import FieldNoticeTab from "./FieldBoard/FieldNoticeTab";
 import FieldBoardPurchaseNotificationButton from "utils/FieldBoardPurchaseNotificationButton";
 
 import HeaderWithLogout from "components/Common/HeaderWithLogout";
@@ -132,8 +134,9 @@ function FieldBoardTabs() {
   // 식자재 예산 초과 후 초과사유·개선계획을 아직 작성하지 않은 주차 목록과 팝업 확인 여부
   const [weekOverAlerts, setWeekOverAlerts] = useState([]);
   const [weekOverConfirmed, setWeekOverConfirmed] = useState(false);
-  const [tabIndex, setTabIndex] = useState(0);
-  const [contentTabIndex, setContentTabIndex] = useState(0);
+  // 첫 진입 화면은 공지사항 탭 (tabLabels의 9번)
+  const [tabIndex, setTabIndex] = useState(9);
+  const [contentTabIndex, setContentTabIndex] = useState(9);
   const [tabSwitchLoading, setTabSwitchLoading] = useState(false);
   const [, startTransition] = useTransition();
   const switchTimerRef = useRef(null);
@@ -178,14 +181,16 @@ function FieldBoardTabs() {
         aria-label={`위생 미조치 ${hygienePending}건`}
         sx={{
           ml: raised ? "-1px" : 0.75,
-          px: "5px",
-          minWidth: 18,
+          // 숫자 글자가 왼쪽으로 1px 쏠려 보여 오른쪽 여백을 1px 더 둠 (픽셀 측정 기준)
+          pl: "5px",
+          pr: "6px",
+          minWidth: 19,
           height: 18,
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
           alignSelf: raised ? "flex-start" : "center",
-          transform: raised ? "translateY(-3px)" : "none",
+          transform: raised ? "translateY(-1px)" : "none",
           borderRadius: "9px",
           bgcolor: "#d84315",
           color: "#fff",
@@ -327,11 +332,13 @@ function FieldBoardTabs() {
     "🍽️ 식수현황",
     "📤 지점업로드",
     "🛒 구매요청",
+    "📢 공지사항",
   ];
 
   // 상단 탭 구성: children은 마우스 오버/클릭 시 하위 메뉴로 펼쳐지는 묶음 탭, index는 단일 탭
+  // 배열 순서가 화면 표시 순서 (공지사항은 tabLabels 맨 뒤 번호지만 운영관리 하위 메뉴 맨 위에 표시)
   const tabGroups = [
-    { label: "🏢 운영관리", children: [0, 1, 2, 3] },
+    { label: "🏢 운영관리", children: [9, 0, 1, 2, 3] },
     { index: 4 },
     { index: 5 },
     { index: 6 },
@@ -392,6 +399,7 @@ function FieldBoardTabs() {
       openHistoryPaymentId={purchaseNotificationTarget.paymentId}
       openHistoryToken={purchaseNotificationTarget.token}
     />,
+    <FieldNoticeTab key="field-notice" />,
   ];
 
   // 승인·반려 알림을 누르면 구입요청 탭으로 전환하고 해당 상신 문서를 연다.

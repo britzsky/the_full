@@ -3,10 +3,14 @@ import React, { useMemo, useState, useRef, useEffect } from "react";
 import {
   Autocomplete,
   Box,
+  Checkbox,
+  Divider,
+  FormControlLabel,
   Grid,
   IconButton,
   MenuItem,
   Modal,
+  Popover,
   Select,
   TextField,
   Tooltip,
@@ -16,12 +20,13 @@ import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import AddIcon from "@mui/icons-material/Add";
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
+import FilterAltIcon from "@mui/icons-material/FilterAlt";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
 import MDTypography from "components/MDTypography";
 import LoadingScreen from "layouts/loading/loadingscreen";
-import useAccountIssueSheetData from "./accountissuesheettabData";
+import useAccountIssueSheetData, { isRowEmpty } from "./accountissuesheettabData";
 
 // 이슈/해결방안/비고 멀티라인 최대 노출 줄 수(8줄 × 16px + 상하 여백 12px = MULTILINE_CELL_MAX_HEIGHT)
 const ISSUE_NOTE_MAX_ROWS = 8;
@@ -49,6 +54,24 @@ const TOP_FILTER_SELECT_SX = {
     background: "#fff",
   },
 };
+const FILTER_OPTION_SX = {
+  display: "flex",
+  alignItems: "center",
+  minWidth: 0,
+  minHeight: 28,
+  m: 0,
+  "& .MuiCheckbox-root": { flexShrink: 0, p: 0.5 },
+  "& .MuiFormControlLabel-label": {
+    flex: 1,
+    minWidth: 0,
+    fontSize: CONTROL_FONT_SIZE,
+    lineHeight: 1.35,
+    transform: "none",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+};
 // 왼쪽 편집 테이블 컬럼 폭
 const LEFT_COL_WIDTH = {
   subDate: 90,
@@ -68,6 +91,34 @@ const ALL_ACCOUNT_OPTION = {
   key: "__all__",
   accountId: "",
   accountName: "전체",
+};
+const COLUMN_LABELS = {
+  subDate: "접수일",
+  account: "거래처",
+  type: "구분",
+  issue: "이슈",
+  result: "결과",
+  endDate: "마감일",
+  solution: "해결방안",
+  note: "비고",
+};
+
+const compareSortValue = (aValue, bValue) => {
+  const aText = String(aValue ?? "").trim();
+  const bText = String(bValue ?? "").trim();
+  if (!aText && !bText) return 0;
+  if (!aText) return 1;
+  if (!bText) return -1;
+  return aText.localeCompare(bText, "ko", { numeric: true, sensitivity: "base" });
+};
+
+// 앞선 정렬 기준의 값이 같을 때 다음 기준을 비교한다.
+const compareRowsBySort = (a, b, model, resolveValue) => {
+  for (const { key, direction } of model) {
+    const compared = compareSortValue(resolveValue(a, key), resolveValue(b, key));
+    if (compared !== 0) return direction === "asc" ? compared : -compared;
+  }
+  return 0;
 };
 
 export default function AccountIssueSheetTab() {
@@ -105,7 +156,6 @@ export default function AccountIssueSheetTab() {
     selectedSummary,
     scopedRowsSorted,
     unresolvedRows,
-    currentPanelSummary,
     mainTableScrollRef,
     typeTableScrollRef,
     RESULT_OPTIONS,
@@ -132,10 +182,14 @@ export default function AccountIssueSheetTab() {
   } = useAccountIssueSheetData(1);
 
   // 헤더 클릭 정렬 상태(좌/우 테이블을 각각 독립적으로 관리)
-  const [leftSort, setLeftSort] = useState({ key: "subDate", direction: "desc" });
+  const [tableFilters, setTableFilters] = useState({ left: {}, summary: {}, unresolved: {} });
+  const [columnMenu, setColumnMenu] = useState(null);
+  const [menuSearch, setMenuSearch] = useState("");
+  const [draftValues, setDraftValues] = useState(() => new Set());
+  const [leftSort, setLeftSort] = useState([{ key: "subDate", direction: "desc" }]);
   const [rightSortByTable, setRightSortByTable] = useState({
-    summary: { key: "subDate", direction: "asc" },
-    unresolved: { key: "subDate", direction: "asc" },
+    summary: [{ key: "subDate", direction: "asc" }],
+    unresolved: [{ key: "subDate", direction: "asc" }],
   });
   // 저장 버튼 클릭 시점에 현재 정렬을 다시 적용하기 위한 트리거
   const [leftSortTrigger, setLeftSortTrigger] = useState(0);
@@ -398,49 +452,115 @@ export default function AccountIssueSheetTab() {
   const getResultLabel = (resultCode) =>
     RESULT_OPTIONS.find((opt) => opt.value === String(resultCode || ""))?.label || "미입력";
 
-  const getSortDirectionMark = (sortState, key) => {
-    if (!sortState || sortState.key !== key) return "";
-    return sortState.direction === "asc" ? " ▲" : " ▼";
+  const changeTableSort = (table, update) => {
+    if (table === "left") {
+      setLeftSort(update);
+    } else {
+      setRightSortByTable((prev) => ({ ...prev, [table]: update(prev[table]) }));
+    }
   };
 
-  // 빈 값은 항상 아래로 보내고, 값이 있으면 문자열 기준으로 정렬
-  const compareSortValue = (aValue, bValue) => {
-    const aText = String(aValue ?? "").trim();
-    const bText = String(bValue ?? "").trim();
-    const aEmpty = !aText;
-    const bEmpty = !bText;
-    if (aEmpty && bEmpty) return 0;
-    if (aEmpty) return 1;
-    if (bEmpty) return -1;
-    return aText.localeCompare(bText, "ko", { numeric: true, sensitivity: "base" });
+  const getLeftColumnValue = (row, key) => {
+    if (key === "subDate") return toDateInputValue(row.sub_date);
+    if (key === "account") return getRowAccountDisplayName(row);
+    if (key === "type") {
+      const code = String(row.type || "");
+      return typeLabelById.get(code) || code;
+    }
+    if (key === "result") {
+      const code = String(row.result || "");
+      return RESULT_OPTIONS.find((option) => option.value === code)?.label || code;
+    }
+    if (key === "endDate") return toDateInputValue(row.end_date);
+    return row[key];
   };
 
-  const toggleLeftSort = (key) => {
-    setLeftSort((prev) => {
-      if (prev.key === key) {
-        return { ...prev, direction: prev.direction === "asc" ? "desc" : "asc" };
-      }
-      return { key, direction: "asc" };
+  const getDetailColumnValue = (row, key) => {
+    if (key === "account") return row.accountName;
+    if (key === "type") return typeLabelById.get(row.typeCode) || row.typeCode;
+    if (key === "result") return getResultLabel(normalizeResultCode(row.resultCode));
+    return row[key];
+  };
+
+  const getFilterValue = (row, key, resolveValue) =>
+    String(resolveValue(row, key) ?? "").trim();
+
+  const matchesTableFilters = (row, filters, resolveValue) =>
+    Object.entries(filters).every(([key, values]) => values.has(getFilterValue(row, key, resolveValue)));
+
+  // 메뉴를 연 열을 제외한 필터로 후보 값을 좁힌다.
+  const getColumnOptions = (table, key) => {
+    const tableRows = { left: filteredRows, summary: scopedRowsSorted, unresolved: unresolvedRows };
+    const resolveValue = table === "left" ? getLeftColumnValue : getDetailColumnValue;
+    const otherFilters = { ...tableFilters[table] };
+    delete otherFilters[key];
+    if (table === "summary" && selectedAccountKey) delete otherFilters.account;
+
+    const options = new Set();
+    const allOptions = new Set();
+    tableRows[table].forEach((row) => {
+      if (table === "left" && row.idx == null && isRowEmpty(row)) return;
+      const value = getFilterValue(row, key, resolveValue);
+      allOptions.add(value);
+      if (matchesTableFilters(row, otherFilters, resolveValue)) options.add(value);
     });
+    return { options: [...options].sort(compareSortValue), allOptions: [...allOptions] };
   };
 
-  const toggleRightSort = (tableKey, key) => {
-    setRightSortByTable((prev) => {
-      const current = prev[tableKey] || { key: "subDate", direction: "asc" };
-      if (current.key === key) {
-        return {
-          ...prev,
-          [tableKey]: {
-            ...current,
-            direction: current.direction === "asc" ? "desc" : "asc",
-          },
-        };
-      }
-      return {
-        ...prev,
-        [tableKey]: { key, direction: "asc" },
-      };
+  const openColumnMenu = (anchor, table, key) => {
+    const { options, allOptions } = getColumnOptions(table, key);
+    setColumnMenu({ anchor, table, key, options, allOptions });
+    setMenuSearch("");
+    setDraftValues(tableFilters[table][key] || new Set(options));
+  };
+
+  const updateColumnFilter = (values) => {
+    const { table, key } = columnMenu;
+    setTableFilters((prev) => {
+      const next = { ...prev[table] };
+      if (values === null) delete next[key];
+      else next[key] = values;
+      return { ...prev, [table]: next };
     });
+    setColumnMenu(null);
+  };
+
+  const setColumnSort = (direction, event) => {
+    const { table, key } = columnMenu;
+    changeTableSort(table, (model) => {
+      if (!direction) return model.filter((rule) => rule.key !== key);
+      const next = { key, direction };
+      if (!event.ctrlKey && !event.shiftKey && !event.metaKey) return [next];
+      return model.some((rule) => rule.key === key)
+        ? model.map((rule) => (rule.key === key ? next : rule))
+        : [...model, next];
+    });
+    setColumnMenu(null);
+  };
+
+  const renderColumnHeader = (key, table, model, style) => {
+    const label = COLUMN_LABELS[key];
+    const rank = model.findIndex((rule) => rule.key === key);
+    const ascending = model[rank]?.direction === "asc";
+    const hasFilter = Boolean(tableFilters[table][key]);
+    return (
+      <th scope="col" style={style} aria-sort={rank === 0 ? (ascending ? "ascending" : "descending") : undefined}>
+        <Box sx={{ display: "inline-flex", alignItems: "center" }}>
+          {label}
+          <IconButton
+            size="small"
+            color={hasFilter ? "info" : "inherit"}
+            sx={{ p: 0, ml: "2px", width: 18, height: 22 }}
+            aria-label={`${label} 필터${hasFilter ? " 적용됨" : ""}`}
+            aria-haspopup="dialog"
+            aria-expanded={columnMenu?.table === table && columnMenu.key === key}
+            onClick={(event) => openColumnMenu(event.currentTarget, table, key)}
+          >
+            {hasFilter ? <FilterAltIcon sx={{ fontSize: 14 }} /> : <ArrowDropDownIcon sx={{ fontSize: 17 }} />}
+          </IconButton>
+        </Box>
+      </th>
+    );
   };
 
   // 저장 완료 후 편집 테이블 정렬을 한 번 더 적용
@@ -448,12 +568,6 @@ export default function AccountIssueSheetTab() {
     await handleSave();
     setLeftSortTrigger((prev) => prev + 1);
   };
-
-  // 행 추가/삭제처럼 구조가 바뀌면 즉시 정렬을 다시 계산
-  const leftRowsIdKey = useMemo(
-    () => (filteredRows || []).map((row) => String(row.id)).join("|"),
-    [filteredRows]
-  );
 
   const leftRowById = useMemo(() => {
     const map = new Map();
@@ -463,84 +577,108 @@ export default function AccountIssueSheetTab() {
     return map;
   }, [rows]);
 
-  // 왼쪽 편집 테이블은 기본 접수일 내림차순으로 표시
+  // 편집 행의 원본 위치는 저장과 삭제에 사용할 수 있도록 보관한다.
   const leftSortedRowIds = useMemo(() => {
-    const withSourceIndex = (filteredRows || []).map((row) => ({
-      row,
-      sourceIndex: leftRowById.get(row.id)?.sourceIndex ?? 0,
-    }));
-    return withSourceIndex
-      .sort((a, b) => {
-        const resolveValue = (targetRow) => {
-          if (leftSort.key === "subDate") return toDateInputValue(targetRow.sub_date);
-          if (leftSort.key === "account") return getRowAccountDisplayName(targetRow);
-          if (leftSort.key === "type") {
-            const typeCode = String(targetRow.type || "");
-            return typeLabelById.get(typeCode) || typeCode;
-          }
-          if (leftSort.key === "result") {
-            const resultCode = String(targetRow.result || "");
-            return RESULT_OPTIONS.find((opt) => opt.value === resultCode)?.label || resultCode;
-          }
-          if (leftSort.key === "endDate") return toDateInputValue(targetRow.end_date);
-          return "";
-        };
-
-        const compared = compareSortValue(resolveValue(a.row), resolveValue(b.row));
-        if (compared !== 0) {
-          return leftSort.direction === "asc" ? compared : -compared;
-        }
-        return a.sourceIndex - b.sourceIndex;
-      })
-      .map(({ row }) => row.id);
+    const filters = tableFilters.left;
+    const hasFilters = Object.keys(filters).length > 0;
+    return filteredRows
+      .filter(
+        (row) =>
+          !hasFilters ||
+          ((row.idx != null || !isRowEmpty(row)) && matchesTableFilters(row, filters, getLeftColumnValue))
+      )
+      .sort(
+        (a, b) =>
+          compareRowsBySort(a, b, leftSort, getLeftColumnValue) ||
+          leftRowById.get(a.id).sourceIndex - leftRowById.get(b.id).sourceIndex
+      )
+      .map((row) => row.id);
   }, [
     filteredRows,
     leftRowById,
     leftSort,
     leftSortTrigger,
-    leftRowsIdKey,
+    tableFilters.left,
     RESULT_OPTIONS,
     toDateInputValue,
     typeLabelById,
     accountNameById,
   ]);
 
-  // 우측 상세 테이블은 기존 기본값(접수일 오름차순)을 유지한 채 컬럼 클릭 정렬을 추가
-  const sortDetailRows = (dataRows, sortState) => {
-    const withIndex = (dataRows || []).map((item, index) => ({ item, index }));
-    return withIndex
-      .sort((a, b) => {
-        const resolveValue = (targetItem) => {
-          if (sortState.key === "subDate") return targetItem.subDate;
-          if (sortState.key === "account") return targetItem.accountName;
-          if (sortState.key === "type") {
-            return typeLabelById.get(targetItem.typeCode) || targetItem.typeCode;
-          }
-          if (sortState.key === "result") {
-            return getResultLabel(normalizeResultCode(targetItem.resultCode));
-          }
-          if (sortState.key === "endDate") return targetItem.endDate;
-          return "";
-        };
+  // 오른쪽 각 표의 열 필터와 정렬은 해당 표의 행에만 적용한다.
+  const sortDetailRows = (dataRows, model, filters) =>
+    dataRows
+      .filter((row) => matchesTableFilters(row, filters, getDetailColumnValue))
+      .sort((a, b) => compareRowsBySort(a, b, model, getDetailColumnValue));
 
-        const compared = compareSortValue(resolveValue(a.item), resolveValue(b.item));
-        if (compared !== 0) {
-          return sortState.direction === "asc" ? compared : -compared;
-        }
-        return a.index - b.index;
-      })
-      .map(({ item }) => item);
-  };
-
-  const rightSummaryRowsSorted = useMemo(
-    () => sortDetailRows(scopedRowsSorted, rightSortByTable.summary),
-    [scopedRowsSorted, rightSortByTable.summary, RESULT_OPTIONS, typeLabelById]
+  const rightSummarySort = useMemo(
+    () =>
+      selectedAccountKey
+        ? rightSortByTable.summary.filter((rule) => rule.key !== "account")
+        : rightSortByTable.summary,
+    [selectedAccountKey, rightSortByTable.summary]
   );
+
+  const rightSummaryRowsSorted = useMemo(() => {
+    const filters = { ...tableFilters.summary };
+    if (selectedAccountKey) delete filters.account;
+    return sortDetailRows(scopedRowsSorted, rightSummarySort, filters);
+  }, [scopedRowsSorted, rightSummarySort, selectedAccountKey, tableFilters.summary, RESULT_OPTIONS, typeLabelById]);
 
   const rightUnresolvedRowsSorted = useMemo(
-    () => sortDetailRows(unresolvedRows, rightSortByTable.unresolved),
-    [unresolvedRows, rightSortByTable.unresolved, RESULT_OPTIONS, typeLabelById]
+    () => sortDetailRows(unresolvedRows, rightSortByTable.unresolved, tableFilters.unresolved),
+    [unresolvedRows, rightSortByTable.unresolved, tableFilters.unresolved, RESULT_OPTIONS, typeLabelById]
   );
+
+  const visibleSummary = useMemo(
+    () =>
+      rightSummaryRowsSorted.reduce(
+        (count, row) => {
+          count.total += 1;
+          if (row.isResolved) count.resolved += 1;
+          if (row.isPending) count.pending += 1;
+          if (row.isNoResult) count.noResult += 1;
+          return count;
+        },
+        { total: 0, resolved: 0, pending: 0, noResult: 0 }
+      ),
+    [rightSummaryRowsSorted]
+  );
+
+  const filterOptionLabel = (value) =>
+    value || (columnMenu?.key === "result" ? "미입력" : "(빈 값)");
+  const menuSortModel = columnMenu?.table === "left" ? leftSort : rightSortByTable[columnMenu?.table];
+  const menuSortDirection = menuSortModel?.find((rule) => rule.key === columnMenu?.key)?.direction;
+  const searchedOptions = (columnMenu?.options || []).filter((value) =>
+    filterOptionLabel(value).toLowerCase().includes(menuSearch.trim().toLowerCase())
+  );
+  const checkedCount = searchedOptions.filter((value) => draftValues.has(value)).length;
+  const changeDraftValues = (values, checked) => {
+    setDraftValues((prev) => {
+      const next = new Set(prev);
+      values.forEach((value) => {
+        if (checked) next.add(value);
+        else next.delete(value);
+      });
+      return next;
+    });
+  };
+
+  const applyColumnFilter = () => {
+    const { table, key, options, allOptions } = columnMenu;
+    const selected = new Set(searchedOptions.filter((value) => draftValues.has(value)));
+    const previous = tableFilters[table][key];
+    if (!previous && options.every((value) => selected.has(value))) {
+      updateColumnFilter(null);
+      return;
+    }
+    // 다른 열의 조건으로 목록에서 빠진 값은 기존 선택을 유지한다.
+    const visibleOptions = new Set(options);
+    previous?.forEach((value) => {
+      if (!visibleOptions.has(value)) selected.add(value);
+    });
+    updateColumnFilter(allOptions.every((value) => selected.has(value)) ? null : selected);
+  };
 
   const rightSummaryScrollRef = useRef(null);
 
@@ -558,7 +696,7 @@ export default function AccountIssueSheetTab() {
   const renderDetailTable = (
     dataRows,
     emptyText,
-    { showAccount = false, sortState, onSort } = {}
+    { showAccount, sortModel, table }
   ) => {
     /*
       우측 "전체 거래처별 확인 / 미해결건 확인" 공통 테이블 렌더러.
@@ -622,41 +760,13 @@ export default function AccountIssueSheetTab() {
         </colgroup>
         <thead>
           <tr>
-            <th
-              style={{ ...firstHeadCellStyle, cursor: "pointer", userSelect: "none" }}
-              onClick={() => onSort?.("subDate")}
-            >
-              {`접수일${getSortDirectionMark(sortState, "subDate")}`}
-            </th>
-            {showAccount && (
-              <th
-                style={{ ...headCellStyle, cursor: "pointer", userSelect: "none" }}
-                onClick={() => onSort?.("account")}
-              >
-                {`거래처${getSortDirectionMark(sortState, "account")}`}
-              </th>
-            )}
-            <th
-              style={{ ...headCellStyle, cursor: "pointer", userSelect: "none" }}
-              onClick={() => onSort?.("type")}
-            >
-              {`구분${getSortDirectionMark(sortState, "type")}`}
-            </th>
-            <th style={headCellStyle}>이슈</th>
-            <th
-              style={{ ...headCellStyle, cursor: "pointer", userSelect: "none" }}
-              onClick={() => onSort?.("result")}
-            >
-              {`결과${getSortDirectionMark(sortState, "result")}`}
-            </th>
-            <th
-              style={{ ...headCellStyle, cursor: "pointer", userSelect: "none" }}
-              onClick={() => onSort?.("endDate")}
-            >
-              {`마감일${getSortDirectionMark(sortState, "endDate")}`}
-            </th>
-            <th style={headCellStyle}>해결방안</th>
-            <th style={headCellStyle}>비고</th>
+            {Object.keys(COLUMN_LABELS)
+              .filter((key) => showAccount || key !== "account")
+              .map((key, index) => (
+                <React.Fragment key={key}>
+                  {renderColumnHeader(key, table, sortModel, index === 0 ? firstHeadCellStyle : headCellStyle)}
+                </React.Fragment>
+              ))}
           </tr>
         </thead>
         <tbody>
@@ -908,7 +1018,14 @@ export default function AccountIssueSheetTab() {
             />
           )}
         />
-        <MDButton variant="outlined" color="dark" onClick={handleAddTableRow}>
+        <MDButton
+          variant="outlined"
+          color="dark"
+          onClick={() => {
+            setTableFilters((prev) => ({ ...prev, left: {} }));
+            handleAddTableRow();
+          }}
+        >
           행 추가
         </MDButton>
         <MDButton variant="outlined" color="info" onClick={openTypeModal}>
@@ -918,6 +1035,103 @@ export default function AccountIssueSheetTab() {
           저장
         </MDButton>
       </MDBox>
+
+      {columnMenu && (
+        <Popover
+          open
+          anchorEl={columnMenu.anchor}
+          onClose={() => setColumnMenu(null)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+          transformOrigin={{ vertical: "top", horizontal: "right" }}
+          PaperProps={{ role: "dialog", "aria-label": `${COLUMN_LABELS[columnMenu.key]} 정렬 및 필터` }}
+        >
+          <Box sx={{ width: 260, maxWidth: "100%", py: 0.5 }}>
+            <MenuItem
+              selected={menuSortDirection === "asc"}
+              onClick={(event) => setColumnSort("asc", event)}
+            >
+              오름차순 정렬
+            </MenuItem>
+            <MenuItem
+              selected={menuSortDirection === "desc"}
+              onClick={(event) => setColumnSort("desc", event)}
+            >
+              내림차순 정렬
+            </MenuItem>
+            <MenuItem disabled={!menuSortDirection} onClick={(event) => setColumnSort(null, event)}>
+              이 열 정렬 해제
+            </MenuItem>
+            <MenuItem
+              disabled={!tableFilters[columnMenu.table][columnMenu.key]}
+              onClick={() => updateColumnFilter(null)}
+            >
+              이 열 필터 지우기
+            </MenuItem>
+            <Divider />
+            <Box sx={{ p: 1.25 }}>
+              <TextField
+                label="값 검색"
+                size="small"
+                fullWidth
+                value={menuSearch}
+                onChange={(event) => setMenuSearch(event.target.value)}
+              />
+              <Box sx={{ mt: 1, maxHeight: 190, overflowX: "hidden", overflowY: "auto" }}>
+                {searchedOptions.length ? (
+                  <>
+                    <FormControlLabel
+                      label={menuSearch.trim() ? "검색 결과 전체 선택" : "전체 선택"}
+                      sx={FILTER_OPTION_SX}
+                      control={
+                        <Checkbox
+                          size="small"
+                          checked={checkedCount === searchedOptions.length}
+                          indeterminate={checkedCount > 0 && checkedCount < searchedOptions.length}
+                          onChange={(_, checked) => changeDraftValues(searchedOptions, checked)}
+                        />
+                      }
+                    />
+                    {searchedOptions.map((value) => {
+                      const label = filterOptionLabel(value);
+                      return (
+                        <FormControlLabel
+                          key={value}
+                          label={label}
+                          title={label}
+                          sx={FILTER_OPTION_SX}
+                          control={
+                            <Checkbox
+                              size="small"
+                              checked={draftValues.has(value)}
+                              onChange={(_, checked) => changeDraftValues([value], checked)}
+                            />
+                          }
+                        />
+                      );
+                    })}
+                  </>
+                ) : (
+                  <MDTypography variant="caption" sx={{ py: 1 }}>일치하는 값이 없습니다.</MDTypography>
+                )}
+              </Box>
+              <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 1 }}>
+                <MDButton size="small" variant="outlined" color="dark" onClick={() => setColumnMenu(null)}>
+                  취소
+                </MDButton>
+                <MDButton
+                  size="small"
+                  variant="contained"
+                  color="info"
+                  disabled={!searchedOptions.length}
+                  onClick={applyColumnFilter}
+                >
+                  적용
+                </MDButton>
+              </Box>
+            </Box>
+          </Box>
+        </Popover>
+      )}
 
       <MDBox
         sx={{
@@ -943,39 +1157,11 @@ export default function AccountIssueSheetTab() {
               </colgroup>
               <thead>
                 <tr>
-                  <th
-                    style={{ ...colStyle(LEFT_COL_WIDTH.subDate), cursor: "pointer", userSelect: "none" }}
-                    onClick={() => toggleLeftSort("subDate")}
-                  >
-                    {`접수일${getSortDirectionMark(leftSort, "subDate")}`}
-                  </th>
-                  <th
-                    style={{ ...colStyle(LEFT_COL_WIDTH.account), cursor: "pointer", userSelect: "none" }}
-                    onClick={() => toggleLeftSort("account")}
-                  >
-                    {`거래처${getSortDirectionMark(leftSort, "account")}`}
-                  </th>
-                  <th
-                    style={{ ...colStyle(LEFT_COL_WIDTH.type), cursor: "pointer", userSelect: "none" }}
-                    onClick={() => toggleLeftSort("type")}
-                  >
-                    {`구분${getSortDirectionMark(leftSort, "type")}`}
-                  </th>
-                  <th style={colStyle(LEFT_COL_WIDTH.issue)}>이슈</th>
-                  <th
-                    style={{ ...colStyle(LEFT_COL_WIDTH.result), cursor: "pointer", userSelect: "none" }}
-                    onClick={() => toggleLeftSort("result")}
-                  >
-                    {`결과${getSortDirectionMark(leftSort, "result")}`}
-                  </th>
-                  <th
-                    style={{ ...colStyle(LEFT_COL_WIDTH.endDate), cursor: "pointer", userSelect: "none" }}
-                    onClick={() => toggleLeftSort("endDate")}
-                  >
-                    {`마감일${getSortDirectionMark(leftSort, "endDate")}`}
-                  </th>
-                  <th style={colStyle(LEFT_COL_WIDTH.solution)}>해결방안</th>
-                  <th style={colStyle(LEFT_COL_WIDTH.note)}>비고</th>
+                  {Object.keys(COLUMN_LABELS).map((key) => (
+                    <React.Fragment key={key}>
+                      {renderColumnHeader(key, "left", leftSort, colStyle(LEFT_COL_WIDTH[key]))}
+                    </React.Fragment>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -1689,7 +1875,7 @@ export default function AccountIssueSheetTab() {
                   variant="caption"
                   sx={{ lineHeight: 1, fontSize: CONTROL_FONT_SIZE, fontWeight: 700 }}
                 >
-                  총 {currentPanelSummary.total}
+                  총 {visibleSummary.total}
                 </MDTypography>
               </MDBox>
               <MDBox
@@ -1708,7 +1894,7 @@ export default function AccountIssueSheetTab() {
                   variant="caption"
                   sx={{ lineHeight: 1, fontSize: CONTROL_FONT_SIZE, fontWeight: 700 }}
                 >
-                  해결 {currentPanelSummary.resolved}
+                  해결 {visibleSummary.resolved}
                 </MDTypography>
               </MDBox>
               <MDBox
@@ -1727,7 +1913,7 @@ export default function AccountIssueSheetTab() {
                   variant="caption"
                   sx={{ lineHeight: 1, fontSize: CONTROL_FONT_SIZE, fontWeight: 700 }}
                 >
-                  보류 {currentPanelSummary.pending}
+                  보류 {visibleSummary.pending}
                 </MDTypography>
               </MDBox>
               <MDBox
@@ -1746,7 +1932,7 @@ export default function AccountIssueSheetTab() {
                   variant="caption"
                   sx={{ lineHeight: 1, fontSize: CONTROL_FONT_SIZE, fontWeight: 700 }}
                 >
-                  미입력 {currentPanelSummary.noResult}
+                  미입력 {visibleSummary.noResult}
                 </MDTypography>
               </MDBox>
             </MDBox>
@@ -1767,8 +1953,8 @@ export default function AccountIssueSheetTab() {
           >
             {renderDetailTable(rightSummaryRowsSorted, "표시할 건이 없습니다.", {
               showAccount: !selectedAccountKey,
-              sortState: rightSortByTable.summary,
-              onSort: (key) => toggleRightSort("summary", key),
+              sortModel: rightSummarySort,
+              table: "summary",
             })}
           </Box>
 
@@ -1788,8 +1974,8 @@ export default function AccountIssueSheetTab() {
           >
             {renderDetailTable(rightUnresolvedRowsSorted, "미해결 건이 없습니다.", {
               showAccount: true,
-              sortState: rightSortByTable.unresolved,
-              onSort: (key) => toggleRightSort("unresolved", key),
+              sortModel: rightSortByTable.unresolved,
+              table: "unresolved",
             })}
           </Box>
         </Box>

@@ -20,6 +20,7 @@ import {
   Sparkles,
   ThumbsUp,
   Trash2,
+  Eye,
 } from "lucide-react";
 import Swal from "sweetalert2";
 
@@ -32,6 +33,10 @@ const MAX_COMMENT_LENGTH = 1000; // 댓글 최대 글자 수 (DB VARCHAR(1000))
 const FEED_COMMENT_LIMIT = 3; // 유머 피드에 기본으로 표시하는 댓글 수
 const FEED_BODY_LINES = 5;    // 유머 작성·수정 화면에서 엔터로 구분한 본문 줄 수
 const FEED_IMAGE_HEIGHT = { xs: 320, sm: 420 }; // 유머 사진 영역 높이 (모바일·데스크톱 px)
+// 유머 피드 조회 기준: 카드가 절반 이상 보인 채로 1초 머물면 조회 1회 (같은 화면에 머무는 동안 카드당 1회)
+// ponytail: 카드 높이가 화면의 2배를 넘으면(본문·댓글을 크게 펼친 경우) 절반이 동시에 보이지 않아 집계되지 않음, 필요하면 화면 대비 비율 기준 추가
+const FEED_VIEW_RATIO = 0.5;
+const FEED_VIEW_DWELL_MS = 1000;
 
 // ── ERP 공통 색상 (공지사항 화면과 같은 값) ──────────────────
 const C = {
@@ -209,7 +214,8 @@ export function ActionIconButton({ kind, label, onClick, size = 30 }) {
 // 창작·유머 게시글 상세 (폭은 감싸는 카드가 정함, 가운데 800px)
 // - 제목 → 작성자·작성일 → 본문(사진 포함) → 반응 순서의 글 형태
 // ──────────────────────────────────────────────────────────────
-export function PostArticle({ post, files, reactions, onToggleReaction, onOpenImage, isMobile }) {
+// showViews: 작성자 줄 오른쪽에 조회수 표시 여부 (창작게시판)
+export function PostArticle({ post, files, reactions, onToggleReaction, onOpenImage, isMobile, showViews = false }) {
   const imageCnt = buildPostImages(files).size;
   const commentCnt = Number(post?.comment_cnt) || 0;
   const fullDate = String(post?.reg_dt || "").slice(0, 16).replace(/-/g, ".");
@@ -236,6 +242,12 @@ export function PostArticle({ post, files, reactions, onToggleReaction, onOpenIm
           </MDBox>
         </MDBox>
         <MDBox sx={{ display: "flex", alignItems: "center", gap: 1.5, flexShrink: 0, fontSize: 12, color: C.sub, fontVariantNumeric: "tabular-nums" }}>
+          {showViews && (
+            <MDBox component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }} title="조회수">
+              <Eye size={14} />
+              {Number(post?.view_cnt) || 0}
+            </MDBox>
+          )}
           {imageCnt > 0 && (
             <MDBox component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }} title="사진 수">
               <ImageIcon size={14} />
@@ -876,6 +888,10 @@ export function BoardGallery({ rows, onOpen, reactions, isMobile, emptyText }) {
                     {writerText(row)} · {formatPostTime(row.reg_dt)}
                   </MDBox>
                   <MDBox component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1, flexShrink: 0, fontSize: 11, color: C.sub, fontVariantNumeric: "tabular-nums" }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }} title="조회수">
+                      <Eye size={12} />
+                      {Number(row.view_cnt) || 0}
+                    </span>
                     {/* 카드 폭이 좁아 반응은 종류 구분 없이 합계만 표시 */}
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }} title="반응 수">
                       <Heart size={12} />
@@ -900,8 +916,31 @@ export function BoardGallery({ rows, onOpen, reactions, isMobile, emptyText }) {
 // ──────────────────────────────────────────────────────────────
 // 유머게시판 피드 카드 (사진이 있으면 사진 먼저, 글만 있으면 본문 먼저)
 // ──────────────────────────────────────────────────────────────
-function FeedCard({ row, loginUserId, reactions, onToggleReaction, onEdit, onDelete, onOpenImages, loadFiles, commentProps }) {
+function FeedCard({ row, loginUserId, reactions, onToggleReaction, onEdit, onDelete, onOpenImages, loadFiles, commentProps, onSeen }) {
   const [showCommentInput, setShowCommentInput] = useState(false); // 댓글 입력창 펼침 여부
+  const cardRef = useRef(null);   // 화면 노출 감지 대상 카드
+  const seenRef = useRef(false);  // 이번 화면에서 이미 조회로 기록했는지 여부
+
+  // 카드가 기준 비율 이상 보인 채로 기준 시간이 지나면 조회 기록 (중간에 화면 밖으로 나가면 취소)
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || !onSeen || seenRef.current || typeof IntersectionObserver === "undefined") return undefined;
+    let timer;
+    const observer = new IntersectionObserver(([entry]) => {
+      clearTimeout(timer);
+      if (entry.intersectionRatio < FEED_VIEW_RATIO) return;
+      timer = setTimeout(() => {
+        seenRef.current = true;
+        observer.disconnect();
+        onSeen(row.idx);
+      }, FEED_VIEW_DWELL_MS);
+    }, { threshold: [0, FEED_VIEW_RATIO] });
+    observer.observe(el);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [row.idx, onSeen]);
   const [images, setImages] = useState(null);             // 처음 넘기거나 확대할 때 가져오는 사진 목록
   const [imageIndex, setImageIndex] = useState(0);        // 현재 보이는 사진의 위치 (0부터)
   const [loadingImages, setLoadingImages] = useState(false);
@@ -956,13 +995,21 @@ function FeedCard({ row, loginUserId, reactions, onToggleReaction, onEdit, onDel
   };
 
   return (
-    <MDBox component="article" sx={{ border: `1px solid ${C.border}`, borderRadius: "8px", background: "#fff", overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,0.04)" }}>
+    <MDBox ref={cardRef} component="article" sx={{ border: `1px solid ${C.border}`, borderRadius: "8px", background: "#fff", overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,0.04)" }}>
       {/* 작성자 정보와 본인 글에만 표시하는 수정·삭제 버튼 */}
       <MDBox sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.75, py: 1.5 }}>
         <Avatar name={row.user_name} size={34} />
         <MDBox sx={{ flex: 1, minWidth: 0 }}>
           <MDBox sx={{ fontSize: 13, fontWeight: 800, color: C.text, lineHeight: 1.3 }}>{writerText(row)}</MDBox>
-          <MDBox sx={{ fontSize: 11, color: C.muted, lineHeight: 1.3 }}>{formatPostTime(row.reg_dt)}</MDBox>
+          {/* 작성 시각 · 조회수 (화면에 본 횟수) */}
+          <MDBox sx={{ display: "flex", alignItems: "center", gap: 0.5, fontSize: 11, color: C.muted, lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}>
+            {formatPostTime(row.reg_dt)}
+            <span aria-hidden="true">·</span>
+            <MDBox component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4 }} title="조회수">
+              <Eye size={11} />
+              {Number(row.view_cnt) || 0}
+            </MDBox>
+          </MDBox>
         </MDBox>
         {isMine && (
           <MDBox sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>

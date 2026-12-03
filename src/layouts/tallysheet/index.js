@@ -16,6 +16,7 @@ import {
   useTheme,
   useMediaQuery,
   Checkbox,
+  IconButton,
 } from "@mui/material";
 import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
@@ -37,6 +38,8 @@ import { API_BASE_URL } from "config";
 import ExcelJS from "exceljs";
 import Chart from "chart.js/auto";
 import DownloadIcon from "@mui/icons-material/Download";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import PreviewOverlay from "utils/PreviewOverlay";
 import DailyBudgetChart from "utils/DailyBudgetChart";
 import TallyWeekOverPanel from "utils/TallyWeekOverPanel";
@@ -69,20 +72,15 @@ const getTallyDisplayRows = ({ rows, dataRows, visibleRows, groupOtherRows, show
     }
   });
 
-  // 기타 항목 중 해당 월 금액이 있는 행은 항상 표시하고, 금액이 없는 행만 접기/펼치기로 숨깁니다.
-  const amountOtherRows = otherRows.filter(({ row }) => hasTallyDayAmount(row.original));
-  const emptyOtherRows = otherRows.filter(({ row }) => !hasTallyDayAmount(row.original));
-
   return [
     ...mainRows.get("1"),
     ...mainRows.get("1042"),
-    ...amountOtherRows,
-    ...(emptyOtherRows.length ? [{ otherCount: emptyOtherRows.length }] : []),
-    ...(showOtherRows ? emptyOtherRows : []),
+    // 기타 항목은 조회 순서 그대로, 숨기기 상태면 해당 월 금액이 있는 행만 표시
+    ...(showOtherRows ? otherRows : otherRows.filter(({ row }) => hasTallyDayAmount(row.original))),
     ...mainRows.get("1000"),
+    ...mainRows.get("1008"),
     ...mainRows.get("1002"),
     ...mainRows.get("1003"),
-    ...mainRows.get("1008"),
     ...totalRows,
   ];
 };
@@ -794,7 +792,11 @@ function TallySheet() {
   const isMobileOrTablet = isMobile || isTablet;
 
   const [tabValue, setTabValue] = useState(0);
-  const [showOtherRows, setShowOtherRows] = useState(false);
+  // 0원 기타 항목을 숨긴 연월 목록 ("연-월" 문자열, DB에 거래처·연월별로 저장, 기본은 전체 표시)
+  const [hiddenOtherMonths, setHiddenOtherMonths] = useState(() => new Set());
+  // 숨김 여부 조회 완료 여부와 저장 중 여부 (조회 전·저장 중에는 눈 아이콘을 누를 수 없음)
+  const [otherHideReady, setOtherHideReady] = useState(false);
+  const [otherHideSaving, setOtherHideSaving] = useState(false);
   const tallyNoteInputRef = useRef(null);
   const [tallyNoteInputKey, setTallyNoteInputKey] = useState(0);
   const [tallyNoteOrigin, setTallyNoteOrigin] = useState("");
@@ -905,6 +907,73 @@ function TallySheet() {
     if (!selectedAccountId) return;
     fetchUseList?.(selectedAccountId, year, month);
   }, [selectedAccountId, year, month, fetchUseList]);
+
+  // 선택 거래처의 본월·전월 0원 기타 항목 숨김 여부를 조회하는 effect
+  useEffect(() => {
+    setHiddenOtherMonths(new Set());
+    setOtherHideReady(false);
+    if (!selectedAccountId) return undefined;
+    let cancelled = false;
+    const prev = dayjs(`${year}-${String(month).padStart(2, "0")}-01`).subtract(1, "month");
+    const months = [
+      [year, month],
+      [prev.year(), prev.month() + 1],
+    ];
+    Promise.all(
+      months.map(([y, m]) =>
+        api
+          .get("/Operate/TallySheetOtherHideList", {
+            params: { account_id: selectedAccountId, year: y, month: m },
+          })
+          .then((res) => (res.data?.[0]?.hide_yn === "Y" ? `${Number(y)}-${Number(m)}` : null))
+      )
+    )
+      .then((keys) => {
+        if (!cancelled) setHiddenOtherMonths(new Set(keys.filter(Boolean)));
+      })
+      .catch((err) => console.error("기타 항목 숨김 여부 조회 실패:", err))
+      .finally(() => {
+        if (!cancelled) setOtherHideReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedAccountId, year, month]);
+
+  // 구분 헤더 눈 아이콘: 해당 연월의 0원 기타 항목 숨김/표시를 바꾸고 DB에 저장하는 함수
+  const toggleOtherHide = useCallback(
+    async (y, m) => {
+      if (!otherHideReady || otherHideSaving) return;
+      const key = `${Number(y)}-${Number(m)}`;
+      const nextHide = !hiddenOtherMonths.has(key);
+      const apply = (hide) =>
+        setHiddenOtherMonths((prevSet) => {
+          const next = new Set(prevSet);
+          if (hide) next.add(key);
+          else next.delete(key);
+          return next;
+        });
+
+      apply(nextHide);
+      setOtherHideSaving(true);
+      try {
+        const res = await api.post("/Operate/TallySheetOtherHideSave", {
+          account_id: selectedAccountId,
+          year: y,
+          month: m,
+          hide_yn: nextHide ? "Y" : "N",
+          user_id: localUserId,
+        });
+        if (res.data?.code !== 200) throw new Error(res.data?.message);
+      } catch (err) {
+        apply(!nextHide);
+        Swal.fire("오류", err.message || "숨김 상태를 저장하지 못했습니다.", "error");
+      } finally {
+        setOtherHideSaving(false);
+      }
+    },
+    [hiddenOtherMonths, otherHideReady, otherHideSaving, selectedAccountId, localUserId]
+  );
 
   const fetchTallyNote = useCallback(
     async (overrideAccountId, overrideYear, overrideMonth) => {
@@ -4203,6 +4272,15 @@ function TallySheet() {
 
   if (loading || viewLoading) return <LoadingScreen />;
 
+  // 기타 항목을 묶어 표시하는 화면인지 (부서 미지정·7번 부서는 원래 순서 그대로 표시)
+  const groupOtherRows = localDepartmentCode !== null && localDepartmentCode !== 7;
+
+  // 본월(isSecond=false)·전월(true) 표의 0원 기타 항목 표시 여부
+  const isOtherRowsShown = (isSecond) =>
+    !hiddenOtherMonths.has(
+      `${Number(isSecond ? prevYear : year)}-${Number(isSecond ? prevMonth : month)}`
+    );
+
   const renderTable = (
     tableInstance,
     originalData,
@@ -4256,14 +4334,46 @@ function TallySheet() {
             <tr key={hg.id}>
               {hg.headers.map((h) => (
                 <th key={h.id} style={{ backgroundColor: h.column.columnDef.meta?.headerBg }}>
-                  {flexRender(h.column.columnDef.header, h.getContext())}
+                  {groupOtherRows && h.column.columnDef.accessorKey === "name" ? (
+                    // 구분 헤더: 제목과 금액 없는 기타 항목 숨기기/보이기 버튼
+                    <Box sx={{ position: "relative", px: "18px" }}>
+                      {flexRender(h.column.columnDef.header, h.getContext())}
+                      <IconButton
+                        size="small"
+                        title={isOtherRowsShown(isSecond) ? "0원 기타 항목 숨기기" : "0원 기타 항목 보이기"}
+                        aria-label={isOtherRowsShown(isSecond) ? "0원 기타 항목 숨기기" : "0원 기타 항목 보이기"}
+                        aria-pressed={!isOtherRowsShown(isSecond)}
+                        disabled={!otherHideReady || otherHideSaving}
+                        onClick={() =>
+                          toggleOtherHide(isSecond ? prevYear : year, isSecond ? prevMonth : month)
+                        }
+                        sx={{
+                          position: "absolute",
+                          right: 0,
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          p: 0,
+                          color: "#344767",
+                        }}
+                      >
+                        {isOtherRowsShown(isSecond) ? (
+                          <VisibilityIcon sx={{ fontSize: 16 }} />
+                        ) : (
+                          <VisibilityOffIcon sx={{ fontSize: 16 }} />
+                        )}
+                      </IconButton>
+                    </Box>
+                  ) : (
+                    flexRender(h.column.columnDef.header, h.getContext())
+                  )}
                 </th>
               ))}
             </tr>
           ))}
         </thead>
 
-        <tbody>
+        {/* 0원 기타 항목 숨김/표시가 바뀌면 본문을 새로 그려 고정(sticky) 구분 칸 위치를 다시 계산 */}
+        <tbody key={isOtherRowsShown(isSecond) ? "other-all" : "other-amount"}>
           {getTallyDisplayRows({
             rows: tableInstance.getRowModel().rows,
             dataRows: dataState,
@@ -4272,9 +4382,9 @@ function TallySheet() {
               isSecond ? prevYear : year,
               isSecond ? prevMonth : month
             ),
-            groupOtherRows: localDepartmentCode !== null && localDepartmentCode !== 7,
-            showOtherRows,
-          }).map(({ row, sourceIndex: rIdx, otherCount }) => row ? (
+            groupOtherRows,
+            showOtherRows: isOtherRowsShown(isSecond),
+          }).map(({ row, sourceIndex: rIdx }) => (
             <tr key={row.id} className={row.original.name === "총합" ? "total-row" : ""}>
               {row.getVisibleCells().map((cell) => {
                 const colKey = cell.column.columnDef.accessorKey;
@@ -4419,30 +4529,6 @@ function TallySheet() {
                   </td>
                 );
               })}
-            </tr>
-          ) : (
-            <tr key="other-items">
-              <td>
-                <Button
-                  type="button"
-                  size="small"
-                  aria-expanded={showOtherRows}
-                  onClick={() => setShowOtherRows((open) => !open)}
-                  sx={{
-                    display: "block",
-                    mx: "auto",
-                    minHeight: 0,
-                    p: 0,
-                    fontSize: "inherit",
-                    lineHeight: "inherit",
-                    whiteSpace: "nowrap",
-                    color: "#344767",
-                  }}
-                >
-                  빈 기타 항목 {otherCount}개 {showOtherRows ? "접기" : "펼치기"}
-                </Button>
-              </td>
-              <td colSpan={tableInstance.getVisibleLeafColumns().length - 1} />
             </tr>
           ))}
         </tbody>

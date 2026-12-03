@@ -2,6 +2,16 @@ import { useCallback, useState } from "react";
 import api from "api/api";
 import { getScheduleUserName } from "examples/Tabs/HeadOffice/HeadofficeScheduleSheetData";
 
+// 현장 공지(board_type=FIELD) 대분류 옵션 (본사 작성 화면·현장 조회 화면 공용, 이름은 백엔드 CASE WHEN과 동일)
+export const FIELD_LARGE_TYPE_OPTIONS = [
+  { value: 101, label: "운영" },
+  { value: 102, label: "위생·안전" },
+  { value: 103, label: "인사·근태" },
+  { value: 104, label: "회계·구매" },
+  { value: 105, label: "교육" },
+  { value: 106, label: "기타" },
+];
+
 // 로그인 사용자 ID (반응 여부 조회·반응/댓글 작성자 기준)
 const getLoginUserId = () => String(localStorage.getItem("user_id") || "").trim();
 
@@ -217,6 +227,17 @@ export default function useHeadofficeNoticeData() {
     }
   }, [patchPost]);
 
+  // POST /HeadOffice/NoticeViewLog
+  // 유머 피드 카드가 화면에 보였을 때 조회 기록을 남기고 화면의 조회수를 1 올림 (실패해도 화면 동작은 그대로)
+  const logView = useCallback(async (idx) => {
+    try {
+      const res = await api.post("/HeadOffice/NoticeViewLog", { idx, login_user_id: getLoginUserId() });
+      if (res.data?.code === 200) patchPost(idx, (item) => ({ view_cnt: (Number(item.view_cnt) || 0) + 1 }));
+    } catch (e) {
+      console.error("조회 기록 저장 실패:", e);
+    }
+  }, [patchPost]);
+
   // GET /HeadOffice/NoticeCommentList
   const loadComments = useCallback(async (idx) => {
     try {
@@ -290,6 +311,7 @@ export default function useHeadofficeNoticeData() {
     reorderNoticeFiles,
     saveNoticeFileCaptions,
     toggleReaction,
+    logView,
     loadComments,
     saveComment,
     updateComment,

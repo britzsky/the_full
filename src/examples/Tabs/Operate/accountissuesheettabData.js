@@ -153,7 +153,7 @@ const normalizeRow = (row) => ({
 });
 
 // 비어있는 행(신규 placeholder 행) 판별
-const isRowEmpty = (row) =>
+export const isRowEmpty = (row) =>
   !row.sub_date &&
   !row.account_id &&
   !row.type &&

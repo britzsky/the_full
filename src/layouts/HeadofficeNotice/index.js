@@ -14,7 +14,7 @@ import MDButton from "components/MDButton";
 import LoadingScreen from "layouts/loading/loadingscreen";
 
 // ── 내부 훅 및 유틸리티 임포트 ───────────────────────────────
-import useHeadofficeNoticeData from "./data/HeadofficeNoticeData";
+import useHeadofficeNoticeData, { FIELD_LARGE_TYPE_OPTIONS } from "./data/HeadofficeNoticeData";
 import { BoardTabs, BoardGallery, BoardFeed, CommentSection, PostArticle, PostBody, REACTIONS, IMAGE_MARKER_RE, stripImageMarkers } from "./BoardViews";
 import PreviewOverlay from "utils/PreviewOverlay";
 import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
@@ -26,7 +26,7 @@ import { KoreanDateField } from "components/KoreanDateInput";
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080";
 const MAX_NOTICE_FILES = 10; // 첨부파일 최대 개수
 const MAX_CAPTION_LENGTH = 200; // 첨부 이미지 설명 최대 글자 수 (DB VARCHAR(200))
-const BOARD_PAGE_SIZE = { NOTICE: 20, CREATIVE: 12 }; // 공지 표와 창작 갤러리의 한 페이지 글 수
+const BOARD_PAGE_SIZE = { NOTICE: 20, CREATIVE: 12, FIELD: 20 }; // 공지 표와 창작 갤러리의 한 페이지 글 수
 
 // ── 대분류 옵션 상수 ──────────────────────────────────────────
 // DB에는 숫자로 저장, 백엔드 CASE WHEN으로 한글명도 함께 반환됨
@@ -50,12 +50,18 @@ const MIDDLE_TYPE_MAP = {
 // ── 게시판 설정 ───────────────────────────────────────────────
 // key: DB board_type 값
 // layout: 목록 화면 형태 (table: 표, gallery: 카드 갤러리, feed: 피드)
-// canWrite: 글작성 권한 (position 기준), useCategory: 대·중분류/게시 유효일 사용 여부
+// canWrite: 글작성 권한 (position 기준), useCategory: 대분류 사용 여부
+// largeOptions: 대분류 목록, middleMap: 대분류별 중분류 목록(없으면 중분류 미사용), useExpire: 게시 유효일 사용 여부
+// showViews: 목록·상세 조회수 표시 여부 (유머게시판은 상세 대신 피드 카드에 화면 노출 기준 조회수 표시)
 const BOARDS = {
   NOTICE: {
     label: "공지사항",
     layout: "table",
     useCategory: true,
+    largeOptions: LARGE_TYPE_OPTIONS,
+    middleMap: MIDDLE_TYPE_MAP,
+    useExpire: true,
+    showViews: true,
     canWrite: (position) => position <= 3,
     reactions: [],
     emptyText: "공지사항이 없습니다.",
@@ -64,6 +70,7 @@ const BOARDS = {
     label: "창작게시판",
     layout: "gallery",
     useCategory: false,
+    showViews: true,
     canWrite: () => true,
     // 반응 선택창 순서 (작품 감상 위주)
     reactions: [REACTIONS.LOVE, REACTIONS.LIKE, REACTIONS.WOW, REACTIONS.TOUCHED, REACTIONS.EMPATHY, REACTIONS.CHEER, REACTIONS.LAUGH, REACTIONS.SAD],
@@ -77,6 +84,19 @@ const BOARDS = {
     // 반응 선택창 순서 (웃겨요가 맨 앞)
     reactions: [REACTIONS.LAUGH, REACTIONS.LIKE, REACTIONS.LOVE, REACTIONS.WOW, REACTIONS.EMPATHY, REACTIONS.CHEER, REACTIONS.TOUCHED, REACTIONS.SAD],
     emptyText: "아직 올라온 글이 없습니다. 첫 글을 올려보세요.",
+  },
+  // 현장 공지: 본사가 작성하고 현장관리 화면(FieldNoticeTab)에서 현장이 조회만 하는 게시판
+  FIELD: {
+    label: "현장 공지사항",
+    layout: "table",
+    useCategory: true,
+    largeOptions: FIELD_LARGE_TYPE_OPTIONS,
+    middleMap: null,
+    useExpire: false,
+    showViews: true,
+    canWrite: (position) => position <= 3,
+    reactions: [],
+    emptyText: "현장 공지사항이 없습니다.",
   },
 };
 
@@ -117,6 +137,7 @@ function HeadofficeNotice() {
     reorderNoticeFiles,
     saveNoticeFileCaptions,
     toggleReaction,
+    logView,
     loadComments,
     saveComment,
     updateComment,
@@ -323,7 +344,7 @@ function HeadofficeNotice() {
       Swal.fire({ title: "확인", text: "대분류를 선택해주세요.", icon: "warning" });
       return;
     }
-    if (boardConf.useCategory && !formMiddleType) {
+    if (boardConf.middleMap && !formMiddleType) {
       Swal.fire({ title: "확인", text: "중분류를 선택해주세요.", icon: "warning" });
       return;
     }
@@ -374,8 +395,8 @@ function HeadofficeNotice() {
       title: formTitle.trim(),
       content: finalContent,
       largeType: boardConf.useCategory ? formLargeType : null,
-      middleType: boardConf.useCategory ? formMiddleType : null,
-      expireDt: (boardConf.useCategory && formExpireDt) || "2099-12-31",
+      middleType: boardConf.middleMap ? formMiddleType : null,
+      expireDt: (boardConf.useExpire && formExpireDt) || "2099-12-31",
       userId: loginUserId,
     });
 
@@ -672,24 +693,26 @@ function HeadofficeNotice() {
             pt={1} pb={1} px={1}
             sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap", flexShrink: 0, borderBottom: "1px solid #e8ecf0", background: "#fff" }}
           >
-            {/* 좌측: 대분류·중분류 필터(공지사항만) + 건수 */}
+            {/* 좌측: 대분류 필터(공지사항·현장 공지사항) + 중분류 필터(공지사항만) + 건수 */}
             <MDBox sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
               {boardConf.useCategory && (
+                <select
+                  value={filterLarge}
+                  onChange={(e) => {
+                    setFilterLarge(Number(e.target.value));
+                    setFilterMiddle(0);
+                    changeListPage(1);
+                  }}
+                  style={filterSelectSx}
+                >
+                  <option value={0}>전체 대분류</option>
+                  {boardConf.largeOptions.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              )}
+              {boardConf.middleMap && (
                 <>
-                  <select
-                    value={filterLarge}
-                    onChange={(e) => {
-                      setFilterLarge(Number(e.target.value));
-                      setFilterMiddle(0);
-                      changeListPage(1);
-                    }}
-                    style={filterSelectSx}
-                  >
-                    <option value={0}>전체 대분류</option>
-                    {LARGE_TYPE_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>{o.label}</option>
-                    ))}
-                  </select>
                   <select
                     value={filterMiddle}
                     onChange={(e) => {
@@ -700,7 +723,7 @@ function HeadofficeNotice() {
                     disabled={!filterLarge}
                   >
                     <option value={0}>전체 중분류</option>
-                    {(MIDDLE_TYPE_MAP[filterLarge] || []).map((o) => (
+                    {(boardConf.middleMap[filterLarge] || []).map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
                   </select>
@@ -773,6 +796,7 @@ function HeadofficeNotice() {
                 onOpenImages={openPostImages}
                 loadFiles={fetchNoticeFiles}
                 commentProps={commentProps}
+                onSeen={logView}
               />
             </MDBox>
           )}
@@ -794,32 +818,35 @@ function HeadofficeNotice() {
               <MDBox sx={sheetWrapSx(isMobile)}>
                 <MDBox sx={sectionTitleSx}>목록</MDBox>
                 <MDBox sx={{ overflowX: "auto" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1050, tableLayout: "fixed" }}>
+                  {/* 중분류는 공지사항, 게시 유효일은 공지사항에만 표시 (현장 공지사항은 대분류만) */}
+                  <table style={{ width: "100%", borderCollapse: "collapse", minWidth: boardConf.middleMap ? 1120 : 800, tableLayout: "fixed" }}>
                     <colgroup>
                       <col style={{ width: 50 }} />                              {/* 번호 */}
-                      <col style={{ width: isMobile ? 100 : 140 }} />            {/* 대분류 */}
-                      <col style={{ width: isMobile ? 110 : 145 }} />            {/* 중분류 */}
+                      {boardConf.useCategory && <col style={{ width: isMobile ? 100 : 140 }} />}  {/* 대분류 */}
+                      {boardConf.middleMap && <col style={{ width: isMobile ? 110 : 145 }} />}  {/* 중분류 */}
                       <col />                                                     {/* 제목 */}
                       <col style={{ width: isMobile ? 115 : 150 }} />            {/* 작성자 */}
-                      <col style={{ width: isMobile ? 105 : 125 }} />            {/* 게시 유효일 */}
+                      {boardConf.useExpire && <col style={{ width: isMobile ? 105 : 125 }} />}  {/* 게시 유효일 */}
                       <col style={{ width: isMobile ? 140 : 165 }} />            {/* 작성일시 */}
+                      {boardConf.showViews && <col style={{ width: 70 }} />}  {/* 조회 */}
                     </colgroup>
                     <thead>
                       <tr>
                         <th style={{ ...th2Cell, height: 38 }}>번호</th>
-                        <th style={{ ...th2Cell, height: 38 }}>대분류</th>
-                        <th style={{ ...th2Cell, height: 38 }}>중분류</th>
+                        {boardConf.useCategory && <th style={{ ...th2Cell, height: 38 }}>대분류</th>}
+                        {boardConf.middleMap && <th style={{ ...th2Cell, height: 38 }}>중분류</th>}
                         <th style={{ ...th2Cell, height: 38 }}>제목</th>
                         <th style={{ ...th2Cell, height: 38 }}>작성자</th>
-                        <th style={{ ...th2Cell, height: 38 }}>게시 유효일</th>
+                        {boardConf.useExpire && <th style={{ ...th2Cell, height: 38 }}>게시 유효일</th>}
                         <th style={{ ...th2Cell, height: 38 }}>작성일시</th>
+                        {boardConf.showViews && <th style={{ ...th2Cell, height: 38 }}>조회</th>}
                       </tr>
                     </thead>
                     <tbody>
                       {pageRows.length === 0 ? (
                         <tr>
-                          <td style={{ ...td2CellCenter, padding: "16px" }} colSpan={7}>
-                            공지사항이 없습니다.
+                          <td style={{ ...td2CellCenter, padding: "16px" }} colSpan={4 + [boardConf.useCategory, boardConf.middleMap, boardConf.useExpire, boardConf.showViews].filter(Boolean).length}>
+                            {boardConf.emptyText}
                           </td>
                         </tr>
                       ) : (
@@ -835,9 +862,10 @@ function HeadofficeNotice() {
                               onClick={() => openDetail(rowIdx)}
                               style={{ cursor: "pointer" }}
                             >
-                              <td style={{ ...td2CellCenter, height: 44 }}>{rowIdx}</td>
-                              <td style={{ ...td2CellCenter, height: 44 }}>{row.large_type_nm || "-"}</td>
-                              <td style={{ ...td2CellCenter, height: 44 }}>{row.middle_type_nm || "-"}</td>
+                              {/* 게시판마다 따로 매기는 번호 (최신 글이 가장 큰 번호) */}
+                              <td style={{ ...td2CellCenter, height: 44 }}>{filteredRows.length - pageOffset - i}</td>
+                              {boardConf.useCategory && <td style={{ ...td2CellCenter, height: 44 }}>{row.large_type_nm || "-"}</td>}
+                              {boardConf.middleMap && <td style={{ ...td2CellCenter, height: 44 }}>{row.middle_type_nm || "-"}</td>}
                               <td style={{ ...td2CellLeft, height: 44, overflow: "hidden" }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 6, overflow: "hidden" }}>
                                   <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
@@ -852,8 +880,9 @@ function HeadofficeNotice() {
                                 </div>
                               </td>
                               <td style={{ ...td2CellCenter, height: 44 }}>{writer}</td>
-                              <td style={{ ...td2CellCenter, height: 44 }}>{row.expire_dt || "-"}</td>
+                              {boardConf.useExpire && <td style={{ ...td2CellCenter, height: 44 }}>{row.expire_dt || "-"}</td>}
                               <td style={{ ...td2CellCenter, height: 44 }}>{row.reg_dt || "-"}</td>
+                              {boardConf.showViews && <td style={{ ...td2CellCenter, height: 44 }}>{Number(row.view_cnt) || 0}</td>}
                             </tr>
                           );
                         })
@@ -927,75 +956,77 @@ function HeadofficeNotice() {
 
           {/* 공지 내용 영역 (스크롤 영역) */}
           <MDBox sx={{ flex: 1, overflowY: "auto" }}>
-            {boardConf.useCategory ? (
+            {/* 공지사항·현장 공지(표 목록 게시판)는 문서형 상세, 창작·유머는 읽기 카드 */}
+            {boardConf.layout === "table" ? (
               <>
-              {/* 공지 기본 정보 테이블 */}
-              <MDBox sx={{ ...sheetWrapSx(isMobile), mb: 2 }}>
-                {/* 로고 헤더 바 */}
-                <MDBox sx={noticeHeaderBarSx}>
-                  <MDBox sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <img src={logo} alt="logo" style={{ height: isMobile ? 22 : 28 }} />
+                {/* 공지 기본 정보 테이블 */}
+                <MDBox sx={{ ...sheetWrapSx(isMobile), mb: 2 }}>
+                  {/* 로고 헤더 바 */}
+                  <MDBox sx={noticeHeaderBarSx}>
+                    <MDBox sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <img src={logo} alt="logo" style={{ height: isMobile ? 22 : 28 }} />
+                    </MDBox>
+                    <MDBox sx={noticeTitleSx(isMobile)}>{boardConf.label}</MDBox>
+                    <MDBox sx={{ width: isMobile ? 90 : 110 }} />
                   </MDBox>
-                  <MDBox sx={noticeTitleSx(isMobile)}>{boardConf.label}</MDBox>
-                  <MDBox sx={{ width: isMobile ? 90 : 110 }} />
+                  <MDBox sx={sectionTitleSx}>{boardConf.useCategory ? "공지 정보" : "글 정보"}</MDBox>
+                  <table style={summaryTableSx}>
+                    <colgroup>
+                      <col style={{ width: isMobile ? 68 : 85 }} />
+                      <col />
+                      <col style={{ width: isMobile ? 68 : 85 }} />
+                      <col />
+                    </colgroup>
+                    <tbody>
+                      {boardConf.useCategory && (
+                        <tr>
+                          <td style={thCell}>대분류</td>
+                          <td style={tdCell} colSpan={boardConf.middleMap ? 1 : 3}>{detail?.large_type_nm || "-"}</td>
+                          {boardConf.middleMap && <td style={thCell}>중분류</td>}
+                          {boardConf.middleMap && <td style={tdCell}>{detail?.middle_type_nm || "-"}</td>}
+                        </tr>
+                      )}
+                      <tr>
+                        <td style={thCell}>제목</td>
+                        <td style={tdCell} colSpan={3}>{detail?.title || "-"}</td>
+                      </tr>
+                      <tr>
+                        <td style={thCell}>작성자</td>
+                        <td style={tdCell}>
+                          {detail?.user_name
+                            ? `${detail.user_name}${detail.position_name ? ` ${detail.position_name}` : ""}`
+                            : "-"}
+                        </td>
+                        <td style={thCell}>작성일</td>
+                        <td style={tdCell}>{detail?.reg_dt || "-"}</td>
+                      </tr>
+                      {/* 게시 유효일(공지사항만)과 조회수 */}
+                      <tr>
+                        {boardConf.useExpire && <td style={thCell}>게시 유효일</td>}
+                        {boardConf.useExpire && <td style={tdCell}>{detail?.expire_dt || "-"}</td>}
+                        <td style={thCell}>조회수</td>
+                        <td style={tdCell} colSpan={boardConf.useExpire ? 1 : 3}>{Number(detail?.view_cnt) || 0}</td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </MDBox>
-                <MDBox sx={sectionTitleSx}>{boardConf.useCategory ? "공지 정보" : "글 정보"}</MDBox>
-                <table style={summaryTableSx}>
-                  <colgroup>
-                    <col style={{ width: isMobile ? 68 : 85 }} />
-                    <col />
-                    <col style={{ width: isMobile ? 68 : 85 }} />
-                    <col />
-                  </colgroup>
-                  <tbody>
-                    {boardConf.useCategory && (
-                      <tr>
-                        <td style={thCell}>대분류</td>
-                        <td style={tdCell}>{detail?.large_type_nm || "-"}</td>
-                        <td style={thCell}>중분류</td>
-                        <td style={tdCell}>{detail?.middle_type_nm || "-"}</td>
-                      </tr>
-                    )}
-                    <tr>
-                      <td style={thCell}>제목</td>
-                      <td style={tdCell} colSpan={3}>{detail?.title || "-"}</td>
-                    </tr>
-                    <tr>
-                      <td style={thCell}>작성자</td>
-                      <td style={tdCell}>
-                        {detail?.user_name
-                          ? `${detail.user_name}${detail.position_name ? ` ${detail.position_name}` : ""}`
-                          : "-"}
-                      </td>
-                      <td style={thCell}>작성일</td>
-                      <td style={tdCell}>{detail?.reg_dt || "-"}</td>
-                    </tr>
-                    {boardConf.useCategory && (
-                      <tr>
-                        <td style={thCell}>게시 유효일</td>
-                        <td style={tdCell} colSpan={3}>{detail?.expire_dt || "-"}</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </MDBox>
 
-              {/* 공지 본문과 기존 공지에 삽입된 사진을 표시하는 영역 */}
-              <MDBox sx={{ ...sheetWrapSx(isMobile), mb: 2 }}>
-                <MDBox sx={sectionTitleSx}>{boardConf.useCategory ? "문서 내용" : "내용"}</MDBox>
-                <MDBox sx={{ p: 2, minHeight: boardConf.useCategory ? 120 : 60, background: "#fff" }}>
-                  {detail?.content || (!boardConf.useCategory && noticeFiles.length > 0) ? (
-                    <PostBody
-                      content={detail?.content}
-                      files={noticeFiles}
-                      showUnplaced={false}
-                      onOpenImage={(key) => openPreview(key, detailPreviewList)}
-                    />
-                  ) : (
-                    <span style={{ fontSize: 13, opacity: 0.5 }}>내용이 없습니다.</span>
-                  )}
+                {/* 공지 본문과 기존 공지에 삽입된 사진을 표시하는 영역 */}
+                <MDBox sx={{ ...sheetWrapSx(isMobile), mb: 2 }}>
+                  <MDBox sx={sectionTitleSx}>{boardConf.useCategory ? "문서 내용" : "내용"}</MDBox>
+                  <MDBox sx={{ p: 2, minHeight: boardConf.useCategory ? 120 : 60, background: "#fff" }}>
+                    {detail?.content || (!boardConf.useCategory && noticeFiles.length > 0) ? (
+                      <PostBody
+                        content={detail?.content}
+                        files={noticeFiles}
+                        showUnplaced={false}
+                        onOpenImage={(key) => openPreview(key, detailPreviewList)}
+                      />
+                    ) : (
+                      <span style={{ fontSize: 13, opacity: 0.5 }}>내용이 없습니다.</span>
+                    )}
+                  </MDBox>
                 </MDBox>
-              </MDBox>
               </>
             ) : (
               /* 창작·유머 게시글: 가운데 읽기 카드에 제목·작성자·본문·반응 */
@@ -1008,14 +1039,15 @@ function HeadofficeNotice() {
                   onToggleReaction={handleToggleReaction}
                   onOpenImage={(key) => openPreview(key, detailPreviewList)}
                   isMobile={isMobile}
+                  showViews={boardConf.showViews}
                 />
               </MDBox>
             )}
 
             {/* 첨부파일 영역 (창작·유머는 글 카드와 같은 폭) */}
-            <MDBox sx={{ ...sheetWrapSx(isMobile), mb: 2, ...(boardConf.useCategory ? {} : articleCardSx) }}>
+            <MDBox sx={{ ...sheetWrapSx(isMobile), mb: 2, ...(boardConf.layout === "table" ? {} : articleCardSx) }}>
               <MDBox sx={sectionTitleSx}>첨부파일</MDBox>
-              <MDBox sx={{ p: "10px 12px", display: "flex", flexDirection: "column", gap: 1, ...(boardConf.useCategory ? {} : { px: isMobile ? 2 : 3 }) }}>
+              <MDBox sx={{ p: "10px 12px", display: "flex", flexDirection: "column", gap: 1, ...(boardConf.layout === "table" ? {} : { px: isMobile ? 2 : 3 }) }}>
                 <MDBox sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
                   <MDBox component="span" sx={{ fontWeight: 700, color: "#1f4e79", fontSize: 12 }}>첨부파일 목록</MDBox>
                   <MDBox component="span" sx={{ fontWeight: 700, color: "#1f4e79", fontSize: 12, ml: 0.5 }}>({noticeFiles.length}/10)</MDBox>
@@ -1081,7 +1113,7 @@ function HeadofficeNotice() {
             </MDBox>
 
             {/* 댓글 영역 (창작·유머 게시판, 글 카드와 같은 폭) */}
-            {!boardConf.useCategory && detailIdx && (
+            {boardConf.layout !== "table" && detailIdx && (
               <MDBox sx={{ ...sheetWrapSx(isMobile), mb: 2, ...articleCardSx }}>
                 <MDBox sx={sectionTitleSx}>{`댓글 ${Number(detail?.comment_cnt) || 0}`}</MDBox>
                 <MDBox sx={{ px: isMobile ? 2 : 3, py: 1 }}>
@@ -1109,7 +1141,7 @@ function HeadofficeNotice() {
     // ──────────────────────────────────────────────────────────
     if (view === "write") {
       // 선택된 대분류에 해당하는 중분류 목록
-      const middleOptions = MIDDLE_TYPE_MAP[formLargeType] || [];
+      const middleOptions = boardConf.middleMap?.[formLargeType] || [];
 
       // 저장된 첨부파일 한 줄 (삭제 예약 시 흐리게 표시)
       const renderSavedAttachment = (f) => {
@@ -1261,11 +1293,11 @@ function HeadofficeNotice() {
                   <col />
                 </colgroup>
                 <tbody>
-                  {/* 대분류 / 중분류 선택 (공지사항만) */}
+                  {/* 대분류 선택(공지사항·현장 공지사항) / 중분류 선택(공지사항만) */}
                   {boardConf.useCategory && (
                     <tr>
                       <td style={thCell}>대분류</td>
-                      <td style={writeTdCell}>
+                      <td style={writeTdCell} colSpan={boardConf.middleMap ? 1 : 3}>
                         <TextField
                           select
                           fullWidth
@@ -1280,11 +1312,13 @@ function HeadofficeNotice() {
                           sx={formTextFieldSx}
                         >
                           <option value="">선택</option>
-                          {LARGE_TYPE_OPTIONS.map((o) => (
+                          {boardConf.largeOptions.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
                           ))}
                         </TextField>
                       </td>
+                      {boardConf.middleMap && (
+                      <>
                       <td style={thCell}>중분류</td>
                       <td style={writeTdCell}>
                         <TextField
@@ -1304,6 +1338,8 @@ function HeadofficeNotice() {
                           ))}
                         </TextField>
                       </td>
+                      </>
+                      )}
                     </tr>
                   )}
                   {/* 유머는 제목을 생략할 수 있고, 다른 게시판은 기존 제목 입력을 사용합니다. */}
@@ -1322,7 +1358,7 @@ function HeadofficeNotice() {
                     </td>
                   </tr>
                   {/* 게시 유효일 입력 (공지사항만, 미입력 시 무제한 = 2099-12-31 저장) */}
-                  {boardConf.useCategory && (
+                  {boardConf.useExpire && (
                     <tr>
                       <td style={thCell}>게시 유효일</td>
                       <td style={writeTdCell} colSpan={3}>
@@ -1607,7 +1643,7 @@ const td2CellLeft = {
 };
 
 // 요약 정보 테이블 공통 스타일
-const summaryTableSx = {
+export const summaryTableSx = {
   width: "100%",
   borderCollapse: "collapse",
   tableLayout: "fixed",
@@ -1651,7 +1687,7 @@ const formTextFieldSx = {
 };
 
 // 첨부파일 썸네일 박스 스타일 (이미지·PDF·엑셀 공통)
-const attachmentThumbBoxSx = {
+export const attachmentThumbBoxSx = {
   width: 62,
   height: 92,
   borderRadius: "6px",
@@ -1673,7 +1709,7 @@ const selectableAreaSx = {
 };
 
 // PDF 첨부파일을 스크롤 없는 썸네일 카드로 보여주는 공통 스타일
-const pdfThumbButtonSx = {
+export const pdfThumbButtonSx = {
   width: "100%",
   height: "100%",
   border: "none",
@@ -1682,7 +1718,7 @@ const pdfThumbButtonSx = {
   position: "relative",
 };
 
-const pdfThumbLabelSx = {
+export const pdfThumbLabelSx = {
   position: "absolute",
   right: 4,
   bottom: 4,
@@ -1696,7 +1732,7 @@ const pdfThumbLabelSx = {
   lineHeight: 1.2,
 };
 
-const pdfThumbFrameSx = {
+export const pdfThumbFrameSx = {
   width: "100%",
   height: "100%",
   border: 0,
@@ -1705,14 +1741,14 @@ const pdfThumbFrameSx = {
 };
 
 // PDF 썸네일용 iframe src 조립 (toolbar·네비게이션 숨김 파라미터 포함)
-function toPdfThumbSrc(fileUrl) {
+export function toPdfThumbSrc(fileUrl) {
   const baseUrl = String(fileUrl ?? "").trim();
   if (!baseUrl) return "";
   return `${baseUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`;
 }
 
 // 파일명 → 확장자 뱃지 레이블 추출 (JPEG → JPG 정규화)
-function getFileExtLabel(fileName) {
+export function getFileExtLabel(fileName) {
   const name = String(fileName || "");
   const dot = name.lastIndexOf(".");
   if (dot < 0) return "FILE";
@@ -1722,7 +1758,7 @@ function getFileExtLabel(fileName) {
 }
 
 // 상세 뷰 로고 헤더 바 스타일 (ElectronicPaymentSheetTab 동일 톤)
-const noticeHeaderBarSx = {
+export const noticeHeaderBarSx = {
   display: "grid",
   gridTemplateColumns: "1fr 2fr 1fr",
   alignItems: "center",
@@ -1731,7 +1767,7 @@ const noticeHeaderBarSx = {
 };
 
 // 상세 뷰 헤더 타이틀 스타일
-const noticeTitleSx = (isMobile) => ({
+export const noticeTitleSx = (isMobile) => ({
   textAlign: "center",
   color: "#fff",
   fontWeight: 800,
@@ -1808,7 +1844,7 @@ const attachRepBadgeSx = {
 };
 
 // 파일명 → PreviewOverlay kind 결정 (미지원 형식은 "file" 반환)
-function getNoticeFileKind(fileName) {
+export function getNoticeFileKind(fileName) {
   const ext = String(fileName || "").split(".").pop().toLowerCase();
   if (["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(ext)) return "image";
   if (ext === "pdf") return "pdf";

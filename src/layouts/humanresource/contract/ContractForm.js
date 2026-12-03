@@ -700,9 +700,34 @@ function ContractForm({ form, onChange, readOnly, bulk, dispatch, clauses, onCla
   if (dispatch) {
     const partyStyle = { marginLeft: "39%", lineHeight: 1.7 };
     const signLineStyle = { display: "grid", gridTemplateColumns: "160px 1fr", alignItems: "baseline" };
-    const partyLabel = (label) => (
-      <><span style={{ display: "inline-block", width: "5.8em" }}>{label}</span>:{" "}</>
-    );
+    // 갑·을 정보 라벨: 3글자 이하는 3.6em 칸에 글자를 양 끝까지 고르게 펼치고, 콜론은 5.8em 위치에 맞춤
+    const partyLabel = (label) => {
+      const chars = [...label.replace(/\s/g, "")];
+      const spread = chars.length <= 3;
+      return (
+        <>
+          <span style={{ display: "inline-block", width: "5.8em", whiteSpace: "nowrap" }}>
+            {spread ? (
+              <span style={{ display: "inline-block", width: "3.6em" }}>
+                {chars.map((ch, i) => (
+                  <span
+                    key={i}
+                    style={{
+                      display: "inline-block",
+                      width: `${3.6 / chars.length}em`,
+                      textAlign: i === 0 ? "left" : i === chars.length - 1 ? "right" : "center",
+                    }}
+                  >
+                    {ch}
+                  </span>
+                ))}
+              </span>
+            ) : label}
+          </span>
+          :{" "}
+        </>
+      );
+    };
     return (
       <div style={{ overflowX: "auto" }}>
         <article

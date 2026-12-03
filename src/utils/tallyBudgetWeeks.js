@@ -13,6 +13,11 @@ const toNumber = (value) => {
   return Number(String(value).replace(/,/g, "")) || 0;
 };
 
+// 집계표 행의 일자 칸(day_1~) 중 금액이 하나라도 있는지 판정하는 함수 (본사 집계표 빈 기타 항목 접기 기준)
+// 같은 달 +/- 상쇄로 합계가 0이어도 사용한 행으로 보도록 합계가 아닌 일자 칸으로 판정
+export const hasTallyDayAmount = (row) =>
+  Object.entries(row || {}).some(([key, value]) => key.startsWith("day_") && toNumber(value) !== 0);
+
 // 집계표 행(type) 노출/숨김 규칙 (집계표 화면과 예산 초과 판정이 같은 규칙을 사용)
 // mode: "onlyMonth"       → 지정된 year/month 에만 노출, 그 외 월은 숨김
 // mode: "hiddenFromMonth" → 지정된 year/month부터(이후 포함) 숨김, 그 이전은 계속 노출

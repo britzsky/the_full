@@ -284,21 +284,17 @@ function getSignTextByUser(signValue, approverUserId) {
   return toSignText(signValue);
 }
 
-// 목록 상태 필터용 완료 판정
-// - 승인완료/반려는 "완료"
-// - 그 외는 "결재 중"
-function isCompletedRow(row, docTypeList) {
-  // FP/FR은 과거 저장 상태값보다 현재 1·2차 결재선의 실제 진행상태를 우선한다.
-  if (isFieldPurchaseDocType(row?.doc_type)) {
-    const fpStatusText = getRowProgressStatusText(row, docTypeList);
-    return fpStatusText === "승인완료" || fpStatusText.includes("반려");
-  }
+// 현장 구매요청서(FP/FR)는 현재 결재선을 기준으로 목록의 상태 필터 값을 구한다.
+function getRowStatusFilterValue(row, docTypeList) {
+  const isFieldPurchase = isFieldPurchaseDocType(row?.doc_type);
+  const statusCode = isFieldPurchase ? null : Number(asText(row?.status));
+  const statusText = isFieldPurchase
+    ? getRowProgressStatusText(row, docTypeList)
+    : asText(row?.progress_status_text);
 
-  const statusCode = Number(asText(row?.status));
-  if (statusCode === 3 || statusCode === 4) return true;
-
-  const statusText = asText(row?.progress_status_text);
-  return statusText === "승인완료" || statusText.includes("반려");
+  if (statusCode === 3 || statusText.includes("반려")) return "rejected";
+  if (statusCode === 4 || statusText === "승인완료") return "approved";
+  return "progress";
 }
 
 // 결재/반려 완료 상태일 때만 결재시각 노출
@@ -354,6 +350,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
 
   // 로그인 사용자 ID (권한 판단, 목록/상세 조회 파라미터에 사용)
   const loginUserId = useMemo(() => String(localStorage.getItem("user_id") || "").trim(), []);
+  const isOperationsTeam = asText(localStorage.getItem("department")) === "5";
 
   // 데이터 훅에서 목록/상세/저장 상태 및 함수 수신
   const {
@@ -391,6 +388,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
   // 검색: 상신자/부서(거래처) 통합 검색어, 문서타입 드롭다운 필터
   const [searchKeyword, setSearchKeyword] = useState("");
   const [docTypeFilter, setDocTypeFilter] = useState("all");
+  const [purchaseStatusFilter, setPurchaseStatusFilter] = useState("all");
   // 기안일자 기준 연도/월 필터 (all: 전체)
   const [yearFilter, setYearFilter] = useState("all");
   const [monthFilter, setMonthFilter] = useState("all");
@@ -509,7 +507,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
     return [...new Set(years)].sort().reverse();
   }, [rows]);
 
-  // 연월 필터 + 목록 상태 필터 + 문서타입 필터 + 상신자/부서(거래처) 통합 검색 + 기안일자 내림차순 정렬 적용
+  // 연월·결재상태·문서타입·구매여부 필터와 통합 검색을 적용한 뒤 기안일자 내림차순으로 정렬
   const filteredRows = useMemo(() => {
     const source = (Array.isArray(rows) ? rows : []).filter((row) => {
       const draftDt = asText(row?.draft_dt);
@@ -521,24 +519,29 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
     const byStatus =
       listStatusFilter === "all"
         ? source
-        : listStatusFilter === "done"
-          ? source.filter((row) => isCompletedRow(row, docTypeList))
-          : source.filter((row) => !isCompletedRow(row, docTypeList));
+        : source.filter((row) => getRowStatusFilterValue(row, docTypeList) === listStatusFilter);
 
     const byDocType =
       docTypeFilter === "all"
         ? byStatus
         : byStatus.filter((row) => toDocTypeKey(row?.doc_type) === docTypeFilter);
 
+    const byPurchaseStatus =
+      !isOperationsTeam || purchaseStatusFilter === "all"
+        ? byDocType
+        : byDocType.filter(
+            (row) => toDocTypeKey(row?.doc_type) === "FP" && row?.buy_yn === purchaseStatusFilter
+          );
+
     // 상신자 또는 부서(거래처) 중 하나라도 검색어를 포함하면 매칭(OR)
     const keyword = asText(searchKeyword).toLowerCase();
     const filtered = keyword
-      ? byDocType.filter((row) => {
+      ? byPurchaseStatus.filter((row) => {
         const regUserText = (asText(row?.reg_user_name) || getUserLabel(row?.reg_user_id)).toLowerCase();
         const deptText = getDepartmentText(row).toLowerCase();
         return regUserText.includes(keyword) || deptText.includes(keyword);
       })
-      : byDocType;
+      : byPurchaseStatus;
 
     return [...filtered].sort((a, b) => {
       const dtA = String(a?.draft_dt || "");
@@ -547,15 +550,32 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
       if (dtB < dtA) return -1;
       return String(b?.payment_id || "").localeCompare(String(a?.payment_id || ""));
     });
-  }, [rows, yearFilter, monthFilter, listStatusFilter, docTypeFilter, searchKeyword, docTypeList, getUserLabel]);
+  }, [
+    rows,
+    yearFilter,
+    monthFilter,
+    listStatusFilter,
+    docTypeFilter,
+    isOperationsTeam,
+    purchaseStatusFilter,
+    searchKeyword,
+    docTypeList,
+    getUserLabel,
+  ]);
 
   // 필터/페이지당 행 수 변경 시 1페이지로 복귀
   useEffect(() => {
     setPage(1);
-  }, [yearFilter, monthFilter, listStatusFilter, docTypeFilter, searchKeyword, rowsPerPage]);
+  }, [yearFilter, monthFilter, listStatusFilter, docTypeFilter, purchaseStatusFilter, searchKeyword, rowsPerPage]);
 
   // 페이징 적용된 목록 행 (usermanagement.js 페이징 UI와 동일한 방식)
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
+
+  // 구매여부 저장 등으로 마지막 페이지가 사라지면 남은 마지막 페이지를 표시한다.
+  useEffect(() => {
+    setPage((prev) => Math.min(prev, totalPages));
+  }, [totalPages]);
+
   const paginatedRows = useMemo(
     () => filteredRows.slice((page - 1) * rowsPerPage, page * rowsPerPage),
     [filteredRows, page, rowsPerPage]
@@ -917,9 +937,22 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
 
       if (!ok) {
         Swal.fire({ title: "실패", text: "구매여부 저장 중 오류가 발생했습니다.", icon: "error" });
+        return;
+      }
+
+      if (isOperationsTeam && isFieldPurchaseRequestDetail) {
+        await fetchManageList(loginUserId, { showLoading: false });
       }
     },
-    [canEditBuyYn, detailMain?.payment_id, loginUserId, saveItemBuyYn]
+    [
+      canEditBuyYn,
+      detailMain?.payment_id,
+      fetchManageList,
+      isFieldPurchaseRequestDetail,
+      isOperationsTeam,
+      loginUserId,
+      saveItemBuyYn,
+    ]
   );
 
   // 예산포함여부/구매진행여부 체크박스 토글 - 결재 저장 시점까지는 화면에만 반영(즉시 저장하지 않음)
@@ -1037,7 +1070,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
     <MDBox sx={{ display: "flex", flexDirection: "column", flex: 1 }}>
       {/* 상단 제목/새로고침 액션 바 */}
       <MDBox
-        pt={0}
+        pt={0.75}
         pb={1}
         px={1}
         sx={{
@@ -1053,16 +1086,11 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
           전자결재 관리
         </MDBox>
 
-        <MDBox sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-          <TextField
-            size="small"
-            placeholder="상신자/부서(거래처) 검색"
-            value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
-            sx={{ minWidth: isMobile ? 140 : 190 }}
-          />
+        <MDBox sx={{ display: "flex", alignItems: "center", columnGap: 1, rowGap: 1.5, flexWrap: "wrap" }}>
           {/* 기안일자 기준 연도/월 필터 영역 */}
           <TextField
+            id="payment-manage-year"
+            label="기안 연도"
             select
             size="small"
             value={yearFilter}
@@ -1070,7 +1098,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
             SelectProps={{ native: true }}
             sx={{ minWidth: isMobile ? 90 : 100 }}
           >
-            <option value="all">연도 전체</option>
+            <option value="all">전체</option>
             {yearOptions.map((year) => (
               <option key={year} value={year}>
                 {year}년
@@ -1078,6 +1106,8 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
             ))}
           </TextField>
           <TextField
+            id="payment-manage-month"
+            label="기안 월"
             select
             size="small"
             value={monthFilter}
@@ -1085,7 +1115,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
             SelectProps={{ native: true }}
             sx={{ minWidth: isMobile ? 84 : 90 }}
           >
-            <option value="all">월 전체</option>
+            <option value="all">전체</option>
             {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0")).map((month) => (
               <option key={month} value={month}>
                 {Number(month)}월
@@ -1093,6 +1123,8 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
             ))}
           </TextField>
           <TextField
+            id="payment-manage-doc-type"
+            label="문서타입"
             select
             size="small"
             value={docTypeFilter}
@@ -1100,7 +1132,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
             SelectProps={{ native: true }}
             sx={{ minWidth: isMobile ? 112 : 140 }}
           >
-            <option value="all">문서타입 전체</option>
+            <option value="all">전체</option>
             {docTypeList.map((type) => (
               <option key={type.doc_type} value={type.doc_type}>
                 {type.doc_name}
@@ -1108,6 +1140,8 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
             ))}
           </TextField>
           <TextField
+            id="payment-manage-sign-status"
+            label="결재상태"
             select
             size="small"
             value={listStatusFilter}
@@ -1117,16 +1151,44 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
           >
             <option value="all">전체</option>
             <option value="progress">결재 중</option>
-            <option value="done">완료</option>
+            <option value="approved">승인완료</option>
+            <option value="rejected">반려</option>
           </TextField>
-          <MDButton
-            variant="gradient"
-            color="info"
-            onClick={loadList}
-            sx={{ fontSize: isMobile ? 11 : 13, minWidth: isMobile ? 90 : 110 }}
-          >
-            새로고침
-          </MDButton>
+          {isOperationsTeam && (
+            <TextField
+              id="payment-manage-purchase-status"
+              label="구매여부"
+              select
+              size="small"
+              value={purchaseStatusFilter}
+              onChange={(e) => setPurchaseStatusFilter(e.target.value)}
+              SelectProps={{ native: true }}
+              sx={{ minWidth: isMobile ? 96 : 112 }}
+            >
+              <option value="all">전체</option>
+              <option value="Y">구매</option>
+              <option value="N">미구매</option>
+            </TextField>
+          )}
+          <MDBox sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <TextField
+              id="payment-manage-search"
+              label="[상신자/부서(거래처)] 검색"
+              size="small"
+              InputLabelProps={{ shrink: true }}
+              value={searchKeyword}
+              onChange={(e) => setSearchKeyword(e.target.value)}
+              sx={{ minWidth: isMobile ? 140 : 190 }}
+            />
+            <MDButton
+              variant="gradient"
+              color="info"
+              onClick={loadList}
+              sx={{ fontSize: isMobile ? 11 : 13, minWidth: isMobile ? 90 : 110 }}
+            >
+              새로고침
+            </MDButton>
+          </MDBox>
         </MDBox>
       </MDBox>
 

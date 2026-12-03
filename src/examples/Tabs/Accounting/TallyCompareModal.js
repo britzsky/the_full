@@ -118,11 +118,23 @@ export default function TallyCompareModal({
     return map;
   }, [compareItems]);
 
-  // 일자 표에 보여줄 집계표 행 (조회 순서 그대로, 총합 행 제외)
-  const tableRows = useMemo(
-    () => tallyRows.filter((row) => row?.name !== "총합" && tallyMap[String(row?.type ?? "")]),
-    [tallyRows, tallyMap]
-  );
+  // 일자 표에 보여줄 집계표 행 (총합 행 제외)
+  // 집계표 화면과 같은 순서: 1 → 1042 → 기타 항목(조회 순서) → 법인카드(1000) → 소모품(1002) → 식자재(1003) → 개인구매(1008)
+  const tableRows = useMemo(() => {
+    const rows = tallyRows.filter((row) => row?.name !== "총합" && tallyMap[String(row?.type ?? "")]);
+    const byType = (type) => rows.filter((row) => String(row?.type ?? "") === type);
+    const fixedTypes = ["1", "1042", "1000", "1002", "1003", "1008"];
+    const otherRows = rows.filter((row) => !fixedTypes.includes(String(row?.type ?? "")));
+    return [
+      ...byType("1"),
+      ...byType("1042"),
+      ...otherRows,
+      ...byType("1000"),
+      ...byType("1002"),
+      ...byType("1003"),
+      ...byType("1008"),
+    ];
+  }, [tallyRows, tallyMap]);
 
   // 일자 표 마지막 총합 행의 일자별 합계와 전체 합계
   const totalRow = useMemo(() => {

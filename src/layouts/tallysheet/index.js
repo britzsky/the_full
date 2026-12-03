@@ -45,6 +45,7 @@ import {
   evaluateBudgetWeeks,
   fetchWeekOverList,
   filterTallyRowsByVisibility,
+  hasTallyDayAmount,
   isFoodBudgetRow,
 } from "utils/tallyBudgetWeeks";
 
@@ -68,11 +69,16 @@ const getTallyDisplayRows = ({ rows, dataRows, visibleRows, groupOtherRows, show
     }
   });
 
+  // 기타 항목 중 해당 월 금액이 있는 행은 항상 표시하고, 금액이 없는 행만 접기/펼치기로 숨깁니다.
+  const amountOtherRows = otherRows.filter(({ row }) => hasTallyDayAmount(row.original));
+  const emptyOtherRows = otherRows.filter(({ row }) => !hasTallyDayAmount(row.original));
+
   return [
     ...mainRows.get("1"),
     ...mainRows.get("1042"),
-    ...(otherRows.length ? [{ otherCount: otherRows.length }] : []),
-    ...(showOtherRows ? otherRows : []),
+    ...amountOtherRows,
+    ...(emptyOtherRows.length ? [{ otherCount: emptyOtherRows.length }] : []),
+    ...(showOtherRows ? emptyOtherRows : []),
     ...mainRows.get("1000"),
     ...mainRows.get("1002"),
     ...mainRows.get("1003"),
@@ -4433,7 +4439,7 @@ function TallySheet() {
                     color: "#344767",
                   }}
                 >
-                  기타 항목 {otherCount}개 {showOtherRows ? "접기" : "펼치기"}
+                  빈 기타 항목 {otherCount}개 {showOtherRows ? "접기" : "펼치기"}
                 </Button>
               </td>
               <td colSpan={tableInstance.getVisibleLeafColumns().length - 1} />

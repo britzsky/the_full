@@ -1,5 +1,5 @@
 /* eslint-disable react/function-component-definition */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import api from "api/api";
 
 // 전자결재 관리 탭에서 사용하는 백엔드 API 경로
@@ -122,6 +122,7 @@ export default function useElectronicPaymentManageData() {
   // - rows: 목록 테이블 원본 데이터
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState([]);
+  const latestListRequestId = useRef(0);
 
   // 상세 모달 영역 상태
   // - detailLoading: 상세 조회 중 로딩 표시
@@ -143,25 +144,28 @@ export default function useElectronicPaymentManageData() {
 
   // 내 문서/결재대상 목록 조회
   // user_id가 없으면 조회하지 않고 빈 배열을 반환한다.
-  const fetchManageList = useCallback(async (userId) => {
+  const fetchManageList = useCallback(async (userId, { showLoading = true } = {}) => {
+    const requestId = ++latestListRequestId.current;
     if (!userId) {
       setRows([]);
+      setLoading(false);
       return [];
     }
 
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
       const res = await api.get(MANAGE_LIST_API, { params: { user_id: userId } });
       // 백엔드 응답 포맷이 배열 혹은 { list: [] } 둘 다 가능하도록 방어 처리
       const data = Array.isArray(res.data) ? res.data : Array.isArray(res.data?.list) ? res.data.list : [];
-      setRows(data || []);
+      // 저장 직후 재조회와 새로고침이 겹치면 최신 요청의 결과를 표시한다.
+      if (requestId === latestListRequestId.current) setRows(data);
       return data || [];
     } catch (err) {
       console.error("전자결재 관리 목록 조회 실패:", err);
-      setRows([]);
+      if (showLoading && requestId === latestListRequestId.current) setRows([]);
       return [];
     } finally {
-      setLoading(false);
+      if (requestId === latestListRequestId.current) setLoading(false);
     }
   }, []);
 

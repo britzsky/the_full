@@ -27,7 +27,7 @@ export default function FoodBudgetTableTab() {
   const [budgetGrantDrafts, setBudgetGrantDrafts] = useState({});
   // ✅ 거래처 검색 없는 표 화면용 정렬 기준(기본: 거래처명)
   const [accountSortKey, setAccountSortKey] = useState("account_name");
-  // ✅ 소모품/이벤트 서브행 펼침 여부
+  // ✅ 소모품 서브행 펼침 여부
   const [showSubRows, setShowSubRows] = useState(false);
 
   // ✅ 예산 테이블 데이터 훅 (연/월 기준 전체 조회)
@@ -807,12 +807,14 @@ export default function FoodBudgetTableTab() {
                               colSpan={columns.length}
                               style={{ textAlign: "left", padding: "4px 12px", fontSize: "11px", color: "#444" }}
                             >
-                              <span style={{ marginRight: 80 }}>
+                              <span>
                                 - <b>소모품</b>&nbsp; 예산 {formatNumber(row.supplies_budget || 0)} / 사용 {formatNumber(row.supplies_used || 0)} / 누계 {formatNumber(row.supplies_cumulative || 0)}
                               </span>
+                              {/* 2026-12-03 이벤트비용 주석처리: 이벤트는 별도 예산 없이 식자재 비용에서 처리
                               <span>
                                 - <b>이벤트</b>&nbsp; 예산 {formatNumber(row.event_budget || 0)} / 사용 {formatNumber(row.event_used || 0)} / 누계 {formatNumber(row.event_cumulative || 0)}
                               </span>
+                              */}
                             </td>
                           </tr>
                         )}

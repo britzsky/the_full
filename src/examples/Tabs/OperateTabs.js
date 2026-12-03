@@ -97,7 +97,7 @@ function OperateTabs() {
       label: "🧹 위생관리",
       iconIndex: 0,
       component: <HygieneSheetTab />,
-      allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9],   // 🔹 부서권한
+      allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9, 10],   // 🔹 부서권한
       allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7,],   // 🔹 직책권한
       accessMode: "AND",
     },
@@ -106,7 +106,7 @@ function OperateTabs() {
       label: "📦 기물관리",
       iconIndex: 1,
       component: <PropertySheetTab />,
-      allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9],   // 🔹 부서권한
+      allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9, 10],   // 🔹 부서권한
       allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7,],   // 🔹 직책권한
       accessMode: "AND",
     },
@@ -115,7 +115,7 @@ function OperateTabs() {
       label: "🏢 거래처관리",
       iconIndex: 2,
       component: <RetailBusinessTab />,
-      allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9],   // 🔹 부서권한
+      allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10],   // 🔹 부서권한
       allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7,],   // 🔹 직책권한
       accessMode: "AND",
     },
@@ -124,7 +124,7 @@ function OperateTabs() {
       label: "🏢 대체업체관리",
       iconIndex: 3,
       component: <SubRestaurantTab />,
-      allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9],   // 🔹 부서권한
+      allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10],   // 🔹 부서권한
       allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7,],   // 🔹 직책권한
       accessMode: "AND",
     },
@@ -133,7 +133,7 @@ function OperateTabs() {
       label: "🔁 인수인계 관리",
       iconIndex: 4,
       component: <HandOverSheetTab />,
-      allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9],   // 🔹 부서권한
+      allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9, 10],   // 🔹 부서권한
       allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7,],   // 🔹 직책권한
       accessMode: "AND",
     },

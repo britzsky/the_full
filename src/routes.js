@@ -111,7 +111,7 @@ const routes = [
     name: "본사",
     key: "tables",
     icon: <Icon fontSize="small">table_view</Icon>,
-    allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+    allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
     allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
     accessMode: "AND",
     collapse: [
@@ -122,7 +122,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/HeadOffice/PeopleCountingTab",
         component: <PeopleCountingManager />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1], // 🔹 직책권한
 
         // ✅ 특정 아이디에게도 권한 부여 (예: 팀장/대표 조건과는 별개로 통과시키고 싶을 때)
@@ -152,7 +152,7 @@ const routes = [
         key: "headoffice_notices",
         route: "/headoffice/notices",
         component: <HeadofficeNotice />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9],
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10],
         allowedPositions: [0, 1, 2, 3],
         accessMode: "AND",
       },
@@ -162,7 +162,7 @@ const routes = [
         key: "headoffice_schedule",
         route: "/headoffice/schedule",
         component: <HeadofficeScheduleSheet />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9],
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10],
         allowedPositions: [0, 1, 2, 3],
         accessMode: "AND",
       },
@@ -173,7 +173,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/event",
         component: <EventManager />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
@@ -183,7 +183,7 @@ const routes = [
         key: "headoffice_management",
         route: "/headoffice/management",
         component: <HeadofficeManagement />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
@@ -194,7 +194,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/electronicpaymentmanager",
         component: <ElectronicPaymentManager />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
@@ -207,7 +207,7 @@ const routes = [
     name: "영업",
     key: "business",
     icon: <Icon fontSize="small">table_view</Icon>,
-    allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+    allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
     allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
     accessMode: "AND",
     collapse: [
@@ -218,7 +218,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/businessschedule",
         component: <BusinessSchedule />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
@@ -229,7 +229,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/account",
         component: <Tables />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1], // 🔹 직책권한
         allowUserIds: ["ww1", "sy7", "sh8", "sy8", "sy9", "nr1"], // ID 임시권한
         accessMode: "AND",
@@ -241,7 +241,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/businessaccount/telemanager",
         component: <TeleManager />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
@@ -252,7 +252,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/AccountSales/AccountSalesTab",
         component: <AccountSales />,
-        allowedDepartments: [0, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         // ✅ 특정 아이디에게도 권한 부여 (예: 팀장/대표 조건과는 별개로 통과시키고 싶을 때)
         allowUserIds: ["dh2", "ww1", "hh1", "hh2", "mh3", "nr1"],
         accessMode: "OR",
@@ -266,7 +266,7 @@ const routes = [
     name: "운영",
     key: "operate",
     icon: <Icon fontSize="small">table_view</Icon>,
-    allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+    allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
     allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
     accessMode: "AND",
     collapse: [
@@ -277,7 +277,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/operateschedule",
         component: <OperateTab_5 />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
@@ -288,7 +288,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/budget/budgetManager",
         component: <BudgetManager />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
@@ -299,7 +299,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/budget/vendorTallySheet",
         component: <VendorTallySheet />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
@@ -333,7 +333,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/Operate/OperateTabs",
         component: <OperateTab />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
@@ -344,7 +344,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/Operate/accountissuesheet2",
         component: <AccountIssueManager2 />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
@@ -355,7 +355,7 @@ const routes = [
         //icon: <Icon fontSize="small">*</Icon>,
         route: "/Operate/MenuRecipe",
         component: <Operate_7 />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
@@ -435,7 +435,7 @@ const routes = [
     name: "인사",
     key: "human",
     icon: <Icon fontSize="small">table_view</Icon>,
-    allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+    allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
     allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
     accessMode: "AND",
     collapse: [
@@ -471,7 +471,7 @@ const routes = [
         key: "education",
         route: "/humanresource/education",
         component: <Education />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9],
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10],
         allowedPositions: [0, 1, 2, 3],
         accessMode: "AND",
       },
@@ -481,7 +481,7 @@ const routes = [
         key: "humanresource_evaluation",
         route: "/humanresource/evaluation",
         component: <HumanResourceEvaluation />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9],
+        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10],
         allowedPositions: [0, 1, 2, 3],
         accessMode: "AND",
       },

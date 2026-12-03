@@ -79,7 +79,7 @@ function OperateTabs_7() {
       label: "🍚 메뉴 관리",
       iconIndex: 0,
       component: <MenuMasterTab />,
-      allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+      allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
       allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
       accessMode: "AND",
     },
@@ -88,7 +88,7 @@ function OperateTabs_7() {
       label: "📖 레시피 관리",
       iconIndex: 1,
       component: <RecipeManageTab />,
-      allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+      allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
       allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
       accessMode: "AND",
     },
@@ -97,7 +97,7 @@ function OperateTabs_7() {
       label: "🧂 식재료 관리",
       iconIndex: 2,
       component: <IngredientMasterTab />,
-      allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
+      allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
       allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
       accessMode: "AND",
     },

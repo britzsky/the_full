@@ -236,7 +236,8 @@ export default function useHeadofficeNoticeData() {
   // GET /HeadOffice/NoticeCommentList
   const loadComments = useCallback(async (idx) => {
     try {
-      const res = await api.get("/HeadOffice/NoticeCommentList", { params: { notice_idx: idx } });
+      // user_id: 내가 좋아요 누른 댓글(liked_yn) 표시용
+      const res = await api.get("/HeadOffice/NoticeCommentList", { params: { notice_idx: idx, user_id: getLoginUserId() } });
       return Array.isArray(res.data) ? res.data : [];
     } catch (e) {
       console.error("댓글 조회 실패:", e);
@@ -244,11 +245,12 @@ export default function useHeadofficeNoticeData() {
     }
   }, []);
 
-  // POST /HeadOffice/NoticeCommentSave → 성공 시 목록의 댓글 수 +1
-  const saveComment = useCallback(async ({ idx, content }) => {
+  // POST /HeadOffice/NoticeCommentSave → 성공 시 목록의 댓글 수 +1 (parentIdx가 있으면 해당 원댓글의 답글)
+  const saveComment = useCallback(async ({ idx, content, parentIdx = null }) => {
     try {
       const res = await api.post("/HeadOffice/NoticeCommentSave", {
         notice_idx: idx,
+        parent_idx: parentIdx,
         content,
         user_id: getLoginUserId(),
       });
@@ -276,12 +278,24 @@ export default function useHeadofficeNoticeData() {
     }
   }, []);
 
-  // POST /HeadOffice/NoticeCommentDelete → 성공 시 목록의 댓글 수 -1
+  // POST /HeadOffice/NoticeCommentLikeToggle → 댓글 좋아요 누르기/취소, 결과 상태(true/false) 반환 (실패 시 null)
+  const toggleCommentLike = useCallback(async (commentIdx) => {
+    try {
+      const res = await api.post("/HeadOffice/NoticeCommentLikeToggle", { comment_idx: commentIdx, user_id: getLoginUserId() });
+      return res.data?.code === 200 ? Boolean(res.data.active) : null;
+    } catch (e) {
+      console.error("댓글 좋아요 실패:", e);
+      return null;
+    }
+  }, []);
+
+  // POST /HeadOffice/NoticeCommentDelete → 성공 시 목록의 댓글 수에서 삭제된 댓글·답글 수만큼 차감
   const deleteComment = useCallback(async ({ idx, commentIdx }) => {
     try {
       const res = await api.post("/HeadOffice/NoticeCommentDelete", { idx: commentIdx, user_id: getLoginUserId() });
       if (res.data?.code !== 200) return false;
-      patchPost(idx, (item) => ({ comment_cnt: Math.max(0, (Number(item.comment_cnt) || 0) - 1) }));
+      const removed = Number(res.data?.deleted_cnt) || 1;
+      patchPost(idx, (item) => ({ comment_cnt: Math.max(0, (Number(item.comment_cnt) || 0) - removed) }));
       return true;
     } catch (e) {
       console.error("댓글 삭제 실패:", e);
@@ -311,5 +325,6 @@ export default function useHeadofficeNoticeData() {
     saveComment,
     updateComment,
     deleteComment,
+    toggleCommentLike,
   };
 }

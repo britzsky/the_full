@@ -31,7 +31,7 @@ import { toHeadOfficeDocumentViewUrl } from "utils/headOfficeDocumentImageUtils"
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080";
 const MAX_COMMENT_LENGTH = 1000; // 댓글 최대 글자 수 (DB VARCHAR(1000))
 const FEED_COMMENT_LIMIT = 3; // 유머 피드에 기본으로 표시하는 댓글 수
-const FEED_BODY_LINES = 5;    // 유머 작성·수정 화면에서 엔터로 구분한 본문 줄 수
+const FEED_BODY_LINES = 5;    // 유머 피드에서 접힌 상태로 보여주는 본문 줄 수 (자동 줄바꿈 포함 화면 기준)
 const FEED_IMAGE_HEIGHT = { xs: 320, sm: 420 }; // 유머 사진 영역 높이 (모바일·데스크톱 px)
 // 유머 피드 조회 기준: 카드가 절반 이상 보인 채로 1초 머물면 조회 1회 (같은 화면에 머무는 동안 카드당 1회)
 // ponytail: 카드 높이가 화면의 2배를 넘으면(본문·댓글을 크게 펼친 경우) 절반이 동시에 보이지 않아 집계되지 않음, 필요하면 화면 대비 비율 기준 추가
@@ -91,20 +91,23 @@ export const writerText = (row) =>
 
 // 작성일시를 "방금 전 / N분 전 / N시간 전 / 어제 / MM.DD" 형태로 바꾸는 함수
 // 서버 시각이 브라우저보다 앞서 있으면(로컬 개발 환경) 날짜로 표시
-export function formatPostTime(regDt) {
+// withTime: 하루가 지난 글을 "어제" 대신 "MM.DD HH:mm" (다른 해는 "YYYY.MM.DD HH:mm")로 표시 (댓글용)
+export function formatPostTime(regDt, withTime = false) {
   const text = String(regDt || "");
   if (!text) return "-";
   const date = new Date(text.replace(" ", "T"));
   if (Number.isNaN(date.getTime())) return text;
   const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
   const md = `${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")}`;
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  const dateText = sameYear ? md : `${date.getFullYear()}.${md}`;
   if (diffMin < 0) return `${md} ${text.slice(11, 16)}`;
   if (diffMin < 1) return "방금 전";
   if (diffMin < 60) return `${diffMin}분 전`;
   if (diffMin < 60 * 24) return `${Math.floor(diffMin / 60)}시간 전`;
+  if (withTime) return `${dateText} ${text.slice(11, 16)}`;
   if (diffMin < 60 * 48) return "어제";
-  const sameYear = date.getFullYear() === new Date().getFullYear();
-  return sameYear ? md : `${date.getFullYear()}.${md}`;
+  return dateText;
 }
 
 // ── 본문 안 사진 위치 표시 ([사진 N]) ────────────────────────
@@ -559,26 +562,34 @@ export function ReactionBar({ row, reactions, onToggle }) {
 
 // ──────────────────────────────────────────────────────────────
 // 댓글 영역 (목록 + 입력)
-// - 상세 카드는 전체 댓글을 표시하고, 피드는 화면 근처에서 조회해 처음 3개를 표시
+// - 상세 카드는 전체 댓글을 표시하고, 피드는 화면 근처에서 조회해 원댓글 처음 3개를 표시
+// - 답글은 원댓글 아래에 모두 펼쳐 표시하고 "답글 숨기기"로 접음 (답글의 답글도 같은 원댓글 아래에 등록)
+// - 댓글마다 하트로 좋아요 누르기/취소
 // - Enter 등록, Shift+Enter 줄바꿈 (한글 조합 중 Enter는 무시)
 // ──────────────────────────────────────────────────────────────
-export function CommentSection({ noticeIdx, loginUserId, loadComments, saveComment, updateComment, deleteComment, dense = false, previewLimit, showInput = true }) {
-  const [comments, setComments] = useState(null); // null: 조회 중, 배열: 댓글 목록
+export function CommentSection({ noticeIdx, loginUserId, loadComments, saveComment, updateComment, deleteComment, toggleCommentLike, dense = false, previewLimit, knownEmpty = false, inputRef }) {
+  const [comments, setComments] = useState(knownEmpty ? [] : null); // null: 조회 중, 배열: 댓글·답글 목록
   const [showAll, setShowAll] = useState(false);  // 미리보기에서 전체 댓글을 펼쳤는지 여부
   const [shouldLoad, setShouldLoad] = useState(!previewLimit);
   const sectionRef = useRef(null);
   const latestRequest = useRef(0);
+  const ownInputRef = useRef(null);
+  const inputEl = inputRef || ownInputRef;         // 댓글 입력창 (피드 카드의 댓글 아이콘에서도 포커스)
   const [input, setInput] = useState("");          // 입력 중인 댓글 내용
   const [posting, setPosting] = useState(false);   // 등록 요청 중 여부
+  const [replyTo, setReplyTo] = useState(null);    // 답글 입력창을 연 원댓글 { idx, name }, null이면 닫힘
+  const [replyInput, setReplyInput] = useState(""); // 원댓글 밑 답글 입력창의 내용
+  const replyInputRef = useRef(null);              // 원댓글 밑 답글 입력창
+  const [hiddenReplies, setHiddenReplies] = useState(() => new Set()); // 답글을 접은 원댓글 번호 목록 (기본은 모두 펼침)
   const [editIdx, setEditIdx] = useState(null);    // 수정 중인 댓글 번호
   const [editText, setEditText] = useState("");    // 수정 중인 댓글 내용
   const [editSaving, setEditSaving] = useState(false); // 수정 저장 요청 중 여부
 
   // 댓글이 있는 피드 전체를 한꺼번에 요청하지 않도록, 화면 근처의 카드부터 불러옵니다.
-  // 댓글 작성창을 직접 열면 스크롤 위치와 관계없이 바로 조회합니다.
+  // 댓글이 없는 글은 조회하지 않고 빈 목록으로 시작합니다.
   useEffect(() => {
-    if (shouldLoad) return undefined;
-    if (showInput || typeof IntersectionObserver === "undefined") {
+    if (shouldLoad || knownEmpty) return undefined;
+    if (typeof IntersectionObserver === "undefined") {
       setShouldLoad(true);
       return undefined;
     }
@@ -587,7 +598,7 @@ export function CommentSection({ noticeIdx, loginUserId, loadComments, saveComme
     }, { rootMargin: "200px" });
     observer.observe(sectionRef.current);
     return () => observer.disconnect();
-  }, [shouldLoad, showInput]);
+  }, [shouldLoad, knownEmpty]);
 
   // 해당 글의 댓글 목록을 다시 조회하는 함수
   const refresh = useCallback(async () => {
@@ -601,21 +612,71 @@ export function CommentSection({ noticeIdx, loginUserId, loadComments, saveComme
     if (shouldLoad) refresh();
   }, [refresh, shouldLoad]);
 
-  // 댓글 등록 처리
-  const handleSubmit = async () => {
-    const content = input.trim();
-    if (!content || posting) return;
+  // 댓글·답글 저장 요청 (parentIdx가 있으면 답글), 성공 여부 반환
+  const postComment = async (text, parentIdx) => {
+    const content = text.trim();
+    if (!content || posting) return false;
     setPosting(true);
-    const ok = await saveComment({ idx: noticeIdx, content });
+    const ok = await saveComment({ idx: noticeIdx, content, parentIdx });
     setPosting(false);
-    if (!ok) {
-      Swal.fire({ title: "실패", text: "댓글 등록 중 오류가 발생했습니다.", icon: "error" });
-      return;
-    }
+    if (!ok) Swal.fire({ title: "실패", text: "댓글 등록 중 오류가 발생했습니다.", icon: "error" });
+    return ok;
+  };
+
+  // 하단 입력창의 일반 댓글 등록 처리
+  const handleSubmit = async () => {
+    if (!(await postComment(input, null))) return;
     setInput("");
     // 새 댓글은 목록 끝에 추가되므로 등록 직후에는 전체를 펼쳐 보여줍니다.
     if (previewLimit) setShowAll(true);
     refresh();
+  };
+
+  // 원댓글 아래 답글 입력창의 답글 등록 처리 (등록 후 답글 목록을 펼침)
+  const handleReplySubmit = async () => {
+    const rootIdx = replyTo.idx;
+    if (!(await postComment(replyInput, rootIdx))) return;
+    setReplyInput("");
+    setReplyTo(null);
+    showReplies(rootIdx);
+    refresh();
+  };
+
+  // 답글 달기: 원댓글 밑에 답글 입력창을 열고 앞에 상대 이름(@이름)을 넣음
+  const startReply = (c, rootIdx) => {
+    setReplyTo({ idx: rootIdx, name: c.user_name });
+    setReplyInput((prev) => `@${c.user_name} ${prev.replace(MENTION_PREFIX_RE, "")}`);
+    showReplies(rootIdx);
+  };
+  const cancelReply = () => {
+    setReplyTo(null);
+    setReplyInput("");
+  };
+
+  // 답글 입력창이 열리거나 대상이 바뀌면 입력창 끝으로 커서 이동
+  useEffect(() => {
+    const el = replyInputRef.current;
+    if (!replyTo || !el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [replyTo]);
+
+  // 원댓글 아래 답글 목록 펼침 / 접기
+  const toggleReplies = (rootIdx) => {
+    setHiddenReplies((prev) => {
+      const next = new Set(prev);
+      if (next.has(rootIdx)) next.delete(rootIdx);
+      else next.add(rootIdx);
+      return next;
+    });
+  };
+  // 접어 둔 답글 목록을 다시 펼침 (답글 달기·등록 시)
+  const showReplies = (rootIdx) => {
+    setHiddenReplies((prev) => {
+      const next = new Set(prev);
+      next.delete(rootIdx);
+      return next;
+    });
   };
 
   // 본인 댓글 수정 시작 / 취소
@@ -643,10 +704,11 @@ export function CommentSection({ noticeIdx, loginUserId, loadComments, saveComme
     refresh();
   };
 
-  // 본인 댓글 삭제 처리
-  const handleDelete = async (commentIdx) => {
+  // 본인 댓글 삭제 처리 (원댓글이면 달린 답글도 함께 삭제)
+  const handleDelete = async (commentIdx, replyCount = 0) => {
     const confirm = await Swal.fire({
       title: "댓글을 삭제할까요?",
+      text: replyCount > 0 ? `답글 ${replyCount}개도 함께 삭제됩니다.` : undefined,
       icon: "warning",
       showCancelButton: true,
       confirmButtonText: "삭제",
@@ -659,81 +721,200 @@ export function CommentSection({ noticeIdx, loginUserId, loadComments, saveComme
       Swal.fire({ title: "실패", text: "댓글 삭제 중 오류가 발생했습니다.", icon: "error" });
       return;
     }
+    if (replyTo?.idx === commentIdx) cancelReply();
     refresh();
   };
 
-  const hasMoreComments = Boolean(previewLimit && comments?.length > previewLimit);
-  const visibleComments = hasMoreComments && !showAll ? comments.slice(0, previewLimit) : comments;
+  // 원댓글 목록과 원댓글 번호별 답글 묶음 (둘 다 등록순)
+  const roots = [];
+  const repliesOf = new Map();
+  (comments || []).forEach((c) => {
+    if (c.parent_idx == null) roots.push(c);
+    else repliesOf.set(String(c.parent_idx), [...(repliesOf.get(String(c.parent_idx)) || []), c]);
+  });
+  const hasMoreComments = Boolean(previewLimit && roots.length > previewLimit);
+  const visibleRoots = hasMoreComments && !showAll ? roots.slice(0, previewLimit) : roots;
+  const avatarSize = dense ? 26 : 28;
+
+  // 댓글 좋아요 누르기/취소 후 해당 댓글의 좋아요 수와 내 좋아요 여부만 바로 반영
+  const handleLike = async (c) => {
+    const active = await toggleCommentLike(c.idx);
+    if (active === null) {
+      Swal.fire({ title: "실패", text: "좋아요 처리 중 오류가 발생했습니다.", icon: "error" });
+      return;
+    }
+    setComments((list) => list.map((item) => (item.idx !== c.idx ? item : {
+      ...item,
+      liked_yn: active ? "Y" : "N",
+      like_cnt: Math.max(0, (Number(item.like_cnt) || 0) + (active ? 1 : -1)),
+    })));
+  };
+
+  // 댓글 한 건 표시 (원댓글·답글 공통, 인스타그램형 배치)
+  // - 1줄: 이름·직책(굵게) + 내용, 오른쪽 끝 하트
+  // - 2줄: 시간 · 좋아요 N개 · 답글 달기 · (본인) 수정 · 삭제
+  const renderComment = (c, rootIdx, replyCount = 0) => {
+    const editing = editIdx === c.idx;
+    const liked = c.liked_yn === "Y";
+    const likeCount = Number(c.like_cnt) || 0;
+    return (
+      <MDBox sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
+        <Avatar name={c.user_name} size={c.parent_idx == null ? avatarSize : 22} />
+        <MDBox sx={{ flex: 1, minWidth: 0 }}>
+          {/* 이름과 내용 (이름 뒤에 내용을 이어서 표시) */}
+          <MDBox sx={{ fontSize: 13, lineHeight: 1.5, color: C.body, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+            <MDBox component="span" sx={{ mr: 0.75, fontWeight: 800, color: C.text }}>{writerText(c)}</MDBox>
+            {!editing && <CommentText content={c.content} />}
+          </MDBox>
+
+          {/* 시간·좋아요 수·답글 달기·본인 수정/삭제 줄 (수정 중에는 숨김) */}
+          {!editing && (
+            <MDBox sx={{ mt: 0.25, display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 1.5, fontSize: 11.5, lineHeight: 1, color: C.muted }}>
+              <MDBox component="span">
+                {formatPostTime(c.reg_dt, true)}
+                {c.edited_yn === "Y" && " · 수정됨"}
+              </MDBox>
+              {likeCount > 0 && <MDBox component="span" sx={{ fontWeight: 700, color: C.sub }}>{`좋아요 ${likeCount}개`}</MDBox>}
+              {/* 답글에 단 답글도 같은 원댓글 아래로 등록 */}
+              <MDBox component="button" type="button" onClick={() => startReply(c, rootIdx)} sx={replyLinkSx}>
+                답글 달기
+              </MDBox>
+              {c.user_id === loginUserId && (
+                <>
+                  <MDBox component="button" type="button" onClick={() => startEdit(c)} sx={replyLinkSx}>
+                    수정
+                  </MDBox>
+                  <MDBox component="button" type="button" onClick={() => handleDelete(c.idx, replyCount)} sx={replyLinkSx}>
+                    삭제
+                  </MDBox>
+                </>
+              )}
+            </MDBox>
+          )}
+
+          {editing && (
+            /* 댓글 수정 입력 (Enter 저장, Shift+Enter 줄바꿈, Esc 취소) */
+            <MDBox sx={{ mt: 0.5, display: "flex", flexDirection: "column", gap: 0.75 }}>
+              <TextField
+                fullWidth
+                multiline
+                autoFocus
+                maxRows={6}
+                size="small"
+                value={editText}
+                onChange={(e) => setEditText(e.target.value.slice(0, MAX_COMMENT_LENGTH))}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") cancelEdit();
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    handleUpdate();
+                  }
+                }}
+                inputProps={{ "aria-label": "댓글 수정", style: { fontSize: 12.5, lineHeight: 1.5 } }}
+                sx={commentInputSx}
+              />
+              <MDBox sx={{ display: "flex", justifyContent: "flex-end", gap: 0.75 }}>
+                <MDButton variant="outlined" color="secondary" size="small" onClick={cancelEdit} sx={{ fontSize: 11, minWidth: 56 }}>
+                  취소
+                </MDButton>
+                <MDButton variant="gradient" color="info" size="small" onClick={handleUpdate} disabled={editSaving || !editText.trim()} sx={{ fontSize: 11, minWidth: 56 }}>
+                  {editSaving ? "저장중" : "저장"}
+                </MDButton>
+              </MDBox>
+            </MDBox>
+          )}
+        </MDBox>
+
+        {/* 댓글 좋아요 하트 (누르면 빨간 하트, 다시 누르면 취소) */}
+        <IconButton
+          aria-label={liked ? "좋아요 취소" : "좋아요"}
+          aria-pressed={liked}
+          onClick={() => handleLike(c)}
+          sx={{ width: 26, height: 26, mt: "-3px", flexShrink: 0, color: liked ? "#ed4956" : C.muted, "&:hover": { color: liked ? "#ed4956" : C.text } }}
+        >
+          <Heart size={14} fill={liked ? "currentColor" : "none"} strokeWidth={2} />
+        </IconButton>
+      </MDBox>
+    );
+  };
 
   return (
-    <MDBox ref={sectionRef} sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
-      {/* 댓글 목록 */}
+    <MDBox ref={sectionRef} sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+      {/* 댓글 목록 (피드에서 댓글이 없으면 입력창만 표시) */}
       {comments === null ? (
         <MDBox sx={{ fontSize: 12, color: C.muted }}>댓글을 불러오는 중...</MDBox>
-      ) : comments.length === 0 ? (
-        <MDBox sx={{ fontSize: 12, color: C.muted }}>아직 댓글이 없습니다.</MDBox>
+      ) : roots.length === 0 ? (
+        !previewLimit && <MDBox sx={{ fontSize: 12, color: C.muted }}>아직 댓글이 없습니다.</MDBox>
       ) : (
         <MDBox component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column" }}>
-          {visibleComments.map((c) => (
-            <MDBox
-              component="li"
-              key={c.idx}
-              sx={{ display: "flex", gap: 1.25, alignItems: "flex-start", py: 1.25, "& + li": { borderTop: `1px solid ${C.borderSoft}` } }}
-            >
-              <Avatar name={c.user_name} size={dense ? 26 : 28} />
-              <MDBox sx={{ flex: 1, minWidth: 0 }}>
-                <MDBox sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap", minHeight: 26 }}>
-                  <MDBox component="span" sx={{ fontSize: 12.5, fontWeight: 800, color: C.text }}>{writerText(c)}</MDBox>
-                  <MDBox component="span" sx={{ fontSize: 11, color: C.muted }}>
-                    {formatPostTime(c.reg_dt)}
-                    {c.edited_yn === "Y" && " · 수정됨"}
-                  </MDBox>
-                  {/* 본인 댓글 수정·삭제 (오른쪽 끝, 수정 중에는 숨김) */}
-                  {c.user_id === loginUserId && editIdx !== c.idx && (
-                    <MDBox sx={{ ml: "auto", display: "flex", gap: 0.5 }}>
-                      <ActionIconButton kind="edit" label="댓글 수정" size={26} onClick={() => startEdit(c)} />
-                      <ActionIconButton kind="delete" label="댓글 삭제" size={26} onClick={() => handleDelete(c.idx)} />
+          {visibleRoots.map((c) => {
+            const replies = repliesOf.get(String(c.idx)) || [];
+            const repliesOpen = !hiddenReplies.has(c.idx);
+            return (
+              <MDBox component="li" key={c.idx} sx={{ py: 0.75, "& + li": { borderTop: `1px solid ${C.borderSoft}` } }}>
+                {renderComment(c, c.idx, replies.length)}
+
+                {/* 원댓글에 달린 답글 (접힘 상태에서는 개수만 표시, 원댓글 본문 위치에 맞춰 들여씀) */}
+                {replies.length > 0 && (
+                  <MDBox sx={{ pl: `${avatarSize + 8}px` }}>
+                    <MDBox component="button" type="button" aria-expanded={repliesOpen} onClick={() => toggleReplies(c.idx)} sx={{ ...replyLinkSx, gap: 0.75 }}>
+                      <MDBox component="span" aria-hidden="true" sx={{ width: 20, borderTop: `1px solid ${C.muted}` }} />
+                      {repliesOpen ? "답글 숨기기" : `답글 ${replies.length}개 보기`}
                     </MDBox>
-                  )}
-                </MDBox>
-                {editIdx === c.idx ? (
-                  /* 댓글 수정 입력 (Enter 저장, Shift+Enter 줄바꿈, Esc 취소) */
-                  <MDBox sx={{ mt: 0.5, display: "flex", flexDirection: "column", gap: 0.75 }}>
+                    {repliesOpen && (
+                      <MDBox component="ul" sx={{ listStyle: "none", m: 0, p: 0, mt: 0.5, display: "flex", flexDirection: "column", gap: 0.75 }}>
+                        {/* 답글 한 건: 앞에 ㄴ 모양 표시를 두고 한 칸 더 들여씀 */}
+                        {replies.map((r) => (
+                          <MDBox component="li" key={r.idx} sx={{ display: "flex", alignItems: "flex-start", gap: 0.75 }}>
+                            <MDBox component="span" aria-hidden="true" sx={replyMarkSx} />
+                            <MDBox sx={{ flex: 1, minWidth: 0 }}>{renderComment(r, c.idx)}</MDBox>
+                          </MDBox>
+                        ))}
+                      </MDBox>
+                    )}
+                  </MDBox>
+                )}
+
+                {/* 답글 입력 줄: 답글 달기를 누른 댓글 밑에 ㄴ 표시와 함께 표시 (Enter 등록, Esc 취소) */}
+                {replyTo?.idx === c.idx && (
+                  <MDBox sx={{ pl: `${avatarSize + 8}px`, mt: 0.75, display: "flex", alignItems: "flex-end", gap: 0.75 }}>
+                    <MDBox component="span" aria-hidden="true" sx={{ ...replyMarkSx, alignSelf: "flex-start", mt: "10px" }} />
                     <TextField
                       fullWidth
                       multiline
-                      autoFocus
-                      maxRows={6}
+                      maxRows={4}
                       size="small"
-                      value={editText}
-                      onChange={(e) => setEditText(e.target.value.slice(0, MAX_COMMENT_LENGTH))}
+                      inputRef={replyInputRef}
+                      placeholder={`${replyTo.name}님에게 답글 남기기`}
+                      value={replyInput}
+                      onChange={(e) => setReplyInput(e.target.value.slice(0, MAX_COMMENT_LENGTH))}
                       onKeyDown={(e) => {
-                        if (e.key === "Escape") cancelEdit();
+                        if (e.key === "Escape") cancelReply();
                         if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                           e.preventDefault();
-                          handleUpdate();
+                          handleReplySubmit();
                         }
                       }}
-                      inputProps={{ "aria-label": "댓글 수정", style: { fontSize: 12.5, lineHeight: 1.5 } }}
+                      inputProps={{ "aria-label": `${replyTo.name}님에게 답글 입력`, style: { fontSize: 12.5, lineHeight: 1.5 } }}
                       sx={commentInputSx}
                     />
-                    <MDBox sx={{ display: "flex", justifyContent: "flex-end", gap: 0.75 }}>
-                      <MDButton variant="outlined" color="secondary" size="small" onClick={cancelEdit} sx={{ fontSize: 11, minWidth: 56 }}>
-                        취소
-                      </MDButton>
-                      <MDButton variant="gradient" color="info" size="small" onClick={handleUpdate} disabled={editSaving || !editText.trim()} sx={{ fontSize: 11, minWidth: 56 }}>
-                        {editSaving ? "저장중" : "저장"}
-                      </MDButton>
-                    </MDBox>
-                  </MDBox>
-                ) : (
-                  <MDBox sx={{ mt: 0.25, fontSize: 13, lineHeight: 1.65, color: C.body, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-                    {c.content}
+                    <MDButton variant="outlined" color="secondary" onClick={cancelReply} sx={{ fontSize: 12, minWidth: 56, height: 37, flexShrink: 0 }}>
+                      취소
+                    </MDButton>
+                    <MDButton
+                      variant="gradient"
+                      color="info"
+                      onClick={handleReplySubmit}
+                      disabled={posting || !replyInput.trim()}
+                      sx={{ fontSize: 12, minWidth: 64, height: 37, flexShrink: 0 }}
+                    >
+                      {posting ? "등록중" : "등록"}
+                    </MDButton>
                   </MDBox>
                 )}
               </MDBox>
-            </MDBox>
-          ))}
+            );
+          })}
         </MDBox>
       )}
 
@@ -744,41 +925,87 @@ export function CommentSection({ noticeIdx, loginUserId, loadComments, saveComme
         </MDBox>
       )}
 
-      {/* 댓글 입력은 상세 화면이나 피드에서 작성창을 열었을 때 표시합니다. */}
-      {showInput && (
-        <MDBox sx={{ display: "flex", gap: 1, alignItems: "flex-end" }}>
-          <TextField
-            fullWidth
-            multiline
-            maxRows={4}
-            size="small"
-            placeholder="댓글을 입력하세요 (Shift+Enter 줄바꿈)"
-            value={input}
-            onChange={(e) => setInput(e.target.value.slice(0, MAX_COMMENT_LENGTH))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                handleSubmit();
-              }
-            }}
-            onClick={(e) => e.stopPropagation()}
-            inputProps={{ "aria-label": "댓글 입력", style: { fontSize: 12.5, lineHeight: 1.5 } }}
-            sx={commentInputSx}
-          />
-          <MDButton
-            variant="gradient"
-            color="info"
-            onClick={handleSubmit}
-            disabled={posting || !input.trim()}
-            sx={{ fontSize: 12, minWidth: 64, height: 37, flexShrink: 0 }}
-          >
-            {posting ? "등록중" : "등록"}
-          </MDButton>
-        </MDBox>
-      )}
+      {/* 하단 일반 댓글 입력 영역 */}
+      <MDBox sx={{ display: "flex", gap: 1, alignItems: "flex-end" }}>
+        <TextField
+          fullWidth
+          multiline
+          maxRows={4}
+          size="small"
+          inputRef={inputEl}
+          placeholder="댓글을 입력하세요 (Shift+Enter 줄바꿈)"
+          value={input}
+          onChange={(e) => setInput(e.target.value.slice(0, MAX_COMMENT_LENGTH))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              handleSubmit();
+            }
+          }}
+          onClick={(e) => e.stopPropagation()}
+          inputProps={{ "aria-label": "댓글 입력", style: { fontSize: 12.5, lineHeight: 1.5 } }}
+          sx={commentInputSx}
+        />
+        <MDButton
+          variant="gradient"
+          color="info"
+          onClick={handleSubmit}
+          disabled={posting || !input.trim()}
+          sx={{ fontSize: 12, minWidth: 64, height: 37, flexShrink: 0 }}
+        >
+          {posting ? "등록중" : "등록"}
+        </MDButton>
+      </MDBox>
     </MDBox>
   );
 }
+
+// 답글 입력 앞에 붙는 상대 이름(@이름 ) 부분
+const MENTION_PREFIX_RE = /^@\S+\s*/;
+
+// 댓글 본문 표시: 맨 앞 답글 대상(@이름)은 파란색으로 구분
+function CommentText({ content = "" }) {
+  const mention = content.match(MENTION_PREFIX_RE)?.[0];
+  if (!mention) return content;
+  return (
+    <>
+      <MDBox component="span" sx={{ color: C.navy, fontWeight: 700 }}>{mention}</MDBox>
+      {content.slice(mention.length)}
+    </>
+  );
+}
+
+// 답글 앞 ㄴ 모양 표시 (왼쪽·아래 테두리로 그려 아바타 가운데 높이에 맞춤)
+const replyMarkSx = {
+  flexShrink: 0,
+  width: 10,
+  height: 9,
+  mt: "2px",
+  ml: 0.25,
+  borderLeft: `1.5px solid ${C.muted}`,
+  borderBottom: `1.5px solid ${C.muted}`,
+  borderBottomLeftRadius: "2px",
+};
+
+// 답글 달기·답글 보기·취소 같은 작은 회색 링크 버튼 스타일
+// 블록 배치(flex + fit-content)로 두어 감싸는 줄 높이의 영향을 받지 않고 버튼 높이만 차지
+const replyLinkSx = {
+  display: "flex",
+  width: "fit-content",
+  alignItems: "center",
+  p: 0,
+  minHeight: 18,
+  fontFamily: "inherit",
+  lineHeight: 1,
+  border: 0,
+  background: "none",
+  color: C.sub,
+  fontSize: 11.5,
+  fontWeight: 700,
+  cursor: "pointer",
+  "&:hover": { color: C.text },
+  "&:focus-visible": { outline: `2px solid ${C.navy}`, outlineOffset: 2 },
+};
 
 // 댓글 입력창 공통 스타일 (등록·수정)
 const commentInputSx = {
@@ -917,7 +1144,7 @@ export function BoardGallery({ rows, onOpen, reactions, isMobile, emptyText }) {
 // 유머게시판 피드 카드 (사진이 있으면 사진 먼저, 글만 있으면 본문 먼저)
 // ──────────────────────────────────────────────────────────────
 function FeedCard({ row, loginUserId, reactions, onToggleReaction, onEdit, onDelete, onOpenImages, loadFiles, commentProps, onSeen }) {
-  const [showCommentInput, setShowCommentInput] = useState(false); // 댓글 입력창 펼침 여부
+  const commentInputRef = useRef(null); // 댓글 아이콘을 누르면 포커스할 댓글 입력창
   const cardRef = useRef(null);   // 화면 노출 감지 대상 카드
   const seenRef = useRef(false);  // 이번 화면에서 이미 조회로 기록했는지 여부
 
@@ -957,7 +1184,7 @@ function FeedCard({ row, loginUserId, reactions, onToggleReaction, onEdit, onDel
   const imageCount = images?.length ?? Math.max(Number(row.image_cnt) || 0, thumb ? 1 : 0);
   const commentCount = Number(row.comment_cnt) || 0;
   const isMine = Boolean(loginUserId) && row.user_id === loginUserId;
-  const toggleCommentInput = () => setShowCommentInput((open) => !open);
+  const focusCommentInput = () => commentInputRef.current?.focus();
 
   // 목록에서 받은 첫 사진을 먼저 표시하고, 조작할 때만 첨부 순서와 각 사진 설명을 조회합니다.
   // 조회에 실패하면 첫 사진을 유지하고 다음 조작에서 다시 조회할 수 있습니다.
@@ -1022,7 +1249,7 @@ function FeedCard({ row, loginUserId, reactions, onToggleReaction, onEdit, onDel
       {/* 사진 높이를 고정하고 가운데를 맞춥니다. 넓은 사진은 좌우를 자르고 좁은 사진의 여백은 검정으로 채웁니다. */}
       {image ? (
         <MDBox component="figure" sx={{ m: 0 }}>
-          <MDBox sx={{ position: "relative", height: FEED_IMAGE_HEIGHT, background: "#000" }}>
+          <MDBox sx={{ position: "relative", height: FEED_IMAGE_HEIGHT, background: "#000", "&:hover .feed-caption, &:focus-within .feed-caption": { opacity: 1 } }}>
             <MDBox
               component="button"
               type="button"
@@ -1048,6 +1275,33 @@ function FeedCard({ row, loginUserId, reactions, onToggleReaction, onEdit, onDel
                   <ChevronRight size={22} />
                 </IconButton>
               </>
+            )}
+            {/* 현재 사진의 설명: 사진에 마우스를 올리거나 키보드로 포커스하면 사진 아래쪽에 겹쳐 표시 */}
+            {image.caption && (
+              <MDBox
+                component="figcaption"
+                className="feed-caption"
+                sx={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  px: 1.75,
+                  pt: 3,
+                  pb: 1.25,
+                  fontSize: 12.5,
+                  lineHeight: 1.5,
+                  color: "#fff",
+                  background: "linear-gradient(transparent, rgba(0,0,0,0.65))",
+                  overflowWrap: "anywhere",
+                  whiteSpace: "pre-wrap",
+                  opacity: 0,
+                  transition: "opacity .15s",
+                  pointerEvents: "none",
+                }}
+              >
+                {image.caption}
+              </MDBox>
             )}
           </MDBox>
 
@@ -1076,36 +1330,22 @@ function FeedCard({ row, loginUserId, reactions, onToggleReaction, onEdit, onDel
             {imageLoadError && "사진 목록을 불러오지 못했습니다. 다시 눌러주세요."}
           </MDBox>
 
-          {/* 사진 바로 아래에 반응을 두고, 본문과 현재 사진의 설명을 이어서 표시합니다. */}
-          <FeedActions {...{ row, reactions, onToggleReaction, showCommentInput, toggleCommentInput }} commentCount={commentCount} />
+          {/* 사진 바로 아래에 반응을 두고, 본문을 이어서 표시합니다. */}
+          <FeedActions {...{ row, reactions, onToggleReaction, focusCommentInput }} commentCount={commentCount} />
           <FeedText row={row} hasImage />
-          {image.caption && (
-            <MDBox component="figcaption" sx={{ px: 1.75, py: 0.5, fontSize: 12, lineHeight: 1.5, color: C.sub, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
-              {image.caption}
-            </MDBox>
-          )}
         </MDBox>
       ) : (
         <>
           {/* 글만 있는 게시물은 연한 배경 위에 제목과 본문을 먼저 보여줍니다. */}
           <FeedText row={row} />
-          <FeedActions {...{ row, reactions, onToggleReaction, showCommentInput, toggleCommentInput }} commentCount={commentCount} />
+          <FeedActions {...{ row, reactions, onToggleReaction, focusCommentInput }} commentCount={commentCount} />
         </>
       )}
 
-      {/* 댓글은 처음 3개를 바로 보여주고, 댓글이 없는 글에서는 작성 버튼을 표시합니다. */}
-      {commentCount === 0 && !showCommentInput && (
-        <MDBox sx={{ px: 1.75, pb: 1.25 }}>
-          <MDBox component="button" type="button" onClick={toggleCommentInput} sx={feedTextButtonSx}>
-            댓글 쓰기
-          </MDBox>
-        </MDBox>
-      )}
-      {(commentCount > 0 || showCommentInput) && (
-        <MDBox sx={{ px: 1.75, py: 1.5, background: "#fafbfc", borderTop: `1px solid ${C.borderSoft}` }}>
-          <CommentSection noticeIdx={row.idx} loginUserId={loginUserId} dense previewLimit={FEED_COMMENT_LIMIT} showInput={showCommentInput} {...commentProps} />
-        </MDBox>
-      )}
+      {/* 댓글 영역: 원댓글 처음 3개와 댓글 입력창을 항상 표시 */}
+      <MDBox sx={{ px: 1.75, py: 1, background: "#fafbfc", borderTop: `1px solid ${C.borderSoft}` }}>
+        <CommentSection noticeIdx={row.idx} loginUserId={loginUserId} dense previewLimit={FEED_COMMENT_LIMIT} knownEmpty={commentCount === 0} inputRef={commentInputRef} {...commentProps} />
+      </MDBox>
     </MDBox>
   );
 }
@@ -1113,16 +1353,29 @@ function FeedCard({ row, loginUserId, reactions, onToggleReaction, onEdit, onDel
 // 유머 글의 제목과 본문을 표시합니다. 제목 없는 글 카드는 첫 줄을 제목으로 사용합니다.
 function FeedText({ row, hasImage = false }) {
   const [expanded, setExpanded] = useState(false);
+  const [overflowing, setOverflowing] = useState(false); // 접힌 상태에서 본문이 기준 줄 수를 넘는지 여부
+  const bodyRef = useRef(null);
   const content = String(row.content || "").replace(IMAGE_MARKER_RE, "").trim();
   const title = String(row.title || "").trim();
-  // 입력한 줄바꿈과 중간 빈 줄을 기준으로 접습니다. 별도 제목 입력값은 본문 줄 수에 포함하지 않습니다.
   const lines = content.split(/\r\n?|\n/);
-  const hasMoreLines = lines.length > FEED_BODY_LINES;
   const useFirstLine = !hasImage && !title;
   const heading = useFirstLine ? lines[0] : title;
-  // 제목처럼 강조한 첫 줄도 작성 화면에서 입력한 본문이므로 첫 5줄에 포함합니다.
-  const body = lines.slice(useFirstLine ? 1 : 0, expanded ? lines.length : FEED_BODY_LINES).join("\n");
+  const body = lines.slice(useFirstLine ? 1 : 0).join("\n");
+  // 화면에 보이는 줄(자동 줄바꿈 포함) 기준으로 접습니다. 제목처럼 강조한 첫 줄도 본문이므로 5줄에 포함합니다.
+  const bodyLines = useFirstLine ? FEED_BODY_LINES - 1 : FEED_BODY_LINES;
   const bodyAuthor = hasImage && !heading ? row.user_name : "";
+
+  // 접힌 본문이 잘렸는지 확인 (카드 폭이 바뀌면 다시 확인, 펼친 동안은 마지막 결과 유지)
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el || expanded) return undefined;
+    const check = () => setOverflowing(el.scrollHeight > el.clientHeight + 1);
+    check();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [body, bodyLines, expanded]);
 
   if (!heading && !body) return null;
 
@@ -1135,38 +1388,41 @@ function FeedText({ row, hasImage = false }) {
       )}
       {body && (
         <MDBox
+          ref={bodyRef}
           sx={{
             fontSize: hasImage ? 14 : 16,
             lineHeight: 1.7,
             color: C.body,
             whiteSpace: "pre-wrap",
             overflowWrap: "anywhere",
+            // 접힌 상태: 화면 기준 bodyLines 줄까지만 표시하고 나머지는 말줄임
+            ...(!expanded && { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: String(bodyLines), overflow: "hidden" }),
           }}
         >
           {bodyAuthor && <MDBox component="strong" sx={{ mr: 0.75, color: C.text }}>{bodyAuthor}</MDBox>}
           {body}
         </MDBox>
       )}
-      {hasMoreLines && (
+      {/* 본문이 잘렸을 때만 더보기 / 숨기기 버튼 표시 */}
+      {overflowing && (
         <MDBox component="button" type="button" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)} sx={feedTextButtonSx}>
-          {expanded ? "접기" : "더보기"}
+          {expanded ? "숨기기" : "더보기"}
         </MDBox>
       )}
     </MDBox>
   );
 }
 
-// 사진 카드와 글 카드가 같은 반응과 댓글 입력 버튼을 사용합니다.
-function FeedActions({ row, reactions, onToggleReaction, showCommentInput, toggleCommentInput, commentCount }) {
+// 사진 카드와 글 카드가 같은 반응과 댓글 버튼(누르면 댓글 입력창으로 이동)을 사용합니다.
+function FeedActions({ row, reactions, onToggleReaction, focusCommentInput, commentCount }) {
   return (
     <MDBox sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, px: 1.75, py: 1 }}>
       <ReactionBar row={row} reactions={reactions} onToggle={onToggleReaction} />
       <MDBox
         component="button"
         type="button"
-        aria-label={`댓글 ${commentCount}개`}
-        aria-expanded={showCommentInput}
-        onClick={toggleCommentInput}
+        aria-label={`댓글 ${commentCount}개, 댓글 입력`}
+        onClick={focusCommentInput}
         sx={{ ...feedTextButtonSx, display: "inline-flex", alignItems: "center", gap: 0.6, ml: "auto" }}
       >
         <MessageCircle size={16} />

@@ -142,15 +142,16 @@ function HeadofficeNotice() {
     saveComment,
     updateComment,
     deleteComment,
+    toggleCommentLike,
   } = useHeadofficeNoticeData();
 
   // 현재 게시판 목록을 다시 조회하는 함수
   const reloadList = useCallback(() => loadList(board), [loadList, board]);
 
-  // 댓글 영역에 넘기는 조회·등록·삭제 함수 묶음
+  // 댓글 영역에 넘기는 조회·등록·삭제·좋아요 함수 묶음
   const commentProps = useMemo(
-    () => ({ loadComments, saveComment, updateComment, deleteComment }),
-    [loadComments, saveComment, updateComment, deleteComment]
+    () => ({ loadComments, saveComment, updateComment, deleteComment, toggleCommentLike }),
+    [loadComments, saveComment, updateComment, deleteComment, toggleCommentLike]
   );
 
   // ── 현재 화면 모드: "list"(목록) | "detail"(상세) | "write"(작성·수정) ──

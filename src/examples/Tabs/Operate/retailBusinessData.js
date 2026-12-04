@@ -41,7 +41,8 @@ export default function useRetailBusinessData() {
           del_yn: item.del_yn,
           account_name: item.account_name,
           add_name: item.add_name,
-          add_yn: item.add_yn
+          add_yn: item.add_yn,
+          account_type: item.account_type,
         }));
         setActiveRows(rows.map((row) => ({ ...row })));
       } catch (err) {

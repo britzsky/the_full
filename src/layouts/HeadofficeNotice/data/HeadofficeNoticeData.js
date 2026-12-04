@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import api from "api/api";
-import { getScheduleUserName } from "examples/Tabs/HeadOffice/HeadofficeScheduleSheetData";
 
 // 현장 공지(board_type=FIELD) 대분류 옵션 (본사 작성 화면·현장 조회 화면 공용, 이름은 백엔드 CASE WHEN과 동일)
 export const FIELD_LARGE_TYPE_OPTIONS = [
@@ -15,10 +14,6 @@ export const FIELD_LARGE_TYPE_OPTIONS = [
 // 로그인 사용자 ID (반응 여부 조회·반응/댓글 작성자 기준)
 const getLoginUserId = () => String(localStorage.getItem("user_id") || "").trim();
 
-// 동명이인 작성자 이름을 화면 표시 이름(큰수연·작수연 등)으로 바꾸는 함수
-const withDisplayName = (item) =>
-  item ? { ...item, user_name: getScheduleUserName(item.user_id, item.user_name) } : item;
-
 // 서버의 반응 집계 문자열("LIKE:3,LAUGH:1")을 { LIKE: 3, LAUGH: 1 } 형태로 풀어 넣는 함수
 const withReactionCounts = (item) => {
   if (!item) return item;
@@ -27,7 +22,7 @@ const withReactionCounts = (item) => {
     const [type, cnt] = pair.split(":");
     if (type) reaction_counts[type] = Number(cnt) || 0;
   });
-  return { ...withDisplayName(item), reaction_counts };
+  return { ...item, reaction_counts };
 };
 
 export default function useHeadofficeNoticeData() {
@@ -242,7 +237,7 @@ export default function useHeadofficeNoticeData() {
   const loadComments = useCallback(async (idx) => {
     try {
       const res = await api.get("/HeadOffice/NoticeCommentList", { params: { notice_idx: idx } });
-      return Array.isArray(res.data) ? res.data.map(withDisplayName) : [];
+      return Array.isArray(res.data) ? res.data : [];
     } catch (e) {
       console.error("댓글 조회 실패:", e);
       return null;

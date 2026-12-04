@@ -54,6 +54,13 @@ const KOREAN_BANKS = [
   "기타(직접입력)",
 ];
 
+// 거래처 유형(tb_account_mapping.account_type) 선택지: 집계표 식자재 예산 계산 시 소모품 제외 기준
+const ACCOUNT_TYPE_OPTIONS = [
+  { value: 0, label: "식재료" },
+  { value: 1, label: "소모품" },
+  { value: 2, label: "복합" },
+];
+
 const onlyDigits = (v = "") => String(v).replace(/\D/g, "");
 
 const formatByGroups = (digits, groups) => {
@@ -317,6 +324,7 @@ function RetailBusinessTab() {
       { header: "업체명", accessorKey: "name", size: 100 },
       { header: "약식명", accessorKey: "add_name", size: 80 },
       { header: "약식사용", accessorKey: "add_yn", size: 50 },
+      { header: "거래처 유형", accessorKey: "account_type", size: 60 },
       { header: "사업자번호", accessorKey: "biz_no", size: 80 },
       { header: "대표자명", accessorKey: "ceo_name", size: 120 },
       { header: "전화번호", accessorKey: "tel", size: 80 },
@@ -373,6 +381,7 @@ function RetailBusinessTab() {
     biz_image: null,
     add_yn: "N",
     add_name: "",
+    account_type: 0,
   };
 
   const [open2, setOpen2] = useState(false);
@@ -680,6 +689,39 @@ function RetailBusinessTab() {
                     );
                   }
 
+                  // 거래처 유형 선택 셀 (값이 없는 기존 행은 "미지정"으로 표시)
+                  if (key === "account_type") {
+                    const typeValue = row[key];
+                    return (
+                      <td key={key} style={{ width: col.size }}>
+                        <select
+                          value={typeValue === null || typeValue === undefined ? "" : String(typeValue)}
+                          onChange={(e) =>
+                            handleCellChange(
+                              rowIndex,
+                              key,
+                              e.target.value === "" ? null : Number(e.target.value)
+                            )
+                          }
+                          style={{
+                            width: "100%",
+                            border: "none",
+                            background: "transparent",
+                            fontSize: "12px",
+                            ...getCellStyle(rowIndex, key, typeValue),
+                          }}
+                        >
+                          <option value="">미지정</option>
+                          {ACCOUNT_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={String(opt.value)}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    );
+                  }
+
                   // ✅ 이미지 필드: 있으면 (다운로드/미리보기 파란아이콘), 없으면 업로드 버튼
                   if (["bank_image", "biz_image"].includes(key)) {
                     const hasImage = !!value;
@@ -854,6 +896,27 @@ function RetailBusinessTab() {
               />
             </Grid>
           </Grid>
+
+          {/* 거래처 유형 선택 영역 (식재료/소모품/복합) */}
+          <Box mt={1}>
+            <Typography sx={{ fontSize: "0.8rem", mb: 0.5 }}>유형 (필수)</Typography>
+            <Select
+              fullWidth
+              size="small"
+              value={formData.account_type ?? 0}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, account_type: Number(e.target.value) }))
+              }
+              sx={{ fontSize: "0.85rem" }}
+            >
+              {ACCOUNT_TYPE_OPTIONS.map((opt) => (
+                <MenuItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </MenuItem>
+              ))}
+            </Select>
+          </Box>
+
           <TextField
             fullWidth
             required
@@ -904,8 +967,8 @@ function RetailBusinessTab() {
                 KOREAN_BANKS.includes(formData.bank_name)
                   ? formData.bank_name
                   : formData.bank_name
-                  ? "기타(직접입력)"
-                  : ""
+                    ? "기타(직접입력)"
+                    : ""
               }
               onChange={handleBankSelect}
               displayEmpty
@@ -924,18 +987,18 @@ function RetailBusinessTab() {
             {/* 기타(직접입력) 선택 시 직접입력 */}
             {(!KOREAN_BANKS.includes(formData.bank_name) ||
               formData.bank_name === "기타(직접입력)") && (
-              <TextField
-                fullWidth
-                required
-                margin="normal"
-                label="은행명 직접입력"
-                InputLabelProps={{ style: { fontSize: "0.7rem" } }}
-                name="bank_name"
-                value={formData.bank_name === "기타(직접입력)" ? "" : formData.bank_name || ""}
-                onChange={handleChange2}
-                sx={{ mt: 1 }}
-              />
-            )}
+                <TextField
+                  fullWidth
+                  required
+                  margin="normal"
+                  label="은행명 직접입력"
+                  InputLabelProps={{ style: { fontSize: "0.7rem" } }}
+                  name="bank_name"
+                  value={formData.bank_name === "기타(직접입력)" ? "" : formData.bank_name || ""}
+                  onChange={handleChange2}
+                  sx={{ mt: 1 }}
+                />
+              )}
           </Box>
 
           {/* ✅ 계좌번호: 은행명에 맞춰 자동 포맷 */}

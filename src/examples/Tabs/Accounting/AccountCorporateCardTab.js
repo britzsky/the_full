@@ -1375,7 +1375,15 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
           });
         }
 
-        await Swal.fire("완료", "영수증 확인이 완료되었습니다.", "success");
+        // 서버가 실제로 저장한 결제일자를 완료 안내에 함께 표시
+        const savedPaymentDt = toDateInputValue(nextPaymentDt);
+        await Swal.fire({
+          title: "완료",
+          html: savedPaymentDt
+            ? `영수증 확인이 완료되었습니다.<br/>저장된 날짜: <b>${savedPaymentDt}</b>`
+            : "영수증 확인이 완료되었습니다.",
+          icon: "success",
+        });
 
         if (nextSaleId) {
           const restored = await restoreMasterSelectionAfterSave(nextSaleId);

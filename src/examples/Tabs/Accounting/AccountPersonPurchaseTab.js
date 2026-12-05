@@ -1270,7 +1270,15 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
           });
         }
 
-        Swal.fire("완료", "영수증 확인이 완료되었습니다.", "success");
+        // 서버가 실제로 저장한 구매일자를 완료 안내에 함께 표시
+        const savedSaleDate = toDateInputValue(nextSaleDate);
+        Swal.fire({
+          title: "완료",
+          html: savedSaleDate
+            ? `영수증 확인이 완료되었습니다.<br/>저장된 날짜: <b>${savedSaleDate}</b>`
+            : "영수증 확인이 완료되었습니다.",
+          icon: "success",
+        });
       } catch (err) {
         Swal.close();
         Swal.fire("오류", err.message || "영수증 확인 중 문제가 발생했습니다.", "error");

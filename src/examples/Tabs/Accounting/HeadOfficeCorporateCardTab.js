@@ -1567,9 +1567,22 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
         // 기존 sale_id 포함(재업로드/재스캔 구분)
         formData.append("sale_id", row.sale_id || "");
 
+        // 이미 저장된 행의 결제일자: 다시 올린 영수증 날짜가 이 날짜와 다르면 서버가 저장하지 않는다
+        const savedRowPaymentDt = origRow ? toDateInputValue(row.payment_dt) : "";
+        if (savedRowPaymentDt) formData.append("cell_date", savedRowPaymentDt);
+
         const res = await parseHeadOfficeCorporateCardReceipt(parseEndpoint, formData);
 
         Swal.close();
+
+        // 결제일자와 영수증 날짜가 달라 저장이 막힌 경우 두 날짜를 안내
+        if (res.status === 400 && savedRowPaymentDt && res.data?.["[거래일자]"]) {
+          return Swal.fire({
+            title: "날짜 불일치",
+            html: `결제일자(${savedRowPaymentDt})와 영수증에서 읽은 날짜(${toDateInputValue(res.data["[거래일자]"])})가 달라 저장하지 않았습니다.<br/>결제일자가 맞는지 확인해 주세요.`,
+            icon: "warning",
+          });
+        }
 
         if (res.status !== 200) {
           return Swal.fire("실패", res.data?.message || "영수증 인식에 실패했습니다.", "error");
@@ -1652,7 +1665,15 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
         if (nextSaleId) setSelectedSaleId(nextSaleId);
         setSelectedMasterIndex(rowIndex);
 
-        await Swal.fire("완료", "영수증 확인이 완료되었습니다.", "success");
+        // 서버가 실제로 저장한 결제일자를 완료 안내에 함께 표시
+        const savedPaymentDt = toDateInputValue(main.payment_dt);
+        await Swal.fire({
+          title: "완료",
+          html: savedPaymentDt
+            ? `영수증 확인이 완료되었습니다.<br/>저장된 날짜: <b>${savedPaymentDt}</b>`
+            : "영수증 확인이 완료되었습니다.",
+          icon: "success",
+        });
 
         forceServerSyncRef.current = true;
         skipPendingNewMergeRef.current = true;

@@ -194,7 +194,8 @@ const CONTRACT_MENU_ITEMS = [
 ];
 
 // 첨부파일 상태값에 파일(선택 파일 또는 저장 경로)이 있는지 확인
-const hasFileValue = (v) => !!v && (v instanceof File || !!v?.path || (typeof v === "string" && !!v));
+const hasFileValue = (v) =>
+  !!v && (v instanceof File || !!v?.path || (typeof v === "string" && !!v));
 
 const ACCOUNT_TABLE_RESTORE_PAGINATION_KEY = "accountTableRestorePagination";
 
@@ -285,9 +286,8 @@ function AccountInfoSheet() {
   const isDeletedAccount = String(selectedAccountOption?.del_yn ?? "N").toUpperCase() === "Y";
 
   const hasDaycare = Boolean(selectedAccountOption?.daycare_id);
-  const activeId = hasDaycare && daycareTab === 1
-    ? String(selectedAccountOption.daycare_id)
-    : selectedAccountId;
+  const activeId =
+    hasDaycare && daycareTab === 1 ? String(selectedAccountOption.daycare_id) : selectedAccountId;
 
   const showDeletedAccountReadonlyAlert = useCallback(() => {
     if (Swal.isVisible()) return;
@@ -492,7 +492,7 @@ function AccountInfoSheet() {
         if (cached?.url) {
           try {
             URL.revokeObjectURL(cached.url);
-          } catch (e) { }
+          } catch (e) {}
         }
 
         const url = URL.createObjectURL(it.file);
@@ -560,7 +560,7 @@ function AccountInfoSheet() {
         if (url) {
           try {
             URL.revokeObjectURL(url);
-          } catch (e) { }
+          } catch (e) {}
         }
       });
       blobCacheRef.current = {};
@@ -619,7 +619,9 @@ function AccountInfoSheet() {
         a.href = url;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.download = resolveDownloadFileName(it.file.name || filenameBase, { contentType: it.file.type });
+        a.download = resolveDownloadFileName(it.file.name || filenameBase, {
+          contentType: it.file.type,
+        });
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -925,7 +927,7 @@ function AccountInfoSheet() {
         name: extraSource[`extra_diet${idx}_name`] || "",
         price:
           extraSource[`extra_diet${idx}_price`] !== undefined &&
-            extraSource[`extra_diet${idx}_price`] !== null
+          extraSource[`extra_diet${idx}_price`] !== null
             ? String(extraSource[`extra_diet${idx}_price`])
             : "",
       };
@@ -1114,7 +1116,7 @@ function AccountInfoSheet() {
   const isType1 = Number(formData.account_type) === 1;
 
   // 간식 1일 제공횟수: priceData 첫 번째 행 기준 (type1 전용, 그 외에는 1로 고정)
-  const snackFreq = isType1 ? (Number(priceData[0]?.eat_snack_count) || 0) : 1;
+  const snackFreq = isType1 ? Number(priceData[0]?.eat_snack_count) || 0 : 1;
 
   // 🔹 학교 / 산업체 여부 (문자/숫자 둘 다 대응)
   const isSchoolOrIndustry =
@@ -1199,9 +1201,7 @@ function AccountInfoSheet() {
       },
       {
         header: "투자",
-        columns: [
-          { header: "초기투자 비용", accessorKey: "upfront_cost" },
-        ],
+        columns: [{ header: "초기투자 비용", accessorKey: "upfront_cost" }],
       },
       {
         header: "구매",
@@ -1487,7 +1487,10 @@ function AccountInfoSheet() {
                   // 인상시점: 달력 선택 + 직접입력(YYYY-MM-DD)
                   if (isYearKey && colKey === "after_dt") {
                     return (
-                      <td key={`${cell.id}-${dietYear}`} style={{ padding: "3px", minWidth: "100px" }}>
+                      <td
+                        key={`${cell.id}-${dietYear}`}
+                        style={{ padding: "3px", minWidth: "100px" }}
+                      >
                         {renderAfterDtPicker(currentValue, changed)}
                       </td>
                     );
@@ -1518,26 +1521,31 @@ function AccountInfoSheet() {
                         minWidth: columnMinWidths[colKey] || "40px",
                         backgroundColor: isDeletedAccount ? "#f8f8f8" : "transparent",
                       }}
-                      onInput={isNumeric ? (e) => {
-                        const el = e.currentTarget;
-                        const clean = el.innerText.replace(/[^0-9]/g, "");
-                        if (el.innerText !== clean) {
-                          el.innerText = clean;
-                          const range = document.createRange();
-                          const sel = window.getSelection();
-                          range.selectNodeContents(el);
-                          range.collapse(false);
-                          sel.removeAllRanges();
-                          sel.addRange(range);
-                        }
-                      } : undefined}
+                      onInput={
+                        isNumeric
+                          ? (e) => {
+                              const el = e.currentTarget;
+                              const clean = el.innerText.replace(/[^0-9]/g, "");
+                              if (el.innerText !== clean) {
+                                el.innerText = clean;
+                                const range = document.createRange();
+                                const sel = window.getSelection();
+                                range.selectNodeContents(el);
+                                range.collapse(false);
+                                sel.removeAllRanges();
+                                sel.addRange(range);
+                              }
+                            }
+                          : undefined
+                      }
                       onBlur={(e) => {
                         if (isDeletedAccount || nonEditableCols.includes(colKey)) return;
 
                         let newValue = e.target.innerText.trim();
                         if (isNumeric) {
                           newValue = newValue === "" ? null : Number(newValue.replace(/,/g, ""));
-                          e.currentTarget.innerText = newValue != null ? formatNumber(newValue) : "";
+                          e.currentTarget.innerText =
+                            newValue != null ? formatNumber(newValue) : "";
                         }
 
                         if (isYearKey) {
@@ -1658,17 +1666,17 @@ function AccountInfoSheet() {
     const basicSubs = isDaycareView
       ? [{ label: "일반식", key: "basic" }]
       : [
-        { label: "경관식", key: "basic_ceremony" },
-        { label: "일반식", key: "basic" },
-      ];
+          { label: "경관식", key: "basic_ceremony" },
+          { label: "일반식", key: "basic" },
+        ];
 
     // 일반 그룹: 요양원은 경관식+일반식, 주간보호는 일반식만
     const normalSubs = isDaycareView
       ? [{ label: "일반식", key: "normal" }]
       : [
-        { label: "경관식", key: "ceremony" },
-        { label: "일반식", key: "normal" },
-      ];
+          { label: "경관식", key: "ceremony" },
+          { label: "일반식", key: "normal" },
+        ];
 
     const waterGroups = [
       {
@@ -1715,9 +1723,7 @@ function AccountInfoSheet() {
         setDietYearRow((prev) => ({ ...prev, [key]: val }));
         return;
       }
-      setPriceData((prev) =>
-        prev.map((r, i) => (i === rowIndex ? { ...r, [key]: val } : r))
-      );
+      setPriceData((prev) => prev.map((r, i) => (i === rowIndex ? { ...r, [key]: val } : r)));
     };
 
     return (
@@ -1742,10 +1748,7 @@ function AccountInfoSheet() {
             {/* 그룹 헤더 */}
             <tr>
               {/* 식단가 제목 및 적용 연도 선택 영역 */}
-              <th colSpan={dietCols.length}>
-                식단가{" "}
-                {renderDietYearSelect()}
-              </th>
+              <th colSpan={dietCols.length}>식단가 {renderDietYearSelect()}</th>
               <th colSpan={waterColSpan}>식수인원</th>
             </tr>
             {/* 식단가 컬럼명 및 식수인원 그룹명 */}
@@ -1772,8 +1775,7 @@ function AccountInfoSheet() {
             {/* 식단가 및 식수인원 데이터 행 */}
             {priceData.map((row, rowIndex) => {
               const origRow = originalPrice[rowIndex] || {};
-              const isChangedKey = (key) =>
-                normalizeVal(row[key]) !== normalizeVal(origRow[key]);
+              const isChangedKey = (key) => normalizeVal(row[key]) !== normalizeVal(origRow[key]);
 
               return (
                 <tr key={rowIndex}>
@@ -1822,21 +1824,25 @@ function AccountInfoSheet() {
                             backgroundColor: isDeletedAccount ? "#f8f8f8" : "transparent",
                           }}
                           onBlur={(e) => handleCellBlur(e, rowIndex, sub.key, !!sub.isNumericOnly)}
-                          onInput={sub.isNumericOnly ? (e) => {
-                            // 숫자 외 문자(한글 포함) 실시간 제거
-                            const el = e.currentTarget;
-                            const clean = el.innerText.replace(/[^0-9]/g, "");
-                            if (el.innerText !== clean) {
-                              el.innerText = clean;
-                              // 커서를 끝으로 이동
-                              const range = document.createRange();
-                              const sel = window.getSelection();
-                              range.selectNodeContents(el);
-                              range.collapse(false);
-                              sel.removeAllRanges();
-                              sel.addRange(range);
-                            }
-                          } : undefined}
+                          onInput={
+                            sub.isNumericOnly
+                              ? (e) => {
+                                  // 숫자 외 문자(한글 포함) 실시간 제거
+                                  const el = e.currentTarget;
+                                  const clean = el.innerText.replace(/[^0-9]/g, "");
+                                  if (el.innerText !== clean) {
+                                    el.innerText = clean;
+                                    // 커서를 끝으로 이동
+                                    const range = document.createRange();
+                                    const sel = window.getSelection();
+                                    range.selectNodeContents(el);
+                                    range.collapse(false);
+                                    sel.removeAllRanges();
+                                    sel.addRange(range);
+                                  }
+                                }
+                              : undefined
+                          }
                         >
                           {val}
                         </td>
@@ -1895,8 +1901,8 @@ function AccountInfoSheet() {
 
     // 열 정의: header=2행 컬럼명, valueKey=4행 금액/값, typeKey=3행 드랍박스, typeKey=null이면 경비비고(rowspan 2)
     // colWidth: 음식물처리 기준으로 5개 열 동일 폭, 경비비고는 넓게
-    const COL_W = "130px";      // 음식물처리 기준 공통 폭
-    const NOTE_W = "250px";     // 경비 비고 폭
+    const COL_W = "130px"; // 음식물처리 기준 공통 폭
+    const NOTE_W = "250px"; // 경비 비고 폭
 
     const expenseCols = [
       {
@@ -1958,9 +1964,7 @@ function AccountInfoSheet() {
         val = val === "" ? null : Number(val.replace(/,/g, ""));
         e.currentTarget.innerText = val != null ? formatNumber(val) : "";
       }
-      setPriceData((prev) =>
-        prev.map((r, i) => (i === rowIndex ? { ...r, [key]: val } : r))
-      );
+      setPriceData((prev) => prev.map((r, i) => (i === rowIndex ? { ...r, [key]: val } : r)));
     };
 
     // 드랍박스 변경 핸들러 (숫자로 저장)
@@ -1996,7 +2000,9 @@ function AccountInfoSheet() {
             {/* 2행: 각 열 컬럼명 */}
             <tr>
               {expenseCols.map((col) => (
-                <th key={col.header} style={{ width: col.colWidth, minWidth: col.colWidth }}>{col.header}</th>
+                <th key={col.header} style={{ width: col.colWidth, minWidth: col.colWidth }}>
+                  {col.header}
+                </th>
               ))}
             </tr>
           </thead>
@@ -2005,9 +2011,7 @@ function AccountInfoSheet() {
               const origRow = originalPrice[rowIndex] || {};
               // 원본 대비 변경 여부 (변경 시 빨간색)
               const isChangedKey = (key) =>
-                key != null
-                  ? normalizeVal(row[key]) !== normalizeVal(origRow[key])
-                  : false;
+                key != null ? normalizeVal(row[key]) !== normalizeVal(origRow[key]) : false;
 
               return (
                 <React.Fragment key={rowIndex}>
@@ -2051,7 +2055,9 @@ function AccountInfoSheet() {
                               backgroundColor: isDeletedAccount ? "#f2f2f2" : "transparent",
                               fontSize: "13px",
                             }}
-                            onChange={(e) => handleTypeChange(rowIndex, col.typeKey, e.target.value)}
+                            onChange={(e) =>
+                              handleTypeChange(rowIndex, col.typeKey, e.target.value)
+                            }
                           >
                             {col.typeOpts.map((opt) => (
                               <option key={opt.value} value={opt.value}>
@@ -2081,19 +2087,23 @@ function AccountInfoSheet() {
                             onBlur={(e) =>
                               handleValueBlur(e, rowIndex, col.valueKey, col.isNumeric)
                             }
-                            onInput={col.isNumeric ? (e) => {
-                              const el = e.currentTarget;
-                              const clean = el.innerText.replace(/[^0-9]/g, "");
-                              if (el.innerText !== clean) {
-                                el.innerText = clean;
-                                const range = document.createRange();
-                                const sel = window.getSelection();
-                                range.selectNodeContents(el);
-                                range.collapse(false);
-                                sel.removeAllRanges();
-                                sel.addRange(range);
-                              }
-                            } : undefined}
+                            onInput={
+                              col.isNumeric
+                                ? (e) => {
+                                    const el = e.currentTarget;
+                                    const clean = el.innerText.replace(/[^0-9]/g, "");
+                                    if (el.innerText !== clean) {
+                                      el.innerText = clean;
+                                      const range = document.createRange();
+                                      const sel = window.getSelection();
+                                      range.selectNodeContents(el);
+                                      range.collapse(false);
+                                      sel.removeAllRanges();
+                                      sel.addRange(range);
+                                    }
+                                  }
+                                : undefined
+                            }
                           >
                             {col.isNumeric ? formatNumber(val) : val}
                           </td>
@@ -2214,7 +2224,8 @@ function AccountInfoSheet() {
       // 숫자 항목의 빈값·문자는 NULL 또는 숫자로 정리 (INT 컬럼 저장용)
       DIET_YEAR_NUMERIC_KEYS.forEach((key) => {
         const v = dietYearData[key];
-        const n = v === null || v === undefined || v === "" ? null : Number(String(v).replace(/,/g, ""));
+        const n =
+          v === null || v === undefined || v === "" ? null : Number(String(v).replace(/,/g, ""));
         dietYearData[key] = Number.isFinite(n) ? n : null;
       });
       payload.dietYearData = dietYearData;
@@ -2279,7 +2290,7 @@ function AccountInfoSheet() {
           name: extraSource[`extra_diet${idx}_name`] || "",
           price:
             extraSource[`extra_diet${idx}_price`] !== undefined &&
-              extraSource[`extra_diet${idx}_price`] !== null
+            extraSource[`extra_diet${idx}_price`] !== null
               ? String(extraSource[`extra_diet${idx}_price`])
               : "",
         };
@@ -2337,12 +2348,16 @@ function AccountInfoSheet() {
   // renderTable 내부에서 useReactTable(hook)을 호출하므로,
   // 항상 동일한 순서·횟수(6번)로 unconditionally 호출해야 합니다.
   const priceRow1JSX = renderTable(
-    priceData, setPriceData, "price",
+    priceData,
+    setPriceData,
+    "price",
     isType1 ? priceColsRow1 : priceTableColumns
   );
   const priceRow2JSX = renderTable(priceData, setPriceData, "price", priceColsRow2);
   const etcRow1JSX = renderTable(
-    etcData, setEtcData, "etc",
+    etcData,
+    setEtcData,
+    "etc",
     isType1 ? etcColsRow1 : etcTableColumns
   );
   const etcRow2JSX = renderTable(etcData, setEtcData, "etc", etcColsRow2);
@@ -2420,7 +2435,9 @@ function AccountInfoSheet() {
             const contractCount = isContractGroup
               ? CONTRACT_MENU_ITEMS.filter((x) => hasFileValue(selectedFiles[x.type])).length
               : 0;
-            const hasPreview = isContractGroup ? contractCount > 0 : hasFileValue(selectedFiles[type]);
+            const hasPreview = isContractGroup
+              ? contractCount > 0
+              : hasFileValue(selectedFiles[type]);
 
             return (
               <Box key={type} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
@@ -2428,9 +2445,7 @@ function AccountInfoSheet() {
                   variant="gradient"
                   color="success"
                   size="small"
-                  onClick={(e) =>
-                    isContractGroup ? openContractMenu(e) : handleFileSelect(type)
-                  }
+                  onClick={(e) => (isContractGroup ? openContractMenu(e) : handleFileSelect(type))}
                   sx={{
                     minWidth: 88,
                     height: 32,
@@ -2462,11 +2477,13 @@ function AccountInfoSheet() {
                       <IconButton
                         size="small"
                         disabled={!hasPreview}
-                        sx={hasPreview ? { ...fileIconSx, mt: -0.25 } : { color: "#bdbdbd", mt: -0.25 }}
+                        sx={
+                          hasPreview
+                            ? { ...fileIconSx, mt: -0.25 }
+                            : { color: "#bdbdbd", mt: -0.25 }
+                        }
                         onClick={(e) =>
-                          isContractGroup
-                            ? openContractMenu(e)
-                            : handleDownloadByType(type)
+                          isContractGroup ? openContractMenu(e) : handleDownloadByType(type)
                         }
                       >
                         <DownloadIcon fontSize="small" />
@@ -2479,7 +2496,11 @@ function AccountInfoSheet() {
                       <IconButton
                         size="small"
                         disabled={!hasPreview}
-                        sx={hasPreview ? { ...fileIconSx, mt: -0.25 } : { color: "#bdbdbd", mt: -0.25 }}
+                        sx={
+                          hasPreview
+                            ? { ...fileIconSx, mt: -0.25 }
+                            : { color: "#bdbdbd", mt: -0.25 }
+                        }
                         onClick={() =>
                           handlePreviewByType(
                             isContractGroup && !hasFileValue(selectedFiles[type])
@@ -2631,21 +2652,26 @@ function AccountInfoSheet() {
                   key={option.account_id}
                   style={{
                     ...(optionProps.style || {}),
-                    color: String(option?.del_yn ?? "N").toUpperCase() === "Y" ? "#d32f2f" : "inherit",
+                    color:
+                      String(option?.del_yn ?? "N").toUpperCase() === "Y" ? "#d32f2f" : "inherit",
                   }}
                 >
                   {option?.account_name ?? ""}
                   {option?.daycare_id && (
-                    <span style={{
-                      marginLeft: "6px",
-                      fontSize: "10px",
-                      fontWeight: 700,
-                      color: "#fff",
-                      backgroundColor: "#36BA98",
-                      borderRadius: "4px",
-                      padding: "1px 5px",
-                      lineHeight: 1.5,
-                    }}>주간</span>
+                    <span
+                      style={{
+                        marginLeft: "6px",
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        color: "#fff",
+                        backgroundColor: "#36BA98",
+                        borderRadius: "4px",
+                        padding: "1px 5px",
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      주간
+                    </span>
                   )}
                 </li>
               )}
@@ -2666,20 +2692,24 @@ function AccountInfoSheet() {
                     endAdornment: (
                       <>
                         {selectedAccountOption?.daycare_id && (
-                          <span style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            flexShrink: 0,
-                            marginRight: "4px",
-                            fontSize: "10px",
-                            fontWeight: 700,
-                            color: "#fff",
-                            backgroundColor: "#36BA98",
-                            borderRadius: "4px",
-                            padding: "1px 5px",
-                            lineHeight: 1.5,
-                            whiteSpace: "nowrap",
-                          }}>주간</span>
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              flexShrink: 0,
+                              marginRight: "4px",
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              color: "#fff",
+                              backgroundColor: "#36BA98",
+                              borderRadius: "4px",
+                              padding: "1px 5px",
+                              lineHeight: 1.5,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            주간
+                          </span>
                         )}
                         {params.InputProps.endAdornment}
                       </>
@@ -2769,7 +2799,7 @@ function AccountInfoSheet() {
                 >
                   <MDTypography
                     sx={{
-                      minWidth: { xs: "62px", sm: "75px" },
+                      minWidth: { xs: "62px", sm: "65px" },
                       fontSize: { xs: "12px", sm: "13px" },
                       textAlign: "right",
                       fontWeight: "bold",
@@ -2793,7 +2823,7 @@ function AccountInfoSheet() {
                   />
                   <MDTypography
                     sx={{
-                      minWidth: { xs: "62px", sm: "65px" },
+                      minWidth: { xs: "62px", sm: "75px" },
                       fontSize: { xs: "12px", sm: "13px" },
                       textAlign: "right",
                       fontWeight: "bold",
@@ -2816,7 +2846,7 @@ function AccountInfoSheet() {
                         placeholder="YYYY-MM-DD"
                         inputColor={
                           String(contractStartText || "") ===
-                            String(originalBasic.contract_start ?? "")
+                          String(originalBasic.contract_start ?? "")
                             ? "black"
                             : "red"
                         }
@@ -2914,7 +2944,7 @@ function AccountInfoSheet() {
                   </MDTypography>
                   <MDInput
                     sx={{
-                      flex: { xs: "1 1 calc(100% - 70px)", sm: 1 },
+                      flex: { xs: "1 1 calc(100% - 70px)", sm: 2.5 },
                       minWidth: 0,
                       fontSize: { xs: "12px", sm: "13px" },
                       "& input": {
@@ -2928,7 +2958,7 @@ function AccountInfoSheet() {
                   />
                   <MDInput
                     sx={{
-                      flex: { xs: "1 1 calc(100% - 70px)", sm: 2.5 },
+                      flex: { xs: "1 1 calc(100% - 70px)", sm: 1 },
                       ml: { xs: "62px", sm: 0 },
                       minWidth: 0,
                       fontSize: { xs: "12px", sm: "13px" },
@@ -2941,36 +2971,6 @@ function AccountInfoSheet() {
                     inputProps={{ readOnly: isDeletedAccount }}
                     onChange={(e) => handleChange("account_address_detail", e.target.value)}
                   />
-                </Grid>
-
-                {/* 담당자1 */}
-                <Grid
-                  item
-                  xs={12}
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: { xs: 0.75, sm: 1 },
-                    flexWrap: { xs: "wrap", sm: "wrap", lg: "nowrap" },
-                    paddingTop: "10px !important",
-                  }}
-                >
-                  <MDTypography
-                    sx={{
-                      minWidth: { xs: "62px", sm: "65px" },
-                      fontSize: { xs: "12px", sm: "13px" },
-                      textAlign: "right",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    1.담당자명
-                  </MDTypography>
-                  <MDInput
-                    sx={{
-                      flex: { xs: "1 1 calc(50% - 76px)", sm: "1 1 120px", lg: 0.8 },
-                      minWidth: { xs: 96, lg: 0 },
-                      fontSize: { xs: "12px", sm: "13px" },
-                      "& input": {
 
                   {/* 업장 사업자 구분 선택 (tb_account.cor_type: 1 법인, 2 개인, 3 도소매) */}
                   <MDTypography
@@ -3010,6 +3010,36 @@ function AccountInfoSheet() {
                     <MenuItem value={2}>개인</MenuItem>
                     <MenuItem value={3}>도소매</MenuItem>
                   </TextField>
+                </Grid>
+
+                {/* 담당자1 */}
+                <Grid
+                  item
+                  xs={12}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: { xs: 0.75, sm: 1 },
+                    flexWrap: { xs: "wrap", sm: "wrap", lg: "nowrap" },
+                    paddingTop: "10px !important",
+                  }}
+                >
+                  <MDTypography
+                    sx={{
+                      minWidth: { xs: "62px", sm: "65px" },
+                      fontSize: { xs: "12px", sm: "13px" },
+                      textAlign: "right",
+                      fontWeight: "bold",
+                    }}
+                  >
+                    1.담당자명
+                  </MDTypography>
+                  <MDInput
+                    sx={{
+                      flex: { xs: "1 1 calc(50% - 76px)", sm: "1 1 120px", lg: 0.8 },
+                      minWidth: { xs: 96, lg: 0 },
+                      fontSize: { xs: "12px", sm: "13px" },
+                      "& input": {
                         padding: "4px 4px",
                         color: getColor("manager_name", formData.manager_name),
                       },
@@ -3594,12 +3624,7 @@ function AccountInfoSheet() {
             >
               닫기
             </MDButton>
-            <MDButton
-              variant="gradient"
-              color="info"
-              size="small"
-              onClick={handleApplyExtraDiet}
-            >
+            <MDButton variant="gradient" color="info" size="small" onClick={handleApplyExtraDiet}>
               적용
             </MDButton>
           </MDBox>

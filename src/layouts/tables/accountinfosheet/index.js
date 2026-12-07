@@ -2793,7 +2793,7 @@ function AccountInfoSheet() {
                   />
                   <MDTypography
                     sx={{
-                      minWidth: { xs: "62px", sm: "75px" },
+                      minWidth: { xs: "62px", sm: "65px" },
                       fontSize: { xs: "12px", sm: "13px" },
                       textAlign: "right",
                       fontWeight: "bold",
@@ -2897,14 +2897,14 @@ function AccountInfoSheet() {
                   sx={{
                     display: "flex",
                     alignItems: "center",
-                    gap: { xs: 0.75, sm: 1, lg: 2 },
+                    gap: { xs: 0.75, sm: 1 },
                     flexWrap: { xs: "wrap", sm: "nowrap", md: "wrap", lg: "nowrap" },
                     paddingTop: "10px !important",
                   }}
                 >
                   <MDTypography
                     sx={{
-                      minWidth: { xs: "62px", sm: "75px" },
+                      minWidth: { xs: "62px", sm: "65px" },
                       fontSize: { xs: "12px", sm: "13px" },
                       textAlign: "right",
                       fontWeight: "bold",
@@ -2928,7 +2928,7 @@ function AccountInfoSheet() {
                   />
                   <MDInput
                     sx={{
-                      flex: { xs: "1 1 calc(100% - 70px)", sm: 1 },
+                      flex: { xs: "1 1 calc(100% - 70px)", sm: 2.5 },
                       ml: { xs: "62px", sm: 0 },
                       minWidth: 0,
                       fontSize: { xs: "12px", sm: "13px" },
@@ -2971,6 +2971,45 @@ function AccountInfoSheet() {
                       minWidth: { xs: 96, lg: 0 },
                       fontSize: { xs: "12px", sm: "13px" },
                       "& input": {
+
+                  {/* 업장 사업자 구분 선택 (tb_account.cor_type: 1 법인, 2 개인, 3 도소매) */}
+                  <MDTypography
+                    sx={{
+                      minWidth: { xs: "62px", sm: "70px" },
+                      fontSize: { xs: "12px", sm: "13px" },
+                      textAlign: "right",
+                      fontWeight: "bold",
+                    }}
+                  >
+                    사업자구분
+                  </MDTypography>
+                  <TextField
+                    select
+                    size="small"
+                    value={formData.cor_type || ""}
+                    disabled={isDeletedAccount}
+                    onChange={(e) => handleChange("cor_type", e.target.value)}
+                    sx={{
+                      width: { xs: "calc(100% - 70px)", sm: 100 },
+                      minWidth: { xs: 160, sm: 100 },
+                      "& .MuiInputBase-root": {
+                        height: 29,
+                        fontSize: { xs: "12px", sm: "13px" },
+                      },
+                      "& .MuiSelect-select": {
+                        minHeight: "0 !important",
+                        height: "20px",
+                        py: "4px",
+                        px: "6px",
+                        display: "flex",
+                        alignItems: "center",
+                      },
+                    }}
+                  >
+                    <MenuItem value={1}>법인</MenuItem>
+                    <MenuItem value={2}>개인</MenuItem>
+                    <MenuItem value={3}>도소매</MenuItem>
+                  </TextField>
                         padding: "4px 4px",
                         color: getColor("manager_name", formData.manager_name),
                       },
@@ -3022,8 +3061,8 @@ function AccountInfoSheet() {
                     disabled={isDeletedAccount}
                     onChange={(e) => handleChange("account_type", e.target.value)}
                     sx={{
-                      width: { xs: "calc(100% - 70px)", sm: 130 },
-                      minWidth: { xs: 160, sm: 130 },
+                      width: { xs: "calc(100% - 70px)", sm: 100 },
+                      minWidth: { xs: 160, sm: 100 },
                       "& .MuiInputBase-root": {
                         height: 29,
                         fontSize: { xs: "12px", sm: "13px" },
@@ -3124,8 +3163,8 @@ function AccountInfoSheet() {
                     disabled={isDeletedAccount}
                     onChange={(e) => handleChange("meal_type", e.target.value)}
                     sx={{
-                      width: { xs: "calc(100% - 70px)", sm: 130 },
-                      minWidth: { xs: 160, sm: 130 },
+                      width: { xs: "calc(100% - 70px)", sm: 100 },
+                      minWidth: { xs: 160, sm: 100 },
                       "& .MuiInputBase-root": {
                         height: 29,
                         fontSize: { xs: "12px", sm: "13px" },

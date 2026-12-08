@@ -11,6 +11,9 @@ export const START_MONTH = 9;
 
 const isReserveType = (r) => RESERVE_TYPES.includes(Number(r.type));
 
+// 웰스토리 적립금은 집계표에서 부가세를 제외한 금액으로 조회
+const RESERVE_SUPPLY_PARAMS = { reserve_supply_yn: "Y" };
+
 // 적립금 관리 탭의 조회/저장 API와 원본 데이터를 관리하는 훅
 export default function useReserveFundData() {
   const [loading, setLoading] = useState(false);
@@ -34,7 +37,7 @@ export default function useReserveFundData() {
       const results = await Promise.all(
         years.map((y) =>
           api
-            .get("/HeadOffice/AccountMappingPurchaseList", { params: { year: y } })
+            .get("/HeadOffice/AccountMappingPurchaseList", { params: { year: y, ...RESERVE_SUPPLY_PARAMS } })
             .then((res) => (res.data || []).map((r) => ({ ...r, count_year: y })))
         )
       );
@@ -62,7 +65,7 @@ export default function useReserveFundData() {
   // 선택 거래처(type)·연월의 업장별 사용금액(매입)을 조회하는 함수
   const fetchMonthAccountDetail = useCallback(async (year, month, type) => {
     const res = await api.get("/HeadOffice/AccountMappingPurchaseDetailList", {
-      params: { year, month: String(month).padStart(2, "0"), type },
+      params: { year, month: String(month).padStart(2, "0"), type, ...RESERVE_SUPPLY_PARAMS },
     });
     return (res.data || []).map((r) => ({
       account_id: r.account_id,

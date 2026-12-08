@@ -10,7 +10,7 @@ import EmployeeCorporateCardTab from "./Accounting/EmployeeCorporateCardTab";
 import DashboardNavbar from "examples/Navbars/DashboardNavbar";
 
 // 본사직원 법인카드 탭을 볼 수 있는 부서 (0: 대표, 2: 회계팀, 6: 개발팀, 9: 기획팀)
-const EMPLOYEE_CARD_DEPARTMENTS = [0, 2, 6, 9];
+const EMPLOYEE_CARD_DEPARTMENTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 function HeadOfficeTab_2() {
   const [tabIndex, setTabIndex] = useState(0);

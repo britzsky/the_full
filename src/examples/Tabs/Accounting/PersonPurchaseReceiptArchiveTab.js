@@ -445,6 +445,7 @@ function PersonPurchaseReceiptArchiveTab() {
           <Grid item xs={12} md={1.8}>
             <Autocomplete
               size="small"
+              autoHighlight
               options={accountAutocompleteOptions}
               value={selectedAccountOption}
               inputValue={accountInput}

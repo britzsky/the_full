@@ -28,6 +28,7 @@ import LoadingScreen from "layouts/loading/loadingscreen";
 import Swal from "sweetalert2";
 import PropTypes from "prop-types";
 import useSharedAccountFilter from "./useSharedAccountFilter";
+import { enforceBizNoEditable, formatBizNo } from "./bizNoEditable";
 import { API_BASE_URL } from "config";
 import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
 import useCorporateCardData from "./HeadOfficeCorporateCardTabData";
@@ -196,7 +197,11 @@ const DETAIL_NUMBER_KEYS = ["qty", "amount", "unitPrice"];
 const DETAIL_SELECT_KEYS = ["taxType", "itemType"];
 
 const getFileKind = (pathOrUrl) => {
-  const ext = String(pathOrUrl || "").split("?")[0].split(".").pop().toLowerCase();
+  const ext = String(pathOrUrl || "")
+    .split("?")[0]
+    .split(".")
+    .pop()
+    .toLowerCase();
   if (ext === "pdf") return "pdf";
   return "image";
 };
@@ -478,8 +483,15 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
   // 집계표 비교 모달 열림 여부
   const [tallyCompareOpen, setTallyCompareOpen] = useState(false);
 
-  const { isLocked, isAutoLocked, isOverride, canOverride, toggleOverride, overrideLoading, revokeOverride } =
-    useAccountingMonthLock({ accountId: selectedAccountId, year, month, type: 2 }); // 2: 본사 법인카드
+  const {
+    isLocked,
+    isAutoLocked,
+    isOverride,
+    canOverride,
+    toggleOverride,
+    overrideLoading,
+    revokeOverride,
+  } = useAccountingMonthLock({ accountId: selectedAccountId, year, month, type: 2 }); // 2: 본사 법인카드
 
   // 상품구분 필터 상태
   const [itemTypeFilter, setItemTypeFilter] = useState("0");
@@ -597,11 +609,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
         return;
       }
     },
-    [
-      waitForNextPaint,
-      triggerMasterRowClickBySaleId,
-      scrollMasterRowIntoViewBySaleId,
-    ]
+    [waitForNextPaint, triggerMasterRowClickBySaleId, scrollMasterRowIntoViewBySaleId]
   );
 
   // 영수증 아이콘 기본 색상(정상 상태)
@@ -756,54 +764,57 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
   );
 
   // 상단 결제내역 조회(중복 방지 포함)
-  const handleFetchMaster = useCallback(async (opts = {}) => {
-    const force = !!opts.force;
-    const silent = !!opts.silent;
-    const accountId = String(opts.account_id ?? selectedAccountId ?? "").trim();
-    if (!accountId) return;
-    const key = `${accountId}|${year}|${month}|${itemTypeFilter}`;
-    const inflight = masterFetchStateRef.current;
+  const handleFetchMaster = useCallback(
+    async (opts = {}) => {
+      const force = !!opts.force;
+      const silent = !!opts.silent;
+      const accountId = String(opts.account_id ?? selectedAccountId ?? "").trim();
+      if (!accountId) return;
+      const key = `${accountId}|${year}|${month}|${itemTypeFilter}`;
+      const inflight = masterFetchStateRef.current;
 
-    if (!force && inflight.promise && inflight.key === key) {
-      await inflight.promise;
-      return;
-    }
-
-    const fetchTask = async () => {
-      const fetchedRows =
-        (await fetchHeadOfficeCorporateCardPaymentList({
-          year,
-          month,
-          account_id: accountId,
-          itemType: itemTypeFilter,
-          setState: false,
-        })) || [];
-
-      const filteredRows = await filterMasterRowsByItemType(fetchedRows);
-      if (masterFetchStateRef.current.key !== key) return;
-      setPaymentRows(filteredRows);
-    };
-    const requestPromise = silent ? fetchTask() : withLoading(fetchTask);
-    masterFetchStateRef.current = { key, promise: requestPromise };
-
-    try {
-      await requestPromise;
-    } finally {
-      const cur = masterFetchStateRef.current;
-      if (cur.promise === requestPromise) {
-        masterFetchStateRef.current = { key, promise: null };
+      if (!force && inflight.promise && inflight.key === key) {
+        await inflight.promise;
+        return;
       }
-    }
-  }, [
-    fetchHeadOfficeCorporateCardPaymentList,
-    withLoading,
-    year,
-    month,
-    selectedAccountId,
-    itemTypeFilter,
-    filterMasterRowsByItemType,
-    setPaymentRows,
-  ]);
+
+      const fetchTask = async () => {
+        const fetchedRows =
+          (await fetchHeadOfficeCorporateCardPaymentList({
+            year,
+            month,
+            account_id: accountId,
+            itemType: itemTypeFilter,
+            setState: false,
+          })) || [];
+
+        const filteredRows = await filterMasterRowsByItemType(fetchedRows);
+        if (masterFetchStateRef.current.key !== key) return;
+        setPaymentRows(filteredRows);
+      };
+      const requestPromise = silent ? fetchTask() : withLoading(fetchTask);
+      masterFetchStateRef.current = { key, promise: requestPromise };
+
+      try {
+        await requestPromise;
+      } finally {
+        const cur = masterFetchStateRef.current;
+        if (cur.promise === requestPromise) {
+          masterFetchStateRef.current = { key, promise: null };
+        }
+      }
+    },
+    [
+      fetchHeadOfficeCorporateCardPaymentList,
+      withLoading,
+      year,
+      month,
+      selectedAccountId,
+      itemTypeFilter,
+      filterMasterRowsByItemType,
+      setPaymentRows,
+    ]
+  );
 
   // 미저장 변경 여부 확인: 신규행(isNew), 강제빨간행(isForcedRed), 셀변경(__dirty) 모두 포함
   const hasDirtyRowsEarly = useCallback(() => {
@@ -811,7 +822,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
     if (detailRows.some((r) => r.__dirty || r.isNew || r.isForcedRed)) return true;
     // 누적 보관소에 저장된 다른 sale_id의 변경분 존재 여부
     for (const saved of pendingDetailMap.values()) {
-      const arr = Array.isArray(saved) ? saved : (saved?.rows ?? []);
+      const arr = Array.isArray(saved) ? saved : saved?.rows ?? [];
       if (arr.some((r) => r.__dirty || r.isNew || r.isForcedRed)) return true;
     }
     return false;
@@ -838,74 +849,83 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
   });
 
   // 연도 변경: 미저장 변경사항 있으면 저장/취소/중단 확인
-  const handleYearChange = useCallback(async (newYear) => {
-    if (hasDirtyRowsEarly()) {
-      const result = await Swal.fire({
-        title: "미저장 변경사항이 있습니다.",
-        text: "저장 후 이동하시겠습니까?",
-        icon: "warning",
-        showCancelButton: true,
-        showDenyButton: true,
-        confirmButtonText: "저장 후 이동",
-        denyButtonText: "취소 후 이동",
-        cancelButtonText: "취소",
-        confirmButtonColor: "#1976d2",
-        denyButtonColor: "#e53935",
-        cancelButtonColor: "#9e9e9e",
-      });
-      if (result.isDismissed) return; // 취소: 아무것도 하지 않고 그대로 유지
-      if (result.isConfirmed) await saveAllRef.current?.(); // 저장 후 이동: 저장 실행 후 연도 변경
-      // result.isDenied(취소 후 이동): 변경사항 무시하고 바로 연도 변경
-    }
-    setYear(newYear);
-  }, [hasDirtyRowsEarly]);
+  const handleYearChange = useCallback(
+    async (newYear) => {
+      if (hasDirtyRowsEarly()) {
+        const result = await Swal.fire({
+          title: "미저장 변경사항이 있습니다.",
+          text: "저장 후 이동하시겠습니까?",
+          icon: "warning",
+          showCancelButton: true,
+          showDenyButton: true,
+          confirmButtonText: "저장 후 이동",
+          denyButtonText: "취소 후 이동",
+          cancelButtonText: "취소",
+          confirmButtonColor: "#1976d2",
+          denyButtonColor: "#e53935",
+          cancelButtonColor: "#9e9e9e",
+        });
+        if (result.isDismissed) return; // 취소: 아무것도 하지 않고 그대로 유지
+        if (result.isConfirmed) await saveAllRef.current?.(); // 저장 후 이동: 저장 실행 후 연도 변경
+        // result.isDenied(취소 후 이동): 변경사항 무시하고 바로 연도 변경
+      }
+      setYear(newYear);
+    },
+    [hasDirtyRowsEarly]
+  );
 
   // 월 변경: 미저장 변경사항 있으면 저장/취소/중단 확인
-  const handleMonthChange = useCallback(async (newMonth) => {
-    if (hasDirtyRowsEarly()) {
-      const result = await Swal.fire({
-        title: "미저장 변경사항이 있습니다.",
-        text: "저장 후 이동하시겠습니까?",
-        icon: "warning",
-        showCancelButton: true,
-        showDenyButton: true,
-        confirmButtonText: "저장 후 이동",
-        denyButtonText: "취소 후 이동",
-        cancelButtonText: "취소",
-        confirmButtonColor: "#1976d2",
-        denyButtonColor: "#e53935",
-        cancelButtonColor: "#9e9e9e",
-      });
-      if (result.isDismissed) return; // 취소: 아무것도 하지 않고 그대로 유지
-      if (result.isConfirmed) await saveAllRef.current?.(); // 저장 후 이동: 저장 실행 후 월 변경
-      // result.isDenied(취소 후 이동): 변경사항 무시하고 바로 월 변경
-    }
-    setMonth(newMonth);
-  }, [hasDirtyRowsEarly]);
+  const handleMonthChange = useCallback(
+    async (newMonth) => {
+      if (hasDirtyRowsEarly()) {
+        const result = await Swal.fire({
+          title: "미저장 변경사항이 있습니다.",
+          text: "저장 후 이동하시겠습니까?",
+          icon: "warning",
+          showCancelButton: true,
+          showDenyButton: true,
+          confirmButtonText: "저장 후 이동",
+          denyButtonText: "취소 후 이동",
+          cancelButtonText: "취소",
+          confirmButtonColor: "#1976d2",
+          denyButtonColor: "#e53935",
+          cancelButtonColor: "#9e9e9e",
+        });
+        if (result.isDismissed) return; // 취소: 아무것도 하지 않고 그대로 유지
+        if (result.isConfirmed) await saveAllRef.current?.(); // 저장 후 이동: 저장 실행 후 월 변경
+        // result.isDenied(취소 후 이동): 변경사항 무시하고 바로 월 변경
+      }
+      setMonth(newMonth);
+    },
+    [hasDirtyRowsEarly]
+  );
 
   // 거래처 선택(드롭다운/엔터): 미저장 변경사항 있으면 저장/취소/중단 확인
-  const handleAccountSelect = useCallback(async (newAccountId) => {
-    if (!newAccountId) return;
-    if (hasDirtyRowsEarly()) {
-      const result = await Swal.fire({
-        title: "미저장 변경사항이 있습니다.",
-        text: "저장 후 이동하시겠습니까?",
-        icon: "warning",
-        showCancelButton: true,
-        showDenyButton: true,
-        confirmButtonText: "저장 후 이동",
-        denyButtonText: "취소 후 이동",
-        cancelButtonText: "취소",
-        confirmButtonColor: "#1976d2",
-        denyButtonColor: "#e53935",
-        cancelButtonColor: "#9e9e9e",
-      });
-      if (result.isDismissed) return; // 취소: 아무것도 하지 않고 그대로 유지
-      if (result.isConfirmed) await saveAllRef.current?.(); // 저장 후 이동: 저장 실행 후 거래처 변경
-      // result.isDenied(취소 후 이동): 변경사항 무시하고 바로 거래처 변경
-    }
-    setSelectedAccountId(newAccountId);
-  }, [hasDirtyRowsEarly]);
+  const handleAccountSelect = useCallback(
+    async (newAccountId) => {
+      if (!newAccountId) return;
+      if (hasDirtyRowsEarly()) {
+        const result = await Swal.fire({
+          title: "미저장 변경사항이 있습니다.",
+          text: "저장 후 이동하시겠습니까?",
+          icon: "warning",
+          showCancelButton: true,
+          showDenyButton: true,
+          confirmButtonText: "저장 후 이동",
+          denyButtonText: "취소 후 이동",
+          cancelButtonText: "취소",
+          confirmButtonColor: "#1976d2",
+          denyButtonColor: "#e53935",
+          cancelButtonColor: "#9e9e9e",
+        });
+        if (result.isDismissed) return; // 취소: 아무것도 하지 않고 그대로 유지
+        if (result.isConfirmed) await saveAllRef.current?.(); // 저장 후 이동: 저장 실행 후 거래처 변경
+        // result.isDenied(취소 후 이동): 변경사항 무시하고 바로 거래처 변경
+      }
+      setSelectedAccountId(newAccountId);
+    },
+    [hasDirtyRowsEarly]
+  );
 
   // 조회 버튼 클릭 시 상단 초기화 후 재조회
   const handleSearchMaster = useCallback(async () => {
@@ -1017,23 +1037,26 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
   }, [accountOptions, selectedAccountId]);
 
   // 입력 텍스트로 거래처 선택(Enter 키 처리)
-  const selectAccountByInput = useCallback(async (inputText) => {
-    const q = String(inputText ?? accountInputRef.current ?? "").trim();
-    if (!q) return;
-    const list = accountOptions || [];
-    const qLower = q.toLowerCase();
-    const exact = list.find((o) => String(o?.label || "").toLowerCase() === qLower);
-    const partial =
-      exact ||
-      list.find((o) =>
-        String(o?.label || "")
-          .toLowerCase()
-          .includes(qLower)
-      );
-    if (partial) {
-      await handleAccountSelect(partial.value);
-    }
-  }, [accountOptions, handleAccountSelect]);
+  const selectAccountByInput = useCallback(
+    async (inputText) => {
+      const q = String(inputText ?? accountInputRef.current ?? "").trim();
+      if (!q) return;
+      const list = accountOptions || [];
+      const qLower = q.toLowerCase();
+      const exact = list.find((o) => String(o?.label || "").toLowerCase() === qLower);
+      const partial =
+        exact ||
+        list.find((o) =>
+          String(o?.label || "")
+            .toLowerCase()
+            .includes(qLower)
+        );
+      if (partial) {
+        await handleAccountSelect(partial.value);
+      }
+    },
+    [accountOptions, handleAccountSelect]
+  );
 
   // 서버 paymentRows 갱신 시 masterRows 병합 처리
   useEffect(() => {
@@ -1072,10 +1095,10 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
       const merged = forceSync
         ? serverRows
         : serverRows.map((sr) => {
-          const sid = String(sr?.sale_id || "").trim();
-          const local = sid ? prevLocalMap.get(sid) : null;
-          return local ? { ...sr, ...local } : sr;
-        });
+            const sid = String(sr?.sale_id || "").trim();
+            const local = sid ? prevLocalMap.get(sid) : null;
+            return local ? { ...sr, ...local } : sr;
+          });
 
       forceServerSyncRef.current = false;
 
@@ -1161,44 +1184,41 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
       prev.map((r, i) =>
         i === rowIndex
           ? {
-            ...r,
-            [key]: value,
-            __dirty: true,
-            __receiptImageDirty: false,
-            ...(MASTER_AUTO_CALC_KEYS.includes(key) ? { __manualMasterAmount: true } : {}),
-          }
+              ...r,
+              [key]: value,
+              __dirty: true,
+              __receiptImageDirty: false,
+              ...(MASTER_AUTO_CALC_KEYS.includes(key) ? { __manualMasterAmount: true } : {}),
+            }
           : r
       )
     );
   }, []);
 
   // 하단 셀 값 변경 처리
-  const handleDetailCellChange = useCallback(
-    (rowIndex, key, value) => {
-      if (isLocked) return;
-      const nextRaw = typeof value === "string" ? value.replace(/\u00A0/g, " ").trim() : value;
+  const handleDetailCellChange = useCallback((rowIndex, key, value) => {
+    if (isLocked) return;
+    const nextRaw = typeof value === "string" ? value.replace(/\u00A0/g, " ").trim() : value;
 
-      setDetailRows((prev) => {
-        const curRow = prev[rowIndex];
-        if (!curRow) return prev;
+    setDetailRows((prev) => {
+      const curRow = prev[rowIndex];
+      if (!curRow) return prev;
 
-        const curVal = curRow[key] ?? "";
-        if (isDetailFieldSame(key, curVal, nextRaw)) return prev;
+      const curVal = curRow[key] ?? "";
+      if (isDetailFieldSame(key, curVal, nextRaw)) return prev;
 
-        const nextVal =
-          DETAIL_NUMBER_KEYS.includes(key) || DETAIL_SELECT_KEYS.includes(key)
-            ? parseNumMaybe(nextRaw) ?? 0
-            : nextRaw;
-        detailEditedRef.current = true;
-        return prev.map((r, i) => {
-          if (i !== rowIndex) return r;
-          const shouldClearCheck = key === "amount" && parseNumMaybe(nextVal) !== 0;
-          return { ...r, [key]: nextVal, ...(shouldClearCheck ? { __deleteChecked: false } : {}) };
-        });
+      const nextVal =
+        DETAIL_NUMBER_KEYS.includes(key) || DETAIL_SELECT_KEYS.includes(key)
+          ? parseNumMaybe(nextRaw) ?? 0
+          : nextRaw;
+      detailEditedRef.current = true;
+      return prev.map((r, i) => {
+        if (i !== rowIndex) return r;
+        const shouldClearCheck = key === "amount" && parseNumMaybe(nextVal) !== 0;
+        return { ...r, [key]: nextVal, ...(shouldClearCheck ? { __deleteChecked: false } : {}) };
       });
-    },
-    []
-  );
+    });
+  }, []);
 
   // 신규 상세행 우클릭 메뉴 닫기
   const closeDetailCtxMenu = useCallback(() => {
@@ -1209,16 +1229,19 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
     setMasterCtxMenu((prev) => ({ ...prev, open: false, rowIndex: null }));
   }, []);
 
-  const handleMasterRowContextMenu = useCallback((e, rowIndex) => {
-    if (isLocked) return;
-    e.preventDefault();
-    setMasterCtxMenu({
-      open: true,
-      mouseX: e.clientX,
-      mouseY: e.clientY,
-      rowIndex,
-    });
-  }, [isLocked]);
+  const handleMasterRowContextMenu = useCallback(
+    (e, rowIndex) => {
+      if (isLocked) return;
+      e.preventDefault();
+      setMasterCtxMenu({
+        open: true,
+        mouseX: e.clientX,
+        mouseY: e.clientY,
+        rowIndex,
+      });
+    },
+    [isLocked]
+  );
 
   const handleDeleteMasterRowData = useCallback(async () => {
     if (isLocked) return;
@@ -1270,53 +1293,59 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
   ]);
 
   // 상세행 우클릭 메뉴 열기 (신규행 + 저장된 행 모두)
-  const handleDetailRowContextMenu = useCallback((e, row, rowIndex) => {
-    if (isLocked) return;
-    const isNew = canDeleteNewDetailRow(row);
-    const isSaved = !row?.isNew && row?.idx != null;
-    if (!isNew && !isSaved) return;
-    e.preventDefault();
-    setDetailCtxMenu({
-      open: true,
-      mouseX: e.clientX,
-      mouseY: e.clientY,
-      rowIndex,
-    });
-  }, [isLocked]);
+  const handleDetailRowContextMenu = useCallback(
+    (e, row, rowIndex) => {
+      if (isLocked) return;
+      const isNew = canDeleteNewDetailRow(row);
+      const isSaved = !row?.isNew && row?.idx != null;
+      if (!isNew && !isSaved) return;
+      e.preventDefault();
+      setDetailCtxMenu({
+        open: true,
+        mouseX: e.clientX,
+        mouseY: e.clientY,
+        rowIndex,
+      });
+    },
+    [isLocked]
+  );
 
   // 신규 상세행 선택 삭제 처리
-  const handleDeleteNewDetailRow = useCallback((rowIndex) => {
-    if (isLocked) return;
-    if (rowIndex == null) return;
-    setDetailRows((prev) => {
-      const checkedIndexes = prev
-        .map((row, index) => (canDeleteNewDetailRow(row) && row.__deleteChecked ? index : -1))
-        .filter((index) => index >= 0);
-      const deleteIndexes =
-        checkedIndexes.length > 0
-          ? new Set(checkedIndexes)
-          : canDeleteNewDetailRow(prev?.[rowIndex])
+  const handleDeleteNewDetailRow = useCallback(
+    (rowIndex) => {
+      if (isLocked) return;
+      if (rowIndex == null) return;
+      setDetailRows((prev) => {
+        const checkedIndexes = prev
+          .map((row, index) => (canDeleteNewDetailRow(row) && row.__deleteChecked ? index : -1))
+          .filter((index) => index >= 0);
+        const deleteIndexes =
+          checkedIndexes.length > 0
+            ? new Set(checkedIndexes)
+            : canDeleteNewDetailRow(prev?.[rowIndex])
             ? new Set([rowIndex])
             : new Set();
-      if (deleteIndexes.size === 0) return prev;
-      detailEditedRef.current = true;
-      return prev.filter((_, i) => !deleteIndexes.has(i));
-    });
-    setOrigDetailRows((prev) => {
-      const checkedIndexes = detailRows
-        .map((row, index) => (canDeleteNewDetailRow(row) && row.__deleteChecked ? index : -1))
-        .filter((index) => index >= 0);
-      const deleteIndexes =
-        checkedIndexes.length > 0
-          ? new Set(checkedIndexes)
-          : canDeleteNewDetailRow(detailRows?.[rowIndex])
+        if (deleteIndexes.size === 0) return prev;
+        detailEditedRef.current = true;
+        return prev.filter((_, i) => !deleteIndexes.has(i));
+      });
+      setOrigDetailRows((prev) => {
+        const checkedIndexes = detailRows
+          .map((row, index) => (canDeleteNewDetailRow(row) && row.__deleteChecked ? index : -1))
+          .filter((index) => index >= 0);
+        const deleteIndexes =
+          checkedIndexes.length > 0
+            ? new Set(checkedIndexes)
+            : canDeleteNewDetailRow(detailRows?.[rowIndex])
             ? new Set([rowIndex])
             : new Set();
-      return deleteIndexes.size === 0 ? prev : prev.filter((_, i) => !deleteIndexes.has(i));
-    });
-    setDetailRenderKey((k) => k + 1);
-    closeDetailCtxMenu();
-  }, [closeDetailCtxMenu, detailRows]);
+        return deleteIndexes.size === 0 ? prev : prev.filter((_, i) => !deleteIndexes.has(i));
+      });
+      setDetailRenderKey((k) => k + 1);
+      closeDetailCtxMenu();
+    },
+    [closeDetailCtxMenu, detailRows]
+  );
 
   // 신규 상세행 삭제 체크 상태 변경
   const handleNewDetailCheckChange = useCallback((rowIndex, checked) => {
@@ -1333,7 +1362,10 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
     const rowIndex = detailCtxMenu.rowIndex;
     if (rowIndex == null) return;
     const row = detailRows?.[rowIndex];
-    if (!row) { closeDetailCtxMenu(); return; }
+    if (!row) {
+      closeDetailCtxMenu();
+      return;
+    }
 
     const payload = {
       idx: row.idx,
@@ -1352,7 +1384,11 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
           account_id: selectedAccountId,
           payment_dt: selectedMaster?.payment_dt ?? "",
         });
-        const refreshed = (fetchRes.data || []).map((r) => ({ ...r, isForcedRed: false, isNew: false }));
+        const refreshed = (fetchRes.data || []).map((r) => ({
+          ...r,
+          isForcedRed: false,
+          isNew: false,
+        }));
         setDetailRows(refreshed);
         setOrigDetailRows(refreshed);
         detailEditedRef.current = false;
@@ -1529,14 +1565,14 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
         prev.map((r, i) =>
           i === rowIndex
             ? {
-              ...r,
-              __dirty: true,
-              __receiptImageDirty: highlightReceiptOnly,
-              __imgTouchedAt: Date.now(),
-              __pendingFile: null,
-              __pendingPreviewUrl: "",
-              __pendingAt: 0,
-            }
+                ...r,
+                __dirty: true,
+                __receiptImageDirty: highlightReceiptOnly,
+                __imgTouchedAt: Date.now(),
+                __pendingFile: null,
+                __pendingPreviewUrl: "",
+                __pendingAt: 0,
+              }
             : r
         )
       );
@@ -1579,7 +1615,9 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
         if (res.status === 400 && savedRowPaymentDt && res.data?.["[거래일자]"]) {
           return Swal.fire({
             title: "날짜 불일치",
-            html: `결제일자(${savedRowPaymentDt})와 영수증에서 읽은 날짜(${toDateInputValue(res.data["[거래일자]"])})가 달라 저장하지 않았습니다.<br/>결제일자가 맞는지 확인해 주세요.`,
+            html: `결제일자(${savedRowPaymentDt})와 영수증에서 읽은 날짜(${toDateInputValue(
+              res.data["[거래일자]"]
+            )})가 달라 저장하지 않았습니다.<br/>결제일자가 맞는지 확인해 주세요.`,
             icon: "warning",
           });
         }
@@ -1874,20 +1912,28 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
       // 누적 보관소에 현재 하단 수정값 병합
       const fullDetailMap = new Map();
       for (const [k, v] of pendingDetailMap.entries()) {
-        const r = Array.isArray(v) ? v : (v?.rows ?? []);
-        const o = Array.isArray(v) ? [] : (v?.originalRows ?? []);
+        const r = Array.isArray(v) ? v : v?.rows ?? [];
+        const o = Array.isArray(v) ? [] : v?.originalRows ?? [];
         fullDetailMap.set(k, { rows: r, originalRows: o });
       }
       if (selectedSaleId && detailRows.length > 0) {
-        fullDetailMap.set(String(selectedSaleId), { rows: detailRows, originalRows: origDetailRows });
+        fullDetailMap.set(String(selectedSaleId), {
+          rows: detailRows,
+          originalRows: origDetailRows,
+        });
       }
 
       // 모든 sale_id의 하단 변경분 취합 + 마스터 합계 자동계산
       let allModifiedDetail = [];
       let currentMasterRows = masterRows || [];
 
-      for (const [saleId, { rows: savedDetailRows, originalRows: savedOriginalRows }] of fullDetailMap.entries()) {
-        const masterForSaleId = (masterRows || []).find((r) => String(r?.sale_id ?? "") === String(saleId));
+      for (const [
+        saleId,
+        { rows: savedDetailRows, originalRows: savedOriginalRows },
+      ] of fullDetailMap.entries()) {
+        const masterForSaleId = (masterRows || []).find(
+          (r) => String(r?.sale_id ?? "") === String(saleId)
+        );
         const topAccountId = masterForSaleId?.account_id ?? selectedMaster?.account_id ?? "";
         const topPaymentDt = masterForSaleId?.payment_dt ?? selectedMaster?.payment_dt ?? "";
 
@@ -1899,7 +1945,12 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
 
         const detailForSave = (savedDetailRows || [])
           .map((r) => {
-            const base = { ...cleanDetailRow(r), account_id: topAccountId, payment_dt: topPaymentDt, user_id: userId };
+            const base = {
+              ...cleanDetailRow(r),
+              account_id: topAccountId,
+              payment_dt: topPaymentDt,
+              user_id: userId,
+            };
             if (r?.isNew || isForcedRedRow(r)) return base;
             const itemId = String(r?.item_id ?? "");
             const o = itemId ? origMap.get(itemId) : null;
@@ -1933,7 +1984,10 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
           const buildMainPayload = () => {
             const payload = { ...normalizeMasterForSave(r), user_id: userId };
             // 기존 결제일자 전달
-            if (o?.payment_dt && toDateInputValue(o.payment_dt) !== toDateInputValue(r.payment_dt)) {
+            if (
+              o?.payment_dt &&
+              toDateInputValue(o.payment_dt) !== toDateInputValue(r.payment_dt)
+            ) {
               payload.orgPaymentDt = toDateInputValue(o.payment_dt);
             }
             return payload;
@@ -1964,9 +2018,13 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
           missingTax && missingItem
             ? "과세구분과 상품구분이"
             : missingTax
-              ? "과세구분이"
-              : "상품구분이";
-        return Swal.fire("저장 불가", `하단 상세 ${invalidRows.length}행에 ${missingMsg} 선택되지 않았습니다.\n선택 후 저장해주세요.`, "warning");
+            ? "과세구분이"
+            : "상품구분이";
+        return Swal.fire(
+          "저장 불가",
+          `하단 상세 ${invalidRows.length}행에 ${missingMsg} 선택되지 않았습니다.\n선택 후 저장해주세요.`,
+          "warning"
+        );
       }
 
       Swal.fire({
@@ -1982,7 +2040,9 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
         const form = new FormData();
         form.append(
           "payload",
-          new Blob([JSON.stringify({ main, item: allModifiedDetail })], { type: "application/json" })
+          new Blob([JSON.stringify({ main, item: allModifiedDetail })], {
+            type: "application/json",
+          })
         );
         pendings.forEach(({ r, idx }) => {
           const rowKey = String(r.sale_id || r.client_id || idx);
@@ -1992,16 +2052,18 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
           form.append(
             "fileMetas",
             new Blob(
-              [JSON.stringify({
-                rowKey,
-                sale_id: r.sale_id || "",
-                account_id: r.account_id || "",
-                payment_dt: r.payment_dt || "",
-                receipt_type: r.receipt_type || "",
-                cardNo: r.cardNo || "",
-                cardBrand: r.cardBrand || "",
-                user_id: userId,
-              })],
+              [
+                JSON.stringify({
+                  rowKey,
+                  sale_id: r.sale_id || "",
+                  account_id: r.account_id || "",
+                  payment_dt: r.payment_dt || "",
+                  receipt_type: r.receipt_type || "",
+                  cardNo: r.cardNo || "",
+                  cardBrand: r.cardBrand || "",
+                  user_id: userId,
+                }),
+              ],
               { type: "application/json" }
             )
           );
@@ -2024,10 +2086,20 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
 
       const nextMasterRows = (currentMasterRows || []).map((r) => {
         if (r.__pendingPreviewUrl) {
-          try { URL.revokeObjectURL(r.__pendingPreviewUrl); } catch (e) { /* ignore */ }
+          try {
+            URL.revokeObjectURL(r.__pendingPreviewUrl);
+          } catch (e) {
+            /* ignore */
+          }
         }
         const { __pendingFile, __pendingPreviewUrl, __pendingAt, __receiptImageDirty, ...rest } = r;
-        return { ...rest, __dirty: false, __receiptImageDirty: false, isNew: false, isForcedRed: false };
+        return {
+          ...rest,
+          __dirty: false,
+          __receiptImageDirty: false,
+          isNew: false,
+          isForcedRed: false,
+        };
       });
       setMasterRows(nextMasterRows);
       setOrigMasterRows(nextMasterRows.map((r) => ({ ...r })));
@@ -2075,7 +2147,6 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
   // ========================= ✅ "윈도우"처럼 이동 가능한 이미지 뷰어 =========================
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerId, setViewerId] = useState(null);
-
 
   // ✅ imageItems: pending(로컬) 우선, 없으면 서버 receipt_image
   const imageItems = useMemo(() => {
@@ -2130,14 +2201,11 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
     return i >= 0 ? i : 0;
   }, [viewerId, imageItems]);
 
-  const handleViewImage = useCallback(
-    (row, rowIndex) => {
-      const id = String(row.sale_id || row.client_id || rowIndex);
-      setViewerId(id);
-      setViewerOpen(true);
-    },
-    []
-  );
+  const handleViewImage = useCallback((row, rowIndex) => {
+    const id = String(row.sale_id || row.client_id || rowIndex);
+    setViewerId(id);
+    setViewerOpen(true);
+  }, []);
 
   const handleCloseViewer = useCallback(() => {
     setViewerOpen(false);
@@ -2296,9 +2364,18 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
   }, [masterRows]);
 
   // 상단 과세/부가세/면세 합계
-  const sumMasterTax = useMemo(() => (masterRows || []).reduce((acc, r) => acc + parseNumber(r?.tax), 0), [masterRows]);
-  const sumMasterVat = useMemo(() => (masterRows || []).reduce((acc, r) => acc + parseNumber(r?.vat), 0), [masterRows]);
-  const sumMasterTaxFree = useMemo(() => (masterRows || []).reduce((acc, r) => acc + parseNumber(r?.taxFree), 0), [masterRows]);
+  const sumMasterTax = useMemo(
+    () => (masterRows || []).reduce((acc, r) => acc + parseNumber(r?.tax), 0),
+    [masterRows]
+  );
+  const sumMasterVat = useMemo(
+    () => (masterRows || []).reduce((acc, r) => acc + parseNumber(r?.vat), 0),
+    [masterRows]
+  );
+  const sumMasterTaxFree = useMemo(
+    () => (masterRows || []).reduce((acc, r) => acc + parseNumber(r?.taxFree), 0),
+    [masterRows]
+  );
 
   // ✅ (추가) 하단 amount 합계(현재 선택된 상세 목록)
   const detailAmountSum = useMemo(() => {
@@ -2334,8 +2411,8 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
     const masterKey = selectedMaster.sale_id
       ? { type: "sale_id", value: String(selectedMaster.sale_id) }
       : selectedMaster.client_id
-        ? { type: "client_id", value: String(selectedMaster.client_id) }
-        : null;
+      ? { type: "client_id", value: String(selectedMaster.client_id) }
+      : null;
 
     if (!masterKey) return;
 
@@ -2423,8 +2500,8 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
   // 잠금 상태 변경 시 contentEditable DOM 직접 제어 (React 재조정 우회)
   useEffect(() => {
     const val = isLocked ? "false" : "true";
-    [masterWrapRef, detailWrapRef].forEach(ref => {
-      ref.current?.querySelectorAll("[contenteditable]").forEach(el => {
+    [masterWrapRef, detailWrapRef].forEach((ref) => {
+      ref.current?.querySelectorAll("[contenteditable]").forEach((el) => {
         el.setAttribute("contenteditable", val);
       });
     });
@@ -2461,6 +2538,10 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
             justifyContent: isMobile ? "flex-start" : "flex-end",
             alignItems: "stretch",
             gap: 1,
+            // 툴바 버튼·필터 박스 높이 (36px)
+            "& .MuiButton-root": { minHeight: 36, py: 0 },
+            "& .MuiOutlinedInput-root": { height: 36 },
+            "& .MuiSelect-select": { display: "flex", alignItems: "center", py: 0 },
           }}
         >
           {/* 조회 중인 거래처·연월의 집계표 금액과 비교하는 모달 열기 버튼 (툴바 줄 왼쪽 끝) */}
@@ -2520,7 +2601,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                   }
                 }}
                 sx={{
-                  "& .MuiInputBase-root": { height: 45, fontSize: 12 },
+                  "& .MuiInputBase-root": { height: 36, fontSize: 12 },
                   "& .MuiInputLabel-root": { fontSize: 12 },
                   "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
                 }}
@@ -2612,8 +2693,11 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
               borderRadius: 1,
             }}
           >
-            <Typography sx={{ fontSize: 13, color: isOverride ? "#e65100" : "#555", fontWeight: 700 }}>
-              🔒 {year}년 {month}월은 마감되어 편집이 제한됩니다.{isOverride ? "  (수정권한 부여됨)" : ""}
+            <Typography
+              sx={{ fontSize: 13, color: isOverride ? "#e65100" : "#555", fontWeight: 700 }}
+            >
+              🔒 {year}년 {month}월은 마감되어 편집이 제한됩니다.
+              {isOverride ? "  (수정권한 부여됨)" : ""}
             </Typography>
           </Box>
         )}
@@ -2633,20 +2717,31 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
         {/* ========================= 상단(50%) 결제내역 ========================= */}
         <MDBox
           ref={masterWrapRef}
-          onKeyDown={isLocked ? (e) => { e.preventDefault(); e.stopPropagation(); } : undefined}
-          onMouseDown={isLocked ? (e) => {
-            const t = e.target;
-            if (
-              t.tagName === "INPUT" ||
-              t.tagName === "TEXTAREA" ||
-              t.tagName === "SELECT" ||
-              t.isContentEditable ||
-              t.closest(".MuiSelect-root") ||
-              t.closest(".MuiInputBase-root")
-            ) {
-              e.preventDefault();
-            }
-          } : undefined}
+          onKeyDown={
+            isLocked
+              ? (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }
+              : undefined
+          }
+          onMouseDown={
+            isLocked
+              ? (e) => {
+                  const t = e.target;
+                  if (
+                    t.tagName === "INPUT" ||
+                    t.tagName === "TEXTAREA" ||
+                    t.tagName === "SELECT" ||
+                    t.isContentEditable ||
+                    t.closest(".MuiSelect-root") ||
+                    t.closest(".MuiInputBase-root")
+                  ) {
+                    e.preventDefault();
+                  }
+                }
+              : undefined
+          }
           sx={{
             flex: 1,
             minHeight: isMobileTablet ? splitPanelMinHeight : 0,
@@ -2655,10 +2750,11 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
             border: "1px solid #ddd",
             borderRadius: 1,
             ...(isLocked && {
-              "& input, & textarea, & .MuiSelect-select, & .MuiInputBase-root, & .MuiCheckbox-root": {
-                pointerEvents: "none",
-                cursor: "default",
-              },
+              "& input, & textarea, & .MuiSelect-select, & .MuiInputBase-root, & .MuiCheckbox-root":
+                {
+                  pointerEvents: "none",
+                  cursor: "default",
+                },
             }),
             "& table": {
               borderCollapse: "separate",
@@ -2699,7 +2795,9 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
             "& td[contenteditable]::-webkit-scrollbar": { display: "none" },
           }}
         >
-                    <table key={`master-${selectedAccountId}-${year}-${month}-${itemTypeFilter}-${masterRenderKey}`}>
+          <table
+            key={`master-${selectedAccountId}-${year}-${month}-${itemTypeFilter}-${masterRenderKey}`}
+          >
             <thead>
               <tr>
                 {masterColumns.map((c) => (
@@ -2713,243 +2811,291 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
             <tbody>
               {masterRows.length === 0 ? (
                 <tr>
-                  <td colSpan={masterColumns.length} style={{ textAlign: "center", padding: "12px" }}>
+                  <td
+                    colSpan={masterColumns.length}
+                    style={{ textAlign: "center", padding: "12px" }}
+                  >
                     데이터가 없습니다. 조회 조건을 선택한 후 [조회] 버튼을 눌러주세요.
                   </td>
                 </tr>
-              ) : masterRows.map((row, rowIndex) => (
-                <tr
-                  key={row.sale_id || row.client_id || rowIndex}
-                  data-sale-id={String(row.sale_id || "")}
-                  style={{
-                    background:
-                      selectedMaster?.sale_id && selectedMaster?.sale_id === row.sale_id && row.sale_id
-                        ? "#d3f0ff"
-                        : "white",
-                    cursor: "pointer",
-                  }}
-                  onClick={() => handleMasterRowClick(row, rowIndex)}
-                  onContextMenu={(ev) => handleMasterRowContextMenu(ev, rowIndex)}
-                >
-                  {masterColumns.map((c) => {
-                    const key = c.key;
+              ) : (
+                masterRows.map((row, rowIndex) => (
+                  <tr
+                    key={row.sale_id || row.client_id || rowIndex}
+                    data-sale-id={String(row.sale_id || "")}
+                    style={{
+                      background:
+                        selectedMaster?.sale_id &&
+                        selectedMaster?.sale_id === row.sale_id &&
+                        row.sale_id
+                          ? "#d3f0ff"
+                          : "white",
+                      cursor: "pointer",
+                    }}
+                    onClick={() => handleMasterRowClick(row, rowIndex)}
+                    onContextMenu={(ev) => handleMasterRowContextMenu(ev, rowIndex)}
+                  >
+                    {masterColumns.map((c) => {
+                      const key = c.key;
 
-                    const rawVal = row[key] ?? "";
-                    const val = MASTER_NUMBER_KEYS.includes(key) ? formatNumber(rawVal) : rawVal;
-                    const origRow = origMasterRows[rowIndex] || {};
+                      const rawVal = row[key] ?? "";
+                      const val = MASTER_NUMBER_KEYS.includes(key) ? formatNumber(rawVal) : rawVal;
+                      const origRow = origMasterRows[rowIndex] || {};
 
-                    const pending = isPendingRow(row);
-                    const hasDetailDirty = row.sale_id ? dirtyDetailSaleIds.has(String(row.sale_id)) : false;
+                      const pending = isPendingRow(row);
+                      const hasDetailDirty = row.sale_id
+                        ? dirtyDetailSaleIds.has(String(row.sale_id))
+                        : false;
 
-                    // ✅ 변경여부
-                    const changed = hasDetailDirty ? true : isMasterCellChanged(row, origRow, key);
+                      // ✅ 변경여부
+                      const changed = hasDetailDirty
+                        ? true
+                        : isMasterCellChanged(row, origRow, key);
 
-                    if (key === "account_id") {
-                      const acctName =
-                        accountNameById.get(String(row.account_id)) || String(row.account_id || "");
-                      return (
-                        <td
-                          key={key}
-                          style={fixedColStyle(c.size, {
-                            color: changed ? "red" : "#111",
-                            backgroundColor: "rgba(0,0,0,0.03)",
-                            cursor: "default",
-                          })}
-                          title="거래처는 수정할 수 없습니다."
-                        >
-                          {acctName}
-                        </td>
-                      );
-                    }
-
-                    if (key === "payment_dt") {
-                      const dateVal = toDateInputValue(rawVal);
-                      return (
-                        <td key={key} style={fixedColStyle(c.size)}>
-                          <KoreanDateField
-                            size="small"
-                            fullWidth
-                            value={dateVal}
-                            onClick={(ev) => ev.stopPropagation()}
-                            onChange={(e) =>
-                              handleMasterCellChange(rowIndex, "payment_dt", e.target.value)
-                            }
-                            sx={{
-                              "& input": {
-                                fontSize: 12,
-                                height: 14,
-                                padding: "6px 8px",
-                                color: changed ? "red" : "black",
-                              },
-                            }}
-                            inputProps={{ style: { textAlign: "center" } }}
-                          />
-                        </td>
-                      );
-                    }
-
-                    if (key === "cardNo") {
-                      const options = cardsAll || [];
-                      const disabled = options.length === 0;
-
-                      return (
-                        <td key={key} style={fixedColStyle(c.size)}>
-                          <Select
-                            size="small"
-                            fullWidth
-                            value={onlyDigits(row.cardNo) || ""}
-                            renderValue={(selected) => {
-                              const d = onlyDigits(selected);
-                              return d ? maskCardNo(d) : "카드 선택";
-                            }}
-                            onChange={(e) => handleCardSelect(rowIndex, e.target.value)}
-                            onClick={(ev) => ev.stopPropagation()}
-                            displayEmpty
-                            disabled={disabled}
-                            sx={{ fontSize: 12, height: 28 }}
+                      if (key === "account_id") {
+                        const acctName =
+                          accountNameById.get(String(row.account_id)) ||
+                          String(row.account_id || "");
+                        return (
+                          <td
+                            key={key}
+                            style={fixedColStyle(c.size, {
+                              color: changed ? "red" : "#111",
+                              backgroundColor: "rgba(0,0,0,0.03)",
+                              cursor: "default",
+                            })}
+                            title="거래처는 수정할 수 없습니다."
                           >
-                            <MenuItem value="">
-                              <em>{disabled ? "등록된 카드 없음" : "카드 선택"}</em>
-                            </MenuItem>
+                            {acctName}
+                          </td>
+                        );
+                      }
 
-                            {options.map((opt) => (
-                              <MenuItem
-                                key={`${opt.card_brand}-${opt.card_no}`}
-                                value={opt.card_no}
-                              >
-                                {opt.card_brand} / {maskCardNo(opt.card_no)}
-                              </MenuItem>
-                            ))}
-                          </Select>
-                        </td>
-                      );
-                    }
-
-                    if (key === "cardBrand") {
-                      return (
-                        <td key={key} style={fixedColStyle(c.size, { color: changed ? "red" : "black" })}>
-                          {row.cardBrand || ""}
-                        </td>
-                      );
-                    }
-
-                    // ✅ 영수증타입 Select
-                    if (key === "receipt_type") {
-                      return (
-                        <td key={key} style={fixedColStyle(c.size)}>
-                          <Select
-                            size="small"
-                            fullWidth
-                            value={normalizeReceiptTypeVal(row.receipt_type)}
-                            onChange={(e) =>
-                              handleMasterCellChange(
-                                rowIndex,
-                                "receipt_type",
-                                normalizeReceiptTypeVal(e.target.value)
-                              )
-                            }
-                            onClick={(ev) => ev.stopPropagation()}
-                            displayEmpty
-                            sx={{
-                              fontSize: 12,
-                              height: 28,
-                              "& .MuiSelect-select": { color: changed ? "red" : "black" },
-                              "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
-                            }}
-                          >
-                            {RECEIPT_TYPES.map((opt) => (
-                              <MenuItem key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </MenuItem>
-                            ))}
-                          </Select>
-                        </td>
-                      );
-                    }
-
-                    if (key === "receipt_image") {
-                      const has = !!rawVal;
-                      const stableKey = String(row.sale_id || row.client_id || rowIndex);
-                      const inputId = `receipt-${stableKey}`;
-                      const hasPending = pending;
-
-                      const iconColor = changed ? "red" : normalIconColor;
-
-                      return (
-                        <td key={key} style={fixedColStyle(c.size)}>
-                          <Box
-                            sx={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              gap: 0.5,
-                              width: "100%",
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            <input
-                              type="file"
-                              accept="image/*"
-                              id={inputId}
-                              disabled={isLocked}
-                              style={{ display: "none" }}
-                              ref={(el) => {
-                                if (el) fileInputRefs.current[inputId] = el;
+                      if (key === "payment_dt") {
+                        const dateVal = toDateInputValue(rawVal);
+                        return (
+                          <td key={key} style={fixedColStyle(c.size)}>
+                            <KoreanDateField
+                              size="small"
+                              fullWidth
+                              value={dateVal}
+                              onClick={(ev) => ev.stopPropagation()}
+                              onChange={(e) =>
+                                handleMasterCellChange(rowIndex, "payment_dt", e.target.value)
+                              }
+                              sx={{
+                                "& input": {
+                                  fontSize: 12,
+                                  height: 14,
+                                  padding: "6px 8px",
+                                  color: changed ? "red" : "black",
+                                },
                               }}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                e.currentTarget.value = ""; // ✅ 파일창 뜨기 직전에 초기화 (같은 파일도 change 뜸)
-                              }}
-                              onChange={(e) => {
-                                e.stopPropagation();
-                                const f = e.target.files?.[0];
-                                console.log("file picked:", f);
-                                e.currentTarget.value = ""; // ✅ 이것도 빈 문자열로
-                                if (!f) return;
-                                handleImageUpload(f, rowIndex);
-                              }}
+                              inputProps={{ style: { textAlign: "center" } }}
                             />
+                          </td>
+                        );
+                      }
 
-                            {has ? (
-                              <>
-                                <Tooltip title={hasPending ? "대기파일 다운로드" : "다운로드"}>
-                                  <span>
+                      if (key === "cardNo") {
+                        const options = cardsAll || [];
+                        const disabled = options.length === 0;
+
+                        return (
+                          <td key={key} style={fixedColStyle(c.size)}>
+                            <Select
+                              size="small"
+                              fullWidth
+                              value={onlyDigits(row.cardNo) || ""}
+                              renderValue={(selected) => {
+                                const d = onlyDigits(selected);
+                                return d ? maskCardNo(d) : "카드 선택";
+                              }}
+                              onChange={(e) => handleCardSelect(rowIndex, e.target.value)}
+                              onClick={(ev) => ev.stopPropagation()}
+                              displayEmpty
+                              disabled={disabled}
+                              sx={{ fontSize: 12, height: 28 }}
+                            >
+                              <MenuItem value="">
+                                <em>{disabled ? "등록된 카드 없음" : "카드 선택"}</em>
+                              </MenuItem>
+
+                              {options.map((opt) => (
+                                <MenuItem
+                                  key={`${opt.card_brand}-${opt.card_no}`}
+                                  value={opt.card_no}
+                                >
+                                  {opt.card_brand} / {maskCardNo(opt.card_no)}
+                                </MenuItem>
+                              ))}
+                            </Select>
+                          </td>
+                        );
+                      }
+
+                      if (key === "cardBrand") {
+                        return (
+                          <td
+                            key={key}
+                            style={fixedColStyle(c.size, { color: changed ? "red" : "black" })}
+                          >
+                            {row.cardBrand || ""}
+                          </td>
+                        );
+                      }
+
+                      // ✅ 영수증타입 Select
+                      if (key === "receipt_type") {
+                        return (
+                          <td key={key} style={fixedColStyle(c.size)}>
+                            <Select
+                              size="small"
+                              fullWidth
+                              value={normalizeReceiptTypeVal(row.receipt_type)}
+                              onChange={(e) =>
+                                handleMasterCellChange(
+                                  rowIndex,
+                                  "receipt_type",
+                                  normalizeReceiptTypeVal(e.target.value)
+                                )
+                              }
+                              onClick={(ev) => ev.stopPropagation()}
+                              displayEmpty
+                              sx={{
+                                fontSize: 12,
+                                height: 28,
+                                "& .MuiSelect-select": { color: changed ? "red" : "black" },
+                                "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
+                              }}
+                            >
+                              {RECEIPT_TYPES.map((opt) => (
+                                <MenuItem key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </MenuItem>
+                              ))}
+                            </Select>
+                          </td>
+                        );
+                      }
+
+                      if (key === "receipt_image") {
+                        const has = !!rawVal;
+                        const stableKey = String(row.sale_id || row.client_id || rowIndex);
+                        const inputId = `receipt-${stableKey}`;
+                        const hasPending = pending;
+
+                        const iconColor = changed ? "red" : normalIconColor;
+
+                        return (
+                          <td key={key} style={fixedColStyle(c.size)}>
+                            <Box
+                              sx={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: 0.5,
+                                width: "100%",
+                                flexWrap: "wrap",
+                              }}
+                            >
+                              <input
+                                type="file"
+                                accept="image/*"
+                                id={inputId}
+                                disabled={isLocked}
+                                style={{ display: "none" }}
+                                ref={(el) => {
+                                  if (el) fileInputRefs.current[inputId] = el;
+                                }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  e.currentTarget.value = ""; // ✅ 파일창 뜨기 직전에 초기화 (같은 파일도 change 뜸)
+                                }}
+                                onChange={(e) => {
+                                  e.stopPropagation();
+                                  const f = e.target.files?.[0];
+                                  console.log("file picked:", f);
+                                  e.currentTarget.value = ""; // ✅ 이것도 빈 문자열로
+                                  if (!f) return;
+                                  handleImageUpload(f, rowIndex);
+                                }}
+                              />
+
+                              {has ? (
+                                <>
+                                  <Tooltip title={hasPending ? "대기파일 다운로드" : "다운로드"}>
+                                    <span>
+                                      <IconButton
+                                        size="small"
+                                        sx={{ color: iconColor }}
+                                        onClick={(ev) => {
+                                          ev.stopPropagation();
+
+                                          if (row.__pendingPreviewUrl) {
+                                            downloadBySrc(
+                                              row.__pendingPreviewUrl,
+                                              `receipt_pending_${row.sale_id || rowIndex}.jpg`
+                                            );
+                                            return;
+                                          }
+
+                                          handleDownloadServerPath(rawVal, row.__imgTouchedAt);
+                                        }}
+                                      >
+                                        <DownloadIcon fontSize="small" />
+                                      </IconButton>
+                                    </span>
+                                  </Tooltip>
+
+                                  <Tooltip
+                                    title={hasPending ? "미리보기(대기파일)" : "미리보기(창)"}
+                                  >
                                     <IconButton
                                       size="small"
                                       sx={{ color: iconColor }}
                                       onClick={(ev) => {
                                         ev.stopPropagation();
-
-                                        if (row.__pendingPreviewUrl) {
-                                          downloadBySrc(
-                                            row.__pendingPreviewUrl,
-                                            `receipt_pending_${row.sale_id || rowIndex}.jpg`
-                                          );
-                                          return;
-                                        }
-
-                                        handleDownloadServerPath(rawVal, row.__imgTouchedAt);
+                                        handleViewImage(row, rowIndex);
                                       }}
                                     >
-                                      <DownloadIcon fontSize="small" />
+                                      <ImageSearchIcon fontSize="small" />
                                     </IconButton>
-                                  </span>
-                                </Tooltip>
+                                  </Tooltip>
 
-                                <Tooltip title={hasPending ? "미리보기(대기파일)" : "미리보기(창)"}>
-                                  <IconButton
+                                  {/* ✅ label 제거하고 ref로 click */}
+                                  <MDButton
+                                    type="button"
                                     size="small"
-                                    sx={{ color: iconColor }}
+                                    color="info"
+                                    disabled={isLocked}
+                                    sx={{
+                                      minWidth: RECEIPT_UPLOAD_BTN_WIDTH,
+                                      width: RECEIPT_UPLOAD_BTN_WIDTH,
+                                      px: 0.5,
+                                      whiteSpace: "nowrap",
+                                    }}
                                     onClick={(ev) => {
+                                      ev.preventDefault();
                                       ev.stopPropagation();
-                                      handleViewImage(row, rowIndex);
+                                      if (!canOpenReceiptFilePicker(row)) return;
+                                      const el = fileInputRefs.current[inputId];
+                                      if (el) {
+                                        el.value = ""; // ✅ 반드시 빈 문자열로
+                                        el.click();
+                                      }
                                     }}
                                   >
-                                    <ImageSearchIcon fontSize="small" />
-                                  </IconButton>
-                                </Tooltip>
+                                    재업로드
+                                  </MDButton>
 
-                                {/* ✅ label 제거하고 ref로 click */}
+                                  {hasPending && (
+                                    <Typography variant="caption" sx={{ color: "red" }}>
+                                      대기중
+                                    </Typography>
+                                  )}
+                                </>
+                              ) : (
                                 <MDButton
                                   type="button"
                                   size="small"
@@ -2972,98 +3118,100 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                     }
                                   }}
                                 >
-                                  재업로드
+                                  업로드
                                 </MDButton>
+                              )}
+                            </Box>
+                          </td>
+                        );
+                      }
 
-                                {hasPending && (
-                                  <Typography variant="caption" sx={{ color: "red" }}>
-                                    대기중
-                                  </Typography>
-                                )}
-                              </>
-                            ) : (
-                              <MDButton
-                                type="button"
-                                size="small"
-                                color="info"
-                                disabled={isLocked}
-                                sx={{
-                                  minWidth: RECEIPT_UPLOAD_BTN_WIDTH,
-                                  width: RECEIPT_UPLOAD_BTN_WIDTH,
-                                  px: 0.5,
-                                  whiteSpace: "nowrap",
-                                }}
-                                onClick={(ev) => {
-                                  ev.preventDefault();
-                                  ev.stopPropagation();
-                                  if (!canOpenReceiptFilePicker(row)) return;
-                                  const el = fileInputRefs.current[inputId];
-                                  if (el) {
-                                    el.value = ""; // ✅ 반드시 빈 문자열로
-                                    el.click();
-                                  }
-                                }}
-                              >
-                                업로드
-                              </MDButton>
-                            )}
-                          </Box>
-                        </td>
-                      );
-                    }
+                      if (c.editable) {
+                        return (
+                          <td
+                            key={key}
+                            contentEditable={!isLocked}
+                            lang={key === "use_name" || key === "name" ? "ko" : undefined}
+                            spellCheck={key === "use_name" || key === "name" ? false : undefined}
+                            data-korean-input={
+                              key === "use_name" || key === "name" ? "true" : undefined
+                            }
+                            suppressContentEditableWarning
+                            style={fixedColStyle(c.size, {
+                              color: changed ? "red" : "black",
+                              imeMode: key === "use_name" || key === "name" ? "active" : undefined,
+                            })}
+                            inputMode={key === "bizNo" ? "numeric" : undefined}
+                            onFocus={(ev) => keepEditableTailVisible(ev.currentTarget)}
+                            onInput={(ev) => {
+                              // 사업자번호: 숫자만 남기고 000-00-00000 형식 (한글 조합 중엔 조합 끝난 뒤 정리)
+                              if (key === "bizNo" && !ev.nativeEvent.isComposing)
+                                enforceBizNoEditable(ev.currentTarget);
+                              keepEditableTailVisible(ev.currentTarget);
+                            }}
+                            onCompositionEnd={
+                              key === "bizNo"
+                                ? (ev) => enforceBizNoEditable(ev.currentTarget)
+                                : undefined
+                            }
+                            onBlur={(e) => {
+                              const text = e.currentTarget.innerText.trim();
 
-                    if (c.editable) {
+                              if (key === "bizNo") {
+                                const formatted = formatBizNo(text);
+                                e.currentTarget.innerText = formatted;
+                                handleMasterCellChange(rowIndex, key, formatted);
+                                return;
+                              }
+
+                              if (MASTER_NUMBER_KEYS.includes(key)) {
+                                const n = parseNumber(text);
+                                e.currentTarget.innerText = formatNumber(n);
+                                handleMasterCellChange(rowIndex, key, n);
+                                return;
+                              }
+
+                              handleMasterCellChange(rowIndex, key, text);
+                            }}
+                            onClick={(ev) => ev.stopPropagation()}
+                          >
+                            {val}
+                          </td>
+                        );
+                      }
+
                       return (
                         <td
                           key={key}
-                          contentEditable={!isLocked}
-                          lang={key === "use_name" || key === "name" ? "ko" : undefined}
-                          spellCheck={key === "use_name" || key === "name" ? false : undefined}
-                          data-korean-input={key === "use_name" || key === "name" ? "true" : undefined}
-                          suppressContentEditableWarning
-                          style={fixedColStyle(c.size, {
-                            color: changed ? "red" : "black",
-                            imeMode: key === "use_name" || key === "name" ? "active" : undefined,
-                          })}
-                          onFocus={(ev) => keepEditableTailVisible(ev.currentTarget)}
-                          onInput={(ev) => keepEditableTailVisible(ev.currentTarget)}
-                          onBlur={(e) => {
-                            const text = e.currentTarget.innerText.trim();
-
-                            if (MASTER_NUMBER_KEYS.includes(key)) {
-                              const n = parseNumber(text);
-                              e.currentTarget.innerText = formatNumber(n);
-                              handleMasterCellChange(rowIndex, key, n);
-                              return;
-                            }
-
-                            handleMasterCellChange(rowIndex, key, text);
-                          }}
-                          onClick={(ev) => ev.stopPropagation()}
+                          style={fixedColStyle(c.size, { color: changed ? "red" : "black" })}
                         >
                           {val}
                         </td>
                       );
-                    }
-
-                    return (
-                      <td key={key} style={fixedColStyle(c.size, { color: changed ? "red" : "black" })}>
-                        {val}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
+                    })}
+                  </tr>
+                ))
+              )}
             </tbody>
             {/* 상단 합계 — 데이터 있을 때만 표시 */}
             {masterRows.length > 0 && (
               <tfoot>
                 <tr>
-                  <td colSpan={4} style={fixedColStyle(null)}>합계</td>
-                  <td style={fixedColStyle(masterColumns[4]?.size)}>{formatNumber(sumMasterTax)}</td>
-                  <td style={fixedColStyle(masterColumns[5]?.size)}>{formatNumber(sumMasterVat)}</td>
-                  <td style={fixedColStyle(masterColumns[6]?.size)}>{formatNumber(sumMasterTaxFree)}</td>
-                  <td style={fixedColStyle(masterColumns[7]?.size)}>{formatNumber(masterTotalSum)}</td>
+                  <td colSpan={4} style={fixedColStyle(null)}>
+                    합계
+                  </td>
+                  <td style={fixedColStyle(masterColumns[4]?.size)}>
+                    {formatNumber(sumMasterTax)}
+                  </td>
+                  <td style={fixedColStyle(masterColumns[5]?.size)}>
+                    {formatNumber(sumMasterVat)}
+                  </td>
+                  <td style={fixedColStyle(masterColumns[6]?.size)}>
+                    {formatNumber(sumMasterTaxFree)}
+                  </td>
+                  <td style={fixedColStyle(masterColumns[7]?.size)}>
+                    {formatNumber(masterTotalSum)}
+                  </td>
                   <td colSpan={masterColumns.length - 8} style={fixedColStyle(null)} />
                 </tr>
               </tfoot>
@@ -3096,36 +3244,54 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
               backgroundColor: "#fff",
             }}
           >
-            <MDButton color="info" size="small" onClick={addDetailRow} disabled={isLocked} sx={{ minWidth: 90 }}>
+            <MDButton
+              color="info"
+              size="small"
+              onClick={addDetailRow}
+              disabled={isLocked}
+              sx={{ minWidth: 90 }}
+            >
               행추가
             </MDButton>
           </MDBox>
 
           <MDBox
             ref={detailWrapRef}
-            onKeyDown={isLocked ? (e) => { e.preventDefault(); e.stopPropagation(); } : undefined}
-          onMouseDown={isLocked ? (e) => {
-            const t = e.target;
-            if (
-              t.tagName === "INPUT" ||
-              t.tagName === "TEXTAREA" ||
-              t.tagName === "SELECT" ||
-              t.isContentEditable ||
-              t.closest(".MuiSelect-root") ||
-              t.closest(".MuiInputBase-root")
-            ) {
-              e.preventDefault();
+            onKeyDown={
+              isLocked
+                ? (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }
+                : undefined
             }
-          } : undefined}
+            onMouseDown={
+              isLocked
+                ? (e) => {
+                    const t = e.target;
+                    if (
+                      t.tagName === "INPUT" ||
+                      t.tagName === "TEXTAREA" ||
+                      t.tagName === "SELECT" ||
+                      t.isContentEditable ||
+                      t.closest(".MuiSelect-root") ||
+                      t.closest(".MuiInputBase-root")
+                    ) {
+                      e.preventDefault();
+                    }
+                  }
+                : undefined
+            }
             sx={{
               flex: 1,
               overflow: "auto",
               position: "relative",
               ...(isLocked && {
-                "& input, & textarea, & .MuiSelect-select, & .MuiInputBase-root, & .MuiCheckbox-root": {
-                  pointerEvents: "none",
-                  cursor: "default",
-                },
+                "& input, & textarea, & .MuiSelect-select, & .MuiInputBase-root, & .MuiCheckbox-root":
+                  {
+                    pointerEvents: "none",
+                    cursor: "default",
+                  },
               }),
               "& table": {
                 borderCollapse: "separate",
@@ -3179,230 +3345,254 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
               <tbody>
                 {detailLoading ? (
                   <tr>
-                    <td colSpan={detailColumns.length} style={{ textAlign: "center", padding: "12px" }}>
+                    <td
+                      colSpan={detailColumns.length}
+                      style={{ textAlign: "center", padding: "12px" }}
+                    >
                       상세 조회 중...
                     </td>
                   </tr>
                 ) : !selectedSaleId ? (
                   <tr>
-                    <td colSpan={detailColumns.length} style={{ textAlign: "center", padding: "12px" }}>
+                    <td
+                      colSpan={detailColumns.length}
+                      style={{ textAlign: "center", padding: "12px" }}
+                    >
                       상단에서 행을 클릭하면 상세가 조회됩니다.
                     </td>
                   </tr>
                 ) : detailRows.length === 0 ? (
                   <tr>
-                    <td colSpan={detailColumns.length} style={{ textAlign: "center", padding: "12px" }}>
+                    <td
+                      colSpan={detailColumns.length}
+                      style={{ textAlign: "center", padding: "12px" }}
+                    >
                       상세 데이터가 없습니다. [상세 행추가]로 입력할 수 있습니다.
                     </td>
                   </tr>
-                ) : detailRows.map((row, rowIndex) => {
-                  const origRow = origDetailRows[rowIndex] || {};
-                  const isDetailRowChanged =
-                    row.isNew || row.isForcedRed
-                      ? true
-                      : Object.keys(row).some((k) => isDetailFieldChanged(k, origRow[k], row[k]));
-                  return (
-                    <tr
-                      onContextMenu={(ev) => handleDetailRowContextMenu(ev, row, rowIndex)}
-                      key={rowIndex}
-                      style={{
-                        backgroundColor: isDetailRowChanged ? "rgba(211,47,47,0.10)" : "transparent",
-                      }}
-                    >
-                      {detailColumns.map((c) => {
-                        const key = c.key;
-                        const rawVal = row[key] ?? "";
-                        const orig = origDetailRows[rowIndex]?.[key];
+                ) : (
+                  detailRows.map((row, rowIndex) => {
+                    const origRow = origDetailRows[rowIndex] || {};
+                    const isDetailRowChanged =
+                      row.isNew || row.isForcedRed
+                        ? true
+                        : Object.keys(row).some((k) => isDetailFieldChanged(k, origRow[k], row[k]));
+                    return (
+                      <tr
+                        onContextMenu={(ev) => handleDetailRowContextMenu(ev, row, rowIndex)}
+                        key={rowIndex}
+                        style={{
+                          backgroundColor: isDetailRowChanged
+                            ? "rgba(211,47,47,0.10)"
+                            : "transparent",
+                        }}
+                      >
+                        {detailColumns.map((c) => {
+                          const key = c.key;
+                          const rawVal = row[key] ?? "";
+                          const orig = origDetailRows[rowIndex]?.[key];
 
-                        const changed = row?.isNew
-                          ? true
-                          : isForcedRedRow(row)
+                          const changed = row?.isNew
+                            ? true
+                            : isForcedRedRow(row)
                             ? true
                             : isDetailFieldChanged(key, orig, rawVal);
 
-                        const isNumCol = DETAIL_NUMBER_KEYS.includes(key);
-                        const isAmountCol = key === "amount";
-                        const displayVal = isNumCol ? formatNumber(rawVal) : String(rawVal ?? "");
+                          const isNumCol = DETAIL_NUMBER_KEYS.includes(key);
+                          const isAmountCol = key === "amount";
+                          const displayVal = isNumCol ? formatNumber(rawVal) : String(rawVal ?? "");
 
-                        if (key === "__newDetailDelete") {
-                          const enabled = canDeleteNewDetailRow(row);
-                          return (
-                            <td key={key} style={fixedColStyle(c.size)}>
-                              {row?.isNew && (
-                                <input
-                                  type="checkbox"
-                                  checked={enabled ? !!row.__deleteChecked : false}
-                                  disabled={!enabled}
-                                  readOnly
-                                  style={{
-                                    ...nativeCheckboxCenterStyle,
-                                    cursor: enabled ? "pointer" : "not-allowed",
-                                  }}
-                                  onClick={(ev) => {
-                                    ev.stopPropagation();
-                                    handleNewDetailCheckChange(rowIndex, ev.currentTarget.checked);
-                                  }}
-                                  onChange={(ev) => {
-                                    ev.stopPropagation();
-                                    handleNewDetailCheckChange(rowIndex, ev.target.checked);
-                                  }}
-                                  onContextMenu={(ev) => handleDetailRowContextMenu(ev, row, rowIndex)}
-                                />
-                              )}
-                            </td>
-                          );
-                        }
+                          if (key === "__newDetailDelete") {
+                            const enabled = canDeleteNewDetailRow(row);
+                            return (
+                              <td key={key} style={fixedColStyle(c.size)}>
+                                {row?.isNew && (
+                                  <input
+                                    type="checkbox"
+                                    checked={enabled ? !!row.__deleteChecked : false}
+                                    disabled={!enabled}
+                                    readOnly
+                                    style={{
+                                      ...nativeCheckboxCenterStyle,
+                                      cursor: enabled ? "pointer" : "not-allowed",
+                                    }}
+                                    onClick={(ev) => {
+                                      ev.stopPropagation();
+                                      handleNewDetailCheckChange(
+                                        rowIndex,
+                                        ev.currentTarget.checked
+                                      );
+                                    }}
+                                    onChange={(ev) => {
+                                      ev.stopPropagation();
+                                      handleNewDetailCheckChange(rowIndex, ev.target.checked);
+                                    }}
+                                    onContextMenu={(ev) =>
+                                      handleDetailRowContextMenu(ev, row, rowIndex)
+                                    }
+                                  />
+                                )}
+                              </td>
+                            );
+                          }
 
-                        if (c.type === "select") {
-                          const curNum = parseNumMaybe(rawVal);
-                          const curStr = curNum == null ? "" : String(curNum);
+                          if (c.type === "select") {
+                            const curNum = parseNumMaybe(rawVal);
+                            const curStr = curNum == null ? "" : String(curNum);
 
-                          return (
-                            <td key={key} style={fixedColStyle(c.size)}>
-                              <Select
-                                size="small"
-                                fullWidth
-                                value={curStr}
-                                onChange={(e) =>
-                                  handleDetailCellChange(rowIndex, key, e.target.value)
+                            return (
+                              <td key={key} style={fixedColStyle(c.size)}>
+                                <Select
+                                  size="small"
+                                  fullWidth
+                                  value={curStr}
+                                  onChange={(e) =>
+                                    handleDetailCellChange(rowIndex, key, e.target.value)
+                                  }
+                                  onClick={(ev) => ev.stopPropagation()}
+                                  displayEmpty
+                                  sx={{
+                                    fontSize: 12,
+                                    height: 25,
+                                    "& .MuiSelect-select": { color: changed ? "red" : "black" },
+                                    "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
+                                  }}
+                                >
+                                  <MenuItem value="">
+                                    <em>선택</em>
+                                  </MenuItem>
+                                  {c.options.map((opt) => (
+                                    <MenuItem key={opt.value} value={String(opt.value)}>
+                                      {opt.value}:{opt.label}
+                                    </MenuItem>
+                                  ))}
+                                </Select>
+                              </td>
+                            );
+                          }
+
+                          if (c.editable) {
+                            return (
+                              <td
+                                key={key}
+                                contentEditable={!isLocked}
+                                lang={key === "use_name" || key === "name" ? "ko" : undefined}
+                                spellCheck={
+                                  key === "use_name" || key === "name" ? false : undefined
                                 }
+                                data-korean-input={
+                                  key === "use_name" || key === "name" ? "true" : undefined
+                                }
+                                suppressContentEditableWarning
+                                style={fixedColStyle(c.size, {
+                                  color: changed ? "red" : "black",
+                                  imeMode:
+                                    key === "use_name" || key === "name" ? "active" : undefined,
+                                })}
+                                onMouseDown={(ev) => {
+                                  if (!isNumCol) return;
+
+                                  const el = ev.currentTarget;
+                                  ev.preventDefault();
+
+                                  requestAnimationFrame(() => {
+                                    if (!el || !el.isConnected) return;
+                                    try {
+                                      el.focus();
+                                    } catch (e) {
+                                      // ignore
+                                    }
+                                    // amount 컬럼은 음수(-) 유지
+                                    const raw = String(parseNumber(el.innerText) || "");
+                                    el.innerText = isAmountCol ? (raw === "0" ? "" : raw) : raw;
+                                    selectAllContent(el);
+                                  });
+                                }}
+                                onFocus={(ev) => {
+                                  const el = ev.currentTarget;
+                                  if (!isNumCol) {
+                                    keepEditableTailVisible(el);
+                                    return;
+                                  }
+
+                                  // amount 컬럼은 음수(-) 유지
+                                  const raw = String(parseNumber(el.innerText) || "");
+                                  el.innerText = isAmountCol ? (raw === "0" ? "" : raw) : raw;
+                                  requestAnimationFrame(() => {
+                                    if (!el || !el.isConnected) return;
+                                    selectAllContent(el);
+                                  });
+                                }}
+                                onInput={(ev) => {
+                                  if (isAmountCol) {
+                                    enforceAmountEditable(ev.currentTarget);
+                                    return;
+                                  }
+                                  if (isNumCol) {
+                                    enforceDigitsOnlyEditable(ev.currentTarget);
+                                    return;
+                                  }
+                                  keepEditableTailVisible(ev.currentTarget);
+                                }}
+                                onKeyDown={(ev) => {
+                                  if (!isNumCol) return;
+                                  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+                                  const allowKeys = [
+                                    "Backspace",
+                                    "Delete",
+                                    "ArrowLeft",
+                                    "ArrowRight",
+                                    "ArrowUp",
+                                    "ArrowDown",
+                                    "Tab",
+                                    "Home",
+                                    "End",
+                                  ];
+                                  if (allowKeys.includes(ev.key)) return;
+                                  if (isAmountCol && ev.key === "-") return;
+                                  if (!/^\d$/.test(ev.key)) {
+                                    ev.preventDefault();
+                                  }
+                                }}
                                 onClick={(ev) => ev.stopPropagation()}
-                                displayEmpty
-                                sx={{
-                                  fontSize: 12,
-                                  height: 25,
-                                  "& .MuiSelect-select": { color: changed ? "red" : "black" },
-                                  "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
+                                onBlur={(e) => {
+                                  const text = e.currentTarget.innerText.trim();
+
+                                  if (isNumCol) {
+                                    const n = parseNumber(text);
+                                    e.currentTarget.innerText = formatNumber(n);
+                                    handleDetailCellChange(rowIndex, key, n);
+                                    return;
+                                  }
+                                  handleDetailCellChange(rowIndex, key, text);
                                 }}
                               >
-                                <MenuItem value="">
-                                  <em>선택</em>
-                                </MenuItem>
-                                {c.options.map((opt) => (
-                                  <MenuItem key={opt.value} value={String(opt.value)}>
-                                    {opt.value}:{opt.label}
-                                  </MenuItem>
-                                ))}
-                              </Select>
-                            </td>
-                          );
-                        }
+                                {displayVal}
+                              </td>
+                            );
+                          }
 
-                        if (c.editable) {
                           return (
                             <td
                               key={key}
-                              contentEditable={!isLocked}
-                              lang={key === "use_name" || key === "name" ? "ko" : undefined}
-                              spellCheck={key === "use_name" || key === "name" ? false : undefined}
-                              data-korean-input={key === "use_name" || key === "name" ? "true" : undefined}
-                              suppressContentEditableWarning
-                              style={fixedColStyle(c.size, {
-                                color: changed ? "red" : "black",
-                                imeMode: key === "use_name" || key === "name" ? "active" : undefined,
-                              })}
-                              onMouseDown={(ev) => {
-                                if (!isNumCol) return;
-
-                                const el = ev.currentTarget;
-                                ev.preventDefault();
-
-                                requestAnimationFrame(() => {
-                                  if (!el || !el.isConnected) return;
-                                  try {
-                                    el.focus();
-                                  } catch (e) {
-                                    // ignore
-                                  }
-                                  // amount 컬럼은 음수(-) 유지
-                                  const raw = String(parseNumber(el.innerText) || "");
-                                  el.innerText = isAmountCol
-                                    ? raw === "0" ? "" : raw
-                                    : raw;
-                                  selectAllContent(el);
-                                });
-                              }}
-                              onFocus={(ev) => {
-                                const el = ev.currentTarget;
-                                if (!isNumCol) {
-                                  keepEditableTailVisible(el);
-                                  return;
-                                }
-
-                                // amount 컬럼은 음수(-) 유지
-                                const raw = String(parseNumber(el.innerText) || "");
-                                el.innerText = isAmountCol
-                                  ? raw === "0" ? "" : raw
-                                  : raw;
-                                requestAnimationFrame(() => {
-                                  if (!el || !el.isConnected) return;
-                                  selectAllContent(el);
-                                });
-                              }}
-                              onInput={(ev) => {
-                                if (isAmountCol) {
-                                  enforceAmountEditable(ev.currentTarget);
-                                  return;
-                                }
-                                if (isNumCol) {
-                                  enforceDigitsOnlyEditable(ev.currentTarget);
-                                  return;
-                                }
-                                keepEditableTailVisible(ev.currentTarget);
-                              }}
-                              onKeyDown={(ev) => {
-                                if (!isNumCol) return;
-                                if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-                                const allowKeys = [
-                                  "Backspace",
-                                  "Delete",
-                                  "ArrowLeft",
-                                  "ArrowRight",
-                                  "ArrowUp",
-                                  "ArrowDown",
-                                  "Tab",
-                                  "Home",
-                                  "End",
-                                ];
-                                if (allowKeys.includes(ev.key)) return;
-                                if (isAmountCol && ev.key === "-") return;
-                                if (!/^\d$/.test(ev.key)) {
-                                  ev.preventDefault();
-                                }
-                              }}
-                              onClick={(ev) => ev.stopPropagation()}
-                              onBlur={(e) => {
-                                const text = e.currentTarget.innerText.trim();
-
-                                if (isNumCol) {
-                                  const n = parseNumber(text);
-                                  e.currentTarget.innerText = formatNumber(n);
-                                  handleDetailCellChange(rowIndex, key, n);
-                                  return;
-                                }
-                                handleDetailCellChange(rowIndex, key, text);
-                              }}
+                              style={fixedColStyle(c.size, { color: changed ? "red" : "black" })}
                             >
                               {displayVal}
                             </td>
                           );
-                        }
-
-                        return (
-                          <td key={key} style={fixedColStyle(c.size, { color: changed ? "red" : "black" })}>
-                            {displayVal}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
+                        })}
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
               {/* 하단 합계 — 데이터 있을 때만 표시 */}
               {detailRows.length > 0 && (
                 <tfoot>
                   <tr>
-                    <td colSpan={4} style={fixedColStyle(null)}>합계</td>
+                    <td colSpan={4} style={fixedColStyle(null)}>
+                      합계
+                    </td>
                     <td style={fixedColStyle(detailColumns[4]?.size)}>
                       {formatNumber(detailAmountSum)}
                     </td>
@@ -3595,6 +3785,9 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                 top: 0,
                 zIndex: 1,
               },
+              // 카드사·카드번호·삭제여부 입력 칸 높이를 36px로 통일
+              "& .MuiOutlinedInput-root": { height: 36, fontSize: 12 },
+              "& .MuiSelect-select": { display: "flex", alignItems: "center", py: 0 },
             }}
           >
             <table>
@@ -3684,7 +3877,12 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
             >
               취소
             </Button>
-            <Button variant="contained" disabled={isLocked} onClick={saveCardModal} sx={{ color: "#ffffff" }}>
+            <Button
+              variant="contained"
+              disabled={isLocked}
+              onClick={saveCardModal}
+              sx={{ color: "#ffffff" }}
+            >
               저장
             </Button>
           </Box>
@@ -3726,4 +3924,3 @@ CorporateCardSheet.defaultProps = {
 };
 
 export default CorporateCardSheet;
-

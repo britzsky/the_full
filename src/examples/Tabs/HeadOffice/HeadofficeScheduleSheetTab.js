@@ -935,6 +935,7 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
               /* 수정 모달: 단일 Autocomplete */
               <Autocomplete
                 size="small"
+                autoHighlight
                 options={accountList}
                 value={selectedAccounts[0] ?? null}
                 onChange={(_, newValue) => setSelectedAccounts(newValue ? [newValue] : [])}
@@ -964,6 +965,7 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
               <Autocomplete
                 multiple
                 size="small"
+                autoHighlight
                 options={accountList}
                 value={selectedAccounts}
                 onChange={(_, newValue) => { if (newValue.length <= 5) setSelectedAccounts(newValue); }}

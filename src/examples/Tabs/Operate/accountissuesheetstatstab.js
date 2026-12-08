@@ -392,7 +392,7 @@ export default function AccountIssueSheetStatsTab() {
                   if (e.key !== "Enter") return;
                   e.preventDefault();
 
-                  const keyword = String(e.currentTarget.value || "").trim().toLowerCase();
+                  const keyword = String(e.target.value || "").trim().toLowerCase();
                   if (!keyword) return;
 
                   const exact = accountStats.find(

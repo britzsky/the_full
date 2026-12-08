@@ -28,22 +28,14 @@ const hasAccess = (tab, deptCode, posCode, userId) => {
   // 예외 허용 유저는 부서/직책 조건과 상관없이 통과
   if (Array.isArray(allowUserIds) && userId && allowUserIds.includes(userId)) return true;
 
-  const hasDeptCond =
-    Array.isArray(allowedDepartments) && allowedDepartments.length > 0;
-  const hasPosCond =
-    Array.isArray(allowedPositions) && allowedPositions.length > 0;
+  const hasDeptCond = Array.isArray(allowedDepartments) && allowedDepartments.length > 0;
+  const hasPosCond = Array.isArray(allowedPositions) && allowedPositions.length > 0;
 
   // 조건이 하나도 없으면 모두 접근 허용
   if (!hasDeptCond && !hasPosCond) return true;
 
-  const deptOk =
-    hasDeptCond && deptCode != null
-      ? allowedDepartments.includes(deptCode)
-      : false;
-  const posOk =
-    hasPosCond && posCode != null
-      ? allowedPositions.includes(posCode)
-      : false;
+  const deptOk = hasDeptCond && deptCode != null ? allowedDepartments.includes(deptCode) : false;
+  const posOk = hasPosCond && posCode != null ? allowedPositions.includes(posCode) : false;
 
   if (accessMode === "OR") {
     if (hasDeptCond && hasPosCond) return deptOk || posOk;
@@ -73,7 +65,9 @@ function AccountingTab_3() {
   const [sharedFilter, setSharedFilter] = useState({ accountId: "", year: 0, month: 0 });
   const handleSharedFilterChange = useCallback((next) => {
     setSharedFilter((prev) =>
-      prev.accountId === next.accountId && prev.year === next.year && prev.month === next.month ? prev : next
+      prev.accountId === next.accountId && prev.year === next.year && prev.month === next.month
+        ? prev
+        : next
     );
   }, []);
 
@@ -176,7 +170,8 @@ function AccountingTab_3() {
   }, [isMobileTablet, visibleTabs.length]);
 
   // 한 화면에 다 들어가는 PC 화면일 때만 페이지 스크롤과 오른쪽 스크롤바 자리를 없앰
-  const lockPageScroll = !isMobileTablet && tabBodyHeight != null && tabBodyHeight >= MIN_TAB_BODY_HEIGHT;
+  const lockPageScroll =
+    !isMobileTablet && tabBodyHeight != null && tabBodyHeight >= MIN_TAB_BODY_HEIGHT;
 
   // 이 화면에 있는 동안만 html 스크롤 설정을 바꾸고, 화면을 떠나면 원래 값으로 되돌림
   useEffect(() => {

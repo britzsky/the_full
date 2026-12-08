@@ -7639,6 +7639,7 @@ function RecordSheet() {
                       size="small"
                       // ✅ MUI Autocomplete의 groupBy는 options 배열 순서대로 그룹을 나누므로,
                       //    "추천 후보"가 먼저 오고 그 다음 나머지 "전체 거래처"가 오도록 미리 정렬해서 넣는다.
+                      autoHighlight
                       options={[
                         ...item.candidates,
                         ...(accountList || []).filter(

@@ -2897,6 +2897,7 @@ function AccountMemberSheet() {
                             return (
                               <Autocomplete
                                 size="small"
+                                autoHighlight
                                 options={accountOptions}
                                 value={(() => {
                                   const v = String(currentValue ?? "");

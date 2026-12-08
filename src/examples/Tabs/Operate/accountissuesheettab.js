@@ -966,6 +966,7 @@ export default function AccountIssueSheetTab() {
         </TextField>
         <Autocomplete
           size="small"
+          autoHighlight
           options={accountSelectOptions}
           value={selectedAccountOption}
           onChange={(_, newValue) => {

@@ -706,6 +706,7 @@ function AccountReceiptTab() {
           <Grid item xs={12} md={2.4}>
             <Autocomplete
               size="small"
+              autoHighlight
               options={accountOptions}
               value={selectedAccountOption}
               inputValue={accountInput}

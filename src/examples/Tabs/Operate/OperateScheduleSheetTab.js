@@ -538,6 +538,7 @@ function OperateScheduleSheetTab() {
             {/* 거래처 Autocomplete */}
             <Autocomplete
               size="small"
+              autoHighlight
               options={accountList}
               value={selectedAccount}
               onChange={(_, newValue) => setSelectedAccount(newValue)}

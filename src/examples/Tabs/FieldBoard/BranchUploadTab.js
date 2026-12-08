@@ -1112,6 +1112,7 @@ function BranchUploadTab({ isHeadOffice }) {
         >
           <Autocomplete
             size="small"
+            autoHighlight
             options={accountOptions}
             value={accountOptions.find((o) => o.value === String(selectedAccountId)) || null}
             onChange={(_, opt) => opt && setSelectedAccountId(opt.value)}
@@ -1435,6 +1436,7 @@ function BranchUploadTab({ isHeadOffice }) {
               <div style={{ fontSize: 13, fontWeight: 700, color: TEXT, marginBottom: 6 }}>거래처</div>
               <Autocomplete
                 size="small"
+                autoHighlight
                 options={accountOptions.filter((o) => o.value !== ALL_ACCOUNTS)}
                 value={accountOptions.find((o) => o.value === String(form.account_id)) || null}
                 onChange={(_, opt) => setFormValue("account_id", opt?.value || "")}
@@ -1609,6 +1611,7 @@ function BranchUploadTab({ isHeadOffice }) {
         <DialogContent sx={{ px: "22px", pt: 1, pb: 1 }}>
           <Autocomplete
             size="small"
+            autoHighlight
             options={accountOptions}
             value={accountOptions.find((o) => o.value === scopeDialog.accountId) || null}
             onChange={(_, opt) => opt && setScopeDialog((d) => ({ ...d, accountId: opt.value }))}

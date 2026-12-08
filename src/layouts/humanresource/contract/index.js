@@ -248,7 +248,6 @@ function AccountSearch({ accountList, value, onSelect, allOption }) {
           {opt.account_name}
         </li>
       )}
-      noOptionsText="검색된 거래처가 없습니다"
       sx={{
         width: 240,
         // 옆 셀렉트 박스(37.25px)와 같은 높이, 글자 세로 가운데
@@ -1343,7 +1342,6 @@ function ContractManager() {
                             </li>
                           );
                         }}
-                        noOptionsText="검색된 직원이 없습니다"
                         sx={{ width: 220, ...autocompleteSx }}
                         renderInput={(params) => (
                           <TextField {...params} placeholder="직원·파출 검색" sx={centerInputSx} />

@@ -28,6 +28,10 @@ const { text, white, transparent, light, dark, gradients } = colors;
 const { borderRadius } = borders;
 
 const autocomplete = {
+  // 모든 자동완성 목록의 검색 결과 없음 문구
+  defaultProps: {
+    noOptionsText: "검색 결과가 없습니다.",
+  },
   styleOverrides: {
     popper: {
       boxShadow: lg,

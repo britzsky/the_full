@@ -6,6 +6,7 @@ import CorCarTab from "examples/Tabs/Business/CorCarTab";
 import UserManagement from "layouts/humanresource/usermanagement";
 import WeekMenuManager from "layouts/weekmenusheet";
 import ErpSurveyTab, { getSurveyPeriod } from "examples/Tabs/HeadOffice/ErpSurveyTab";
+import SharedReservationTab from "examples/Tabs/HeadOffice/SharedReservationTab";
 import { confirmTabLeave } from "utils/unsavedChangesGuard";
 
 // 로그인 사용자 정보를 기준으로 탭별 접근 권한을 판정합니다.
@@ -16,14 +17,12 @@ const hasAccess = ({ allowedDepartments, allowedPositions, allowUserIds, accessM
 
   if (Array.isArray(allowUserIds) && allowUserIds.includes(userId)) return true;
 
-  const hasDepartmentCondition =
-    Array.isArray(allowedDepartments) && allowedDepartments.length > 0;
+  const hasDepartmentCondition = Array.isArray(allowedDepartments) && allowedDepartments.length > 0;
   const hasPositionCondition = Array.isArray(allowedPositions) && allowedPositions.length > 0;
 
   if (!hasDepartmentCondition && !hasPositionCondition) return true;
 
-  const departmentAllowed =
-    hasDepartmentCondition && allowedDepartments.includes(department);
+  const departmentAllowed = hasDepartmentCondition && allowedDepartments.includes(department);
   const positionAllowed = hasPositionCondition && allowedPositions.includes(position);
 
   if (accessMode === "OR") {
@@ -31,8 +30,7 @@ const hasAccess = ({ allowedDepartments, allowedPositions, allowUserIds, accessM
   }
 
   return (
-    (!hasDepartmentCondition || departmentAllowed) &&
-    (!hasPositionCondition || positionAllowed)
+    (!hasDepartmentCondition || departmentAllowed) && (!hasPositionCondition || positionAllowed)
   );
 };
 
@@ -50,6 +48,11 @@ function HeadOfficeTab_4() {
       key: "carManager",
       label: "🚙 법인차량 관리",
       component: <CorCarTab embedded />,
+    },
+    {
+      key: "sharedReservation",
+      label: "📆 공유물 예약",
+      component: <SharedReservationTab />,
     },
     {
       key: "userManagement",

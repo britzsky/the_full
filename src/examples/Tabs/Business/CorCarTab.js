@@ -32,9 +32,15 @@ import { askUnsavedChanges, setTabLeaveGuard } from "utils/unsavedChangesGuard";
 import useDetailBackGuard from "utils/useDetailBackGuard";
 import { KoreanDateField } from "components/KoreanDateInput";
 
-
 // 변경 여부를 비교하는 기록 입력 항목
-const FIELD_KEYS = ["service_dt", "mileage", "exterior_note", "service_note", "service_amt", "comment"];
+const FIELD_KEYS = [
+  "service_dt",
+  "mileage",
+  "exterior_note",
+  "service_note",
+  "service_amt",
+  "comment",
+];
 
 // 요약 화면 최근 기록 목록에 보여줄 건수
 const RECENT_COUNT = 10;
@@ -55,10 +61,11 @@ const cardStyle = { border: "1px solid #dde5eb", borderRadius: 8, backgroundColo
 const inputSx = {
   "& .MuiInputBase-root": { fontSize: 12, backgroundColor: "#ffffff" },
   "& .MuiInputLabel-root, & .MuiInputLabel-root.MuiInputLabel-shrink": { fontSize: 14 },
-  "& .MuiInputLabel-root.MuiInputLabel-shrink ~ .MuiInputBase-root .MuiOutlinedInput-notchedOutline legend": {
-    fontSize: "10.5px",
-    paddingRight: 0,
-  },
+  "& .MuiInputLabel-root.MuiInputLabel-shrink ~ .MuiInputBase-root .MuiOutlinedInput-notchedOutline legend":
+    {
+      fontSize: "10.5px",
+      paddingRight: 0,
+    },
 };
 
 // 줄 안에 놓이는 작은 버튼 공통 높이
@@ -68,15 +75,19 @@ const buttonSx = { height: 32, minHeight: 32, py: 0, lineHeight: 1, fontSize: 12
 const toNum = (value) => Number(String(value ?? "").replace(/,/g, "")) || 0;
 
 // 숫자 입력칸 표시값 (천 단위 콤마)
-const formatInput = (value) => (value ? Number(String(value).replace(/,/g, "")).toLocaleString() : "");
+const formatInput = (value) =>
+  value ? Number(String(value).replace(/,/g, "")).toLocaleString() : "";
 
 // 공백 차이를 무시한 비교용 문자열
-const normalize = (value) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : value ?? "");
+const normalize = (value) =>
+  typeof value === "string" ? value.replace(/\s+/g, " ").trim() : value ?? "";
 
 // 오늘 날짜 (YYYY-MM-DD, 새 기록 기본 기록일자)
 const today = () => {
   const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
 };
 
 // 둥근 상태 배지
@@ -107,7 +118,8 @@ function CorCarTabStyled({ embedded = false }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
-  const { carListRows, carSelectList, loading, fetchCarList, fetchCarSelectList } = useCarManagerData();
+  const { carListRows, carSelectList, loading, fetchCarList, fetchCarSelectList } =
+    useCarManagerData();
 
   // 상세 화면 차량번호 (null이면 전체 차량 요약 화면)
   const [selectedCar, setSelectedCar] = useState(null);
@@ -157,7 +169,9 @@ function CorCarTabStyled({ embedded = false }) {
       const cur = latestByCar[r.car_number];
       if (!cur || String(r.service_dt) > String(cur.service_dt)) latestByCar[r.car_number] = r;
     });
-    const urls = Object.values(latestByCar).map((r) => encodeURI(`${API_BASE_URL}${r.images[0].exterior_image}`));
+    const urls = Object.values(latestByCar).map((r) =>
+      encodeURI(`${API_BASE_URL}${r.images[0].exterior_image}`)
+    );
 
     const preload = (src) =>
       new Promise((resolve) => {
@@ -169,7 +183,10 @@ function CorCarTabStyled({ embedded = false }) {
       });
 
     let cancelled = false;
-    Promise.race([Promise.all(urls.map(preload)), new Promise((resolve) => setTimeout(resolve, 8000))]).then(() => {
+    Promise.race([
+      Promise.all(urls.map(preload)),
+      new Promise((resolve) => setTimeout(resolve, 8000)),
+    ]).then(() => {
       if (!cancelled) setFirstPhotosReady(true);
     });
     return () => {
@@ -183,7 +200,8 @@ function CorCarTabStyled({ embedded = false }) {
 
   // 조회 로딩 창이 떠 있으면 닫기 (저장 결과 등 다른 Swal 창은 유지)
   const closeFetchLoading = () => {
-    if (Swal.isVisible() && (Swal.getTitle()?.textContent || "").includes("불러오는 중")) Swal.close();
+    if (Swal.isVisible() && (Swal.getTitle()?.textContent || "").includes("불러오는 중"))
+      Swal.close();
   };
 
   // 조회 중에는 Swal 로딩 창 표시 (사용자 관리와 같은 방식, 너무 빨리 끝나도 최소 표시 시간만큼 유지해 깜빡임 방지)
@@ -234,7 +252,9 @@ function CorCarTabStyled({ embedded = false }) {
 
   // 입력 항목 변경 여부
   const hasFieldChanges = (rowIndex) =>
-    FIELD_KEYS.some((key) => normalize(originalRows[rowIndex]?.[key]) !== normalize(rows[rowIndex]?.[key]));
+    FIELD_KEYS.some(
+      (key) => normalize(originalRows[rowIndex]?.[key]) !== normalize(rows[rowIndex]?.[key])
+    );
 
   // 기록 변경 여부 (입력 항목, 사진 추가·삭제, 사진 라벨)
   const isRowChanged = (rowIndex) => {
@@ -346,7 +366,10 @@ function CorCarTabStyled({ embedded = false }) {
     setRows((prev) =>
       prev.map((r, i) =>
         i === rowIndex
-          ? { ...r, pendingFiles: [...r.pendingFiles, ...files.map((file) => ({ file, label: "" }))] }
+          ? {
+              ...r,
+              pendingFiles: [...r.pendingFiles, ...files.map((file) => ({ file, label: "" }))],
+            }
           : r
       )
     );
@@ -357,7 +380,12 @@ function CorCarTabStyled({ embedded = false }) {
     setRows((prev) =>
       prev.map((r, i) =>
         i === rowIndex
-          ? { ...r, images: r.images.map((img) => (img.image_id === imageId ? { ...img, image_label: label } : img)) }
+          ? {
+              ...r,
+              images: r.images.map((img) =>
+                img.image_id === imageId ? { ...img, image_label: label } : img
+              ),
+            }
           : r
       )
     );
@@ -368,7 +396,12 @@ function CorCarTabStyled({ embedded = false }) {
     setRows((prev) =>
       prev.map((r, i) =>
         i === rowIndex
-          ? { ...r, pendingFiles: r.pendingFiles.map((pf, j) => (j === pendingIndex ? { ...pf, label } : pf)) }
+          ? {
+              ...r,
+              pendingFiles: r.pendingFiles.map((pf, j) =>
+                j === pendingIndex ? { ...pf, label } : pf
+              ),
+            }
           : r
       )
     );
@@ -395,7 +428,9 @@ function CorCarTabStyled({ embedded = false }) {
   const removePendingFile = (rowIndex, pendingIndex) => {
     setRows((prev) =>
       prev.map((r, i) =>
-        i === rowIndex ? { ...r, pendingFiles: r.pendingFiles.filter((_, j) => j !== pendingIndex) } : r
+        i === rowIndex
+          ? { ...r, pendingFiles: r.pendingFiles.filter((_, j) => j !== pendingIndex) }
+          : r
       )
     );
   };
@@ -503,10 +538,15 @@ function CorCarTabStyled({ embedded = false }) {
     const row = rows[rowIndex];
     const km = toNum(row?.mileage);
     if (!km || !row.service_dt) return "";
-    if (!isRowNew(rowIndex) && normalize(originalRows[rowIndex]?.mileage) === normalize(row.mileage)) return "";
+    if (
+      !isRowNew(rowIndex) &&
+      normalize(originalRows[rowIndex]?.mileage) === normalize(row.mileage)
+    )
+      return "";
 
     const others = rows.filter(
-      (r, i) => i !== rowIndex && r.car_number === row.car_number && r.service_dt && toNum(r.mileage) > 0
+      (r, i) =>
+        i !== rowIndex && r.car_number === row.car_number && r.service_dt && toNum(r.mileage) > 0
     );
     const prev = others
       .filter((r) => r.service_dt < row.service_dt)
@@ -516,7 +556,9 @@ function CorCarTabStyled({ embedded = false }) {
       .sort((a, b) => a.service_dt.localeCompare(b.service_dt))[0];
 
     if (prev && km < toNum(prev.mileage)) {
-      return `이전 기록(${prev.service_dt} ${toNum(prev.mileage).toLocaleString()}km)보다 작습니다.`;
+      return `이전 기록(${prev.service_dt} ${toNum(
+        prev.mileage
+      ).toLocaleString()}km)보다 작습니다.`;
     }
     if (next && km > toNum(next.mileage)) {
       return `다음 기록(${next.service_dt} ${toNum(next.mileage).toLocaleString()}km)보다 큽니다.`;
@@ -528,7 +570,9 @@ function CorCarTabStyled({ embedded = false }) {
   const buildSaveRow = (row, user_id) => {
     const saveRow = { ...row, user_id };
     // 주행거리·정비 비용은 INT 컬럼이라 빈 값은 null로 전달 (빈 문자열은 엄격 모드 DB에서 저장 오류)
-    saveRow.service_amt = saveRow.service_amt ? saveRow.service_amt.toString().replace(/,/g, "") : null;
+    saveRow.service_amt = saveRow.service_amt
+      ? saveRow.service_amt.toString().replace(/,/g, "")
+      : null;
     saveRow.mileage = saveRow.mileage ? saveRow.mileage.toString().replace(/,/g, "") : null;
     delete saveRow.images;
     delete saveRow.pendingFiles;
@@ -551,7 +595,9 @@ function CorCarTabStyled({ embedded = false }) {
     if (duplicated) {
       await Swal.fire(
         "경고",
-        `${getCarName(duplicated.car_number)} 차량에 ${duplicated.service_dt} 기록이 두 건 있습니다. 기록일자를 확인해 주세요.`,
+        `${getCarName(duplicated.car_number)} 차량에 ${
+          duplicated.service_dt
+        } 기록이 두 건 있습니다. 기록일자를 확인해 주세요.`,
         "warning"
       );
       return false;
@@ -565,7 +611,12 @@ function CorCarTabStyled({ embedded = false }) {
       const result = await Swal.fire({
         title: "주행거리를 확인해 주세요.",
         html: mileageWarnings
-          .map(({ row, message }) => `${getCarName(row.car_number)} ${row.service_dt}: ${toNum(row.mileage).toLocaleString()}km<br/>→ ${message}`)
+          .map(
+            ({ row, message }) =>
+              `${getCarName(row.car_number)} ${row.service_dt}: ${toNum(
+                row.mileage
+              ).toLocaleString()}km<br/>→ ${message}`
+          )
           .join("<br/><br/>"),
         icon: "warning",
         showCancelButton: true,
@@ -582,7 +633,8 @@ function CorCarTabStyled({ embedded = false }) {
 
     // 서버 응답 code가 200이 아니면 실패로 처리 (실패도 HTTP 200으로 돌려주는 API 대응)
     const checkOk = (res, label) => {
-      if (res?.data?.code !== 200) throw new Error(`${label} 실패: ${res?.data?.message || "서버 응답 오류"}`);
+      if (res?.data?.code !== 200)
+        throw new Error(`${label} 실패: ${res?.data?.message || "서버 응답 오류"}`);
     };
 
     // 기록일자 누락으로 건너뛴 기록이 있으면 false (저장 후 이동 시 이동하지 않음)
@@ -600,7 +652,8 @@ function CorCarTabStyled({ embedded = false }) {
 
         // 기록일자만 있고 아무것도 입력하지 않은 새 기록은 저장하지 않음
         const hasContent =
-          FIELD_KEYS.some((key) => key !== "service_dt" && normalize(row[key])) || row.pendingFiles.length > 0;
+          FIELD_KEYS.some((key) => key !== "service_dt" && normalize(row[key])) ||
+          row.pendingFiles.length > 0;
         if (newRow && !hasContent) continue;
 
         if (!row.service_dt) {
@@ -714,7 +767,6 @@ function CorCarTabStyled({ embedded = false }) {
   // 상세 화면에서 브라우저 뒤로가기 시 전체 차량 요약 화면으로 이동
   useDetailBackGuard(selectedCar !== null, () => handleSelectCar(null));
 
-
   // ================================
   // 차량 상세: 상태 기록 카드 한 건
   // ================================
@@ -796,9 +848,21 @@ function CorCarTabStyled({ embedded = false }) {
             size="small"
             label="주행거리"
             value={formatInput(row.mileage)}
-            onChange={(e) => handleCellChange(rowIndex, "mileage", e.target.value.replace(/[^\d]/g, ""))}
+            onChange={(e) =>
+              handleCellChange(rowIndex, "mileage", e.target.value.replace(/[^\d]/g, ""))
+            }
             InputLabelProps={{ shrink: true }}
-            InputProps={{ endAdornment: <InputAdornment position="end">km</InputAdornment> }}
+            InputProps={{
+              // km 글자 크기·색은 공유물 예약 운행일지 km 칸과 같게
+              endAdornment: (
+                <InputAdornment
+                  position="end"
+                  sx={{ "& .MuiTypography-root": { fontSize: 14, color: "#586675", mt: "2px" } }}
+                >
+                  km
+                </InputAdornment>
+              ),
+            }}
             placeholder="현재 계기판 주행거리"
             // 같은 차량 앞뒤 기록과 맞지 않으면 빨간 테두리와 안내 문구
             error={Boolean(mileageWarning)}
@@ -814,9 +878,7 @@ function CorCarTabStyled({ embedded = false }) {
           {/* 사진 영역 제목·장수·사진 추가 버튼 */}
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: "#344767" }}>상태 사진</span>
-            <span style={{ fontSize: 12, color: "#7b809a" }}>
-              {photoCount}장
-            </span>
+            <span style={{ fontSize: 12, color: "#7b809a" }}>{photoCount}장</span>
             <span style={{ flex: 1 }} />
             <MDButton
               component="label"
@@ -873,7 +935,9 @@ function CorCarTabStyled({ embedded = false }) {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fill, minmax(150px, 1fr))",
+                gridTemplateColumns: isMobile
+                  ? "repeat(2, minmax(0, 1fr))"
+                  : "repeat(auto-fill, minmax(150px, 1fr))",
                 gap: 8,
               }}
             >
@@ -893,12 +957,17 @@ function CorCarTabStyled({ embedded = false }) {
                       opacity: isDeleted ? 0.4 : 1,
                     }}
                   >
-                    <PhotoThumb value={img.exterior_image} onView={() => openPreview(rowIndex, imgIndex)} />
+                    <PhotoThumb
+                      value={img.exterior_image}
+                      onView={() => openPreview(rowIndex, imgIndex)}
+                    />
                     {/* 위치 라벨 입력과 다운로드·삭제 아이콘 */}
                     <TextField
                       size="small"
                       value={img.image_label}
-                      onChange={(e) => handleImageLabelChange(rowIndex, img.image_id, e.target.value)}
+                      onChange={(e) =>
+                        handleImageLabelChange(rowIndex, img.image_id, e.target.value)
+                      }
                       placeholder="위치 (예: 앞범퍼)"
                       disabled={saving || isDeleted}
                       inputProps={{ maxLength: 50 }}
@@ -907,7 +976,11 @@ function CorCarTabStyled({ embedded = false }) {
                     />
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                       <Tooltip title="다운로드">
-                        <IconButton size="small" sx={{ color: ACCENT, p: 0.5 }} onClick={() => handleDownload(img.exterior_image)}>
+                        <IconButton
+                          size="small"
+                          sx={{ color: ACCENT, p: 0.5 }}
+                          onClick={() => handleDownload(img.exterior_image)}
+                        >
                           <Download size={14} />
                         </IconButton>
                       </Tooltip>
@@ -946,14 +1019,22 @@ function CorCarTabStyled({ embedded = false }) {
                   <TextField
                     size="small"
                     value={pf.label}
-                    onChange={(e) => handlePendingLabelChange(rowIndex, pendingIndex, e.target.value)}
+                    onChange={(e) =>
+                      handlePendingLabelChange(rowIndex, pendingIndex, e.target.value)
+                    }
                     placeholder="위치 (예: 앞범퍼)"
                     disabled={saving}
                     inputProps={{ maxLength: 50 }}
                     fullWidth
                     sx={inputSx}
                   />
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
                     <span style={{ fontSize: 11, color: "#3e7652" }}>추가 예정</span>
                     <Tooltip title="제거">
                       <IconButton
@@ -990,53 +1071,55 @@ function CorCarTabStyled({ embedded = false }) {
 
         {/* 정비 내역 입력 영역 (정비내용·정비 비용·정비시 특이사항), 정비 내역 버튼을 누르거나 내용이 있을 때 표시 */}
         {showService && (
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 12,
-            padding: "10px 8px",
-            borderRadius: 8,
-            backgroundColor: "#f7f9fa",
-          }}
-        >
-          <span style={{ fontSize: 13, fontWeight: 700, color: "#344767" }}>정비 내역</span>
-          <TextField
-            size="small"
-            label="정비내용"
-            value={row.service_note || ""}
-            onChange={(e) => handleCellChange(rowIndex, "service_note", e.target.value)}
-            InputLabelProps={{ shrink: true }}
-            disabled={saving}
-            multiline
-            minRows={2}
-            fullWidth
-            sx={inputSx}
-          />
-          <TextField
-            size="small"
-            label="정비 비용"
-            value={formatInput(row.service_amt)}
-            onChange={(e) => handleCellChange(rowIndex, "service_amt", e.target.value.replace(/[^\d]/g, ""))}
-            InputLabelProps={{ shrink: true }}
-            InputProps={{ endAdornment: <InputAdornment position="end">원</InputAdornment> }}
-            disabled={saving}
-            fullWidth
-            sx={inputSx}
-          />
-          <TextField
-            size="small"
-            label="정비시 특이사항"
-            value={row.comment || ""}
-            onChange={(e) => handleCellChange(rowIndex, "comment", e.target.value)}
-            InputLabelProps={{ shrink: true }}
-            disabled={saving}
-            multiline
-            minRows={2}
-            fullWidth
-            sx={inputSx}
-          />
-        </div>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+              padding: "10px 8px",
+              borderRadius: 8,
+              backgroundColor: "#f7f9fa",
+            }}
+          >
+            <span style={{ fontSize: 13, fontWeight: 700, color: "#344767" }}>정비 내역</span>
+            <TextField
+              size="small"
+              label="정비내용"
+              value={row.service_note || ""}
+              onChange={(e) => handleCellChange(rowIndex, "service_note", e.target.value)}
+              InputLabelProps={{ shrink: true }}
+              disabled={saving}
+              multiline
+              minRows={2}
+              fullWidth
+              sx={inputSx}
+            />
+            <TextField
+              size="small"
+              label="정비 비용"
+              value={formatInput(row.service_amt)}
+              onChange={(e) =>
+                handleCellChange(rowIndex, "service_amt", e.target.value.replace(/[^\d]/g, ""))
+              }
+              InputLabelProps={{ shrink: true }}
+              InputProps={{ endAdornment: <InputAdornment position="end">원</InputAdornment> }}
+              disabled={saving}
+              fullWidth
+              sx={inputSx}
+            />
+            <TextField
+              size="small"
+              label="정비시 특이사항"
+              value={row.comment || ""}
+              onChange={(e) => handleCellChange(rowIndex, "comment", e.target.value)}
+              InputLabelProps={{ shrink: true }}
+              disabled={saving}
+              multiline
+              minRows={2}
+              fullWidth
+              sx={inputSx}
+            />
+          </div>
         )}
       </div>
     );
@@ -1062,7 +1145,9 @@ function CorCarTabStyled({ embedded = false }) {
           }}
         >
           <div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: "#344767" }}>{getCarName(selectedCar)}</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: "#344767" }}>
+              {getCarName(selectedCar)}
+            </div>
             <div style={{ fontSize: 13, color: "#7b809a" }}>
               현재 {summary.mileage ? `${summary.mileage}km` : "주행거리 미입력"}
               {summary.lastDt ? ` · 최근 기록 ${summary.lastDt}` : ""}
@@ -1073,7 +1158,15 @@ function CorCarTabStyled({ embedded = false }) {
 
         {/* 상태 기록 카드 목록 (새 기록 → 최신 기록순), 기록이 없으면 안내 박스 */}
         {records.length === 0 ? (
-          <div style={{ ...cardStyle, padding: 20, textAlign: "center", fontSize: 13, color: "#7b809a" }}>
+          <div
+            style={{
+              ...cardStyle,
+              padding: 20,
+              textAlign: "center",
+              fontSize: 13,
+              color: "#7b809a",
+            }}
+          >
             등록된 기록이 없습니다. 아래 상태 기록 추가를 눌러 현재 주행거리와 사진을 등록해 주세요.
           </div>
         ) : (
@@ -1108,7 +1201,9 @@ function CorCarTabStyled({ embedded = false }) {
   const renderSummary = () => {
     if (carSelectList.length === 0) {
       return (
-        <div style={{ ...cardStyle, padding: 20, textAlign: "center", fontSize: 13, color: "#7b809a" }}>
+        <div
+          style={{ ...cardStyle, padding: 20, textAlign: "center", fontSize: 13, color: "#7b809a" }}
+        >
           등록된 차량이 없습니다. 차량등록을 눌러 차량을 추가해 주세요.
         </div>
       );
@@ -1122,121 +1217,168 @@ function CorCarTabStyled({ embedded = false }) {
 
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 20, paddingBottom: 24 }}>
-      {/* 차량별 요약 카드 목록 (PC 한 줄 3~4대, 클릭 시 상세 화면 이동) */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fill, minmax(320px, 1fr))",
-          gap: 12,
-        }}
-      >
-        {carSelectList.map((car) => {
-          const summary = getCarSummary(car.car_number);
-          const changed = (recordsByCar[car.car_number] || []).some(({ rowIndex }) => isRowChanged(rowIndex));
+        {/* 차량별 요약 카드 목록 (PC 한 줄 3~4대, 클릭 시 상세 화면 이동) */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: isMobile
+              ? "repeat(2, minmax(0, 1fr))"
+              : "repeat(auto-fill, minmax(320px, 1fr))",
+            gap: 12,
+          }}
+        >
+          {carSelectList.map((car) => {
+            const summary = getCarSummary(car.car_number);
+            const changed = (recordsByCar[car.car_number] || []).some(({ rowIndex }) =>
+              isRowChanged(rowIndex)
+            );
 
-          return (
-            // 차량 요약 카드
-            <div
-              key={car.car_number}
-              onClick={() => handleSelectCar(car.car_number)}
-              style={{
-                ...cardStyle,
-                borderColor: changed ? "#d32f2f" : "#dde5eb",
-                padding: 12,
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-                cursor: "pointer",
-              }}
-            >
-              {/* 차량명과 상세 보기 표시 */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-                <span
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: "#344767",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {car.full_name}
-                </span>
-                <span style={{ display: "inline-flex", alignItems: "center", fontSize: 12, color: ACCENT, whiteSpace: "nowrap" }}>
-                  상세 보기
-                  <ChevronRight size={14} />
-                </span>
-              </div>
-              {/* 최근 기록 대표 사진 */}
-              <PhotoThumb value={summary.photo} onView={() => {}} height={isMobile ? 140 : 200} />
-              {/* 현재 주행거리 */}
-              <div style={{ fontSize: 18, fontWeight: 800, color: summary.mileage ? ACCENT : "#9aa6b1" }}>
-                {summary.mileage ? `${summary.mileage} km` : "주행거리 미입력"}
-              </div>
-              {/* 최근 기록일·저장 전 배지 */}
-              <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
-                <Badge label={summary.lastDt ? `최근 ${summary.lastDt}` : "기록 없음"} bg="#f2f5f7" fg="#667584" />
-                {changed && <Badge label="저장 전" bg="#fdecea" fg="#d32f2f" />}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* 전체 차량 최근 기록 목록 (클릭 시 해당 차량 상세 화면 이동) */}
-      <div style={{ ...cardStyle, display: "flex", flexDirection: "column" }}>
-        <div style={{ padding: "10px 14px", fontSize: 14, fontWeight: 700, color: "#344767", borderBottom: "1px solid #eef2f5" }}>
-          최근 기록
-        </div>
-        {recentRecords.length === 0 ? (
-          <div style={{ padding: 20, textAlign: "center", fontSize: 13, color: "#7b809a" }}>등록된 기록이 없습니다.</div>
-        ) : (
-          recentRecords.map((r) => {
-            // 기록 내용 미리보기 (정비내용 우선, 없으면 상태 메모 첫 줄)
-            const note = String(r.service_note || r.exterior_note || "").trim().split("\n")[0];
             return (
-              // 최근 기록 한 줄 (기록일자·차량·주행거리·내용·정비 비용)
+              // 차량 요약 카드
               <div
-                key={`${r.car_number}-${r.service_dt}`}
-                onClick={() => handleSelectCar(r.car_number)}
+                key={car.car_number}
+                onClick={() => handleSelectCar(car.car_number)}
                 style={{
+                  ...cardStyle,
+                  borderColor: changed ? "#d32f2f" : "#dde5eb",
+                  padding: 12,
                   display: "flex",
-                  alignItems: "center",
-                  flexWrap: isMobile ? "wrap" : "nowrap",
-                  gap: isMobile ? "4px 10px" : 14,
-                  padding: "10px 14px",
-                  borderBottom: "1px solid #f2f5f7",
-                  fontSize: 13,
+                  flexDirection: "column",
+                  gap: 8,
                   cursor: "pointer",
                 }}
               >
-                <span style={{ color: "#7b809a", whiteSpace: "nowrap" }}>{r.service_dt}</span>
-                <span style={{ fontWeight: 700, color: "#344767", whiteSpace: "nowrap" }}>{getCarName(r.car_number)}</span>
-                <span style={{ color: ACCENT, fontWeight: 700, whiteSpace: "nowrap" }}>
-                  {toNum(r.mileage) > 0 ? `${toNum(r.mileage).toLocaleString()} km` : "-"}
-                </span>
-                <span
+                {/* 차량명과 상세 보기 표시 */}
+                <div
                   style={{
-                    flex: 1,
-                    minWidth: isMobile ? "100%" : 0,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    color: note ? "#344767" : "#9aa6b1",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 6,
                   }}
                 >
-                  {note || "내용 없음"}
-                </span>
-                {toNum(r.service_amt) > 0 && (
-                  <Badge label={`정비 ${toNum(r.service_amt).toLocaleString()}원`} bg="#fff3e6" fg="#a55d1d" />
-                )}
-                {!isMobile && <ChevronRight size={16} color="#9aa6b1" />}
+                  <span
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 700,
+                      color: "#344767",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {car.full_name}
+                  </span>
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      fontSize: 12,
+                      color: ACCENT,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    상세 보기
+                    <ChevronRight size={14} />
+                  </span>
+                </div>
+                {/* 최근 기록 대표 사진 */}
+                <PhotoThumb value={summary.photo} onView={() => {}} height={isMobile ? 140 : 200} />
+                {/* 현재 주행거리 */}
+                <div
+                  style={{
+                    fontSize: 18,
+                    fontWeight: 800,
+                    color: summary.mileage ? ACCENT : "#9aa6b1",
+                  }}
+                >
+                  {summary.mileage ? `${summary.mileage} km` : "주행거리 미입력"}
+                </div>
+                {/* 최근 기록일·저장 전 배지 */}
+                <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                  <Badge
+                    label={summary.lastDt ? `최근 ${summary.lastDt}` : "기록 없음"}
+                    bg="#f2f5f7"
+                    fg="#667584"
+                  />
+                  {changed && <Badge label="저장 전" bg="#fdecea" fg="#d32f2f" />}
+                </div>
               </div>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+
+        {/* 전체 차량 최근 기록 목록 (클릭 시 해당 차량 상세 화면 이동) */}
+        <div style={{ ...cardStyle, display: "flex", flexDirection: "column" }}>
+          <div
+            style={{
+              padding: "10px 14px",
+              fontSize: 14,
+              fontWeight: 700,
+              color: "#344767",
+              borderBottom: "1px solid #eef2f5",
+            }}
+          >
+            최근 기록
+          </div>
+          {recentRecords.length === 0 ? (
+            <div style={{ padding: 20, textAlign: "center", fontSize: 13, color: "#7b809a" }}>
+              등록된 기록이 없습니다.
+            </div>
+          ) : (
+            recentRecords.map((r) => {
+              // 기록 내용 미리보기 (정비내용 우선, 없으면 상태 메모 첫 줄)
+              const note = String(r.service_note || r.exterior_note || "")
+                .trim()
+                .split("\n")[0];
+              return (
+                // 최근 기록 한 줄 (기록일자·차량·주행거리·내용·정비 비용)
+                <div
+                  key={`${r.car_number}-${r.service_dt}`}
+                  onClick={() => handleSelectCar(r.car_number)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    flexWrap: isMobile ? "wrap" : "nowrap",
+                    gap: isMobile ? "4px 10px" : 14,
+                    padding: "10px 14px",
+                    borderBottom: "1px solid #f2f5f7",
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  <span style={{ color: "#7b809a", whiteSpace: "nowrap" }}>{r.service_dt}</span>
+                  <span style={{ fontWeight: 700, color: "#344767", whiteSpace: "nowrap" }}>
+                    {getCarName(r.car_number)}
+                  </span>
+                  <span style={{ color: ACCENT, fontWeight: 700, whiteSpace: "nowrap" }}>
+                    {toNum(r.mileage) > 0 ? `${toNum(r.mileage).toLocaleString()} km` : "-"}
+                  </span>
+                  <span
+                    style={{
+                      flex: 1,
+                      minWidth: isMobile ? "100%" : 0,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      color: note ? "#344767" : "#9aa6b1",
+                    }}
+                  >
+                    {note || "내용 없음"}
+                  </span>
+                  {toNum(r.service_amt) > 0 && (
+                    <Badge
+                      label={`정비 ${toNum(r.service_amt).toLocaleString()}원`}
+                      bg="#fff3e6"
+                      fg="#a55d1d"
+                    />
+                  )}
+                  {!isMobile && <ChevronRight size={16} color="#9aa6b1" />}
+                </div>
+              );
+            })
+          )}
+        </div>
       </div>
     );
   };

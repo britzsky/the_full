@@ -1,6 +1,17 @@
 /* eslint-disable react/function-component-definition */
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
-import { Box, Grid, Select, MenuItem, TextField, Autocomplete, Radio, RadioGroup, FormControlLabel, Checkbox } from "@mui/material";
+import {
+  Box,
+  Grid,
+  Select,
+  MenuItem,
+  TextField,
+  Autocomplete,
+  Radio,
+  RadioGroup,
+  FormControlLabel,
+  Checkbox,
+} from "@mui/material";
 import dayjs from "dayjs";
 import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
@@ -48,8 +59,13 @@ export default function ProfitLossTableTab() {
   }, [month]);
 
   // ✅ month까지 전달되도록 수정
-  const { profitLossTableRows, accountList, loading, fetchProfitLossTableList, savePersonCostExcel } =
-    useProfitLossTableData(year, queryMonth, selectedAccountId, saleYn);
+  const {
+    profitLossTableRows,
+    accountList,
+    loading,
+    fetchProfitLossTableList,
+    savePersonCostExcel,
+  } = useProfitLossTableData(year, queryMonth, selectedAccountId, saleYn);
 
   const accountTypeById = useMemo(() => {
     const map = new Map();
@@ -123,7 +139,14 @@ export default function ProfitLossTableTab() {
     if (selectedAccountId) {
       fetchProfitLossTableList(queryAccountId, queryMonth, year, filterAccountIds);
     }
-  }, [year, queryMonth, queryAccountId, selectedAccountId, fetchProfitLossTableList, filterAccountIds]);
+  }, [
+    year,
+    queryMonth,
+    queryAccountId,
+    selectedAccountId,
+    fetchProfitLossTableList,
+    filterAccountIds,
+  ]);
 
   // ✅ 거래처·연도·월 변경 시 인건비 임시 잠금해제 초기화
   useEffect(() => {
@@ -143,7 +166,10 @@ export default function ProfitLossTableTab() {
     measure();
     window.addEventListener("resize", measure);
     // 헤더 크기가 바뀔 때(컬럼 필터 변경 등)도 다시 측정
-    const observer = theadRef.current && typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    const observer =
+      theadRef.current && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(measure)
+        : null;
     if (observer) observer.observe(theadRef.current);
     return () => {
       window.removeEventListener("resize", measure);
@@ -280,18 +306,18 @@ export default function ProfitLossTableTab() {
 
     const salesCols = isSpecialSales2
       ? [
-        "생계비",
-        "일반식대",
-        "직원식대",
-        "생계비(2)",
-        "일반식대(2)",
-        "직원식대(2)",
-        "주간일반",
-        "주간직원",
-        "보전",
-        "반환금",
-        "매출소계(판장금제외)",
-      ]
+          "생계비",
+          "일반식대",
+          "직원식대",
+          "생계비(2)",
+          "일반식대(2)",
+          "직원식대(2)",
+          "주간일반",
+          "주간직원",
+          "보전",
+          "반환금",
+          "매출소계(판장금제외)",
+        ]
       : salesColsBase;
 
     return [
@@ -373,29 +399,53 @@ export default function ProfitLossTableTab() {
   // 매입/인건/간접 소계 비율도 백엔드에서 2자리(ROUND(...,2))로 저장하도록 맞춰서,
   // 모든 그룹을 0.01% 단위 최대잔여법으로 통일한다.
   const RATIO_GROUPS = [
-    { items: ["living_estimate_ratio", "basic_estimate_ratio"], target: "estimate_total_ratio", precision: 2 },
+    {
+      items: ["living_estimate_ratio", "basic_estimate_ratio"],
+      target: "estimate_total_ratio",
+      precision: 2,
+    },
     {
       items: [
         ...(selectedAccountId === "ALL" ? [] : ["living_ratio2", "basic_ratio2", "employ_ratio2"]),
-        "living_ratio", "basic_ratio", "employ_ratio",
-        "daycare_ratio", "daycare_emp_ratio", "integrity_ratio", "return_ratio",
+        "living_ratio",
+        "basic_ratio",
+        "employ_ratio",
+        "daycare_ratio",
+        "daycare_emp_ratio",
+        "integrity_ratio",
+        "return_ratio",
       ],
       target: "sales_total_ratio",
       precision: 2,
     },
     {
       items: [
-        "food_trash_ratio", "dishwasher_ratio", "cesco_ratio", "water_ratio",
-        "food_ratio", "etc_ratio", "event_ratio", "not_budget_ratio", "upfront_cost_ratio",
+        "food_trash_ratio",
+        "dishwasher_ratio",
+        "cesco_ratio",
+        "water_ratio",
+        "food_ratio",
+        "etc_ratio",
+        "event_ratio",
+        "not_budget_ratio",
+        "upfront_cost_ratio",
       ],
       target: "purchase_total_ratio",
       precision: 2,
     },
     { items: ["person_ratio", "dispatch_ratio"], target: "person_total_ratio", precision: 2 },
-    { items: ["utility_ratio", "duty_secure_ratio", "etc_indirect_ratio"], target: "indirect_total_ratio", precision: 2 },
+    {
+      items: ["utility_ratio", "duty_secure_ratio", "etc_indirect_ratio"],
+      target: "indirect_total_ratio",
+      precision: 2,
+    },
   ];
   const RATIO_GROUP_BY_ITEM = {};
-  RATIO_GROUPS.forEach((g) => g.items.forEach((k) => { RATIO_GROUP_BY_ITEM[k] = g; }));
+  RATIO_GROUPS.forEach((g) =>
+    g.items.forEach((k) => {
+      RATIO_GROUP_BY_ITEM[k] = g;
+    })
+  );
 
   // 최대잔여법: 그룹 내 항목들을 정해진 자리수(precision, 기본 1자리)로 버림(내림)한 뒤,
   // 원래 값에서 버려진 나머지가 큰 항목부터 최소단위씩 얹어서 표시값의 합이 정확히
@@ -474,8 +524,10 @@ export default function ProfitLossTableTab() {
     };
 
     return (
-      hasAmount(row?.living_cost) || hasAmount(row?.basic_cost) ||
-      hasAmount(row?.living_cost2) || hasAmount(row?.basic_cost2)
+      hasAmount(row?.living_cost) ||
+      hasAmount(row?.basic_cost) ||
+      hasAmount(row?.living_cost2) ||
+      hasAmount(row?.basic_cost2)
     );
   };
 
@@ -493,7 +545,10 @@ export default function ProfitLossTableTab() {
       let hasAny = false;
       rowsForTotal.forEach((row) => {
         const n = Number(row[field]);
-        if (Number.isFinite(n)) { sum += n; hasAny = true; }
+        if (Number.isFinite(n)) {
+          sum += n;
+          hasAny = true;
+        }
       });
       result[field] = hasAny ? sum : null;
     });
@@ -529,7 +584,7 @@ export default function ProfitLossTableTab() {
       // 2순위: 개별 거래처 + 백엔드 값 없을 때 → 연속 월 잔존가치 차이로 역산
       if (!hasDeprec && selectedAccountId && selectedAccountId !== "ALL") {
         const sorted = [...editRows]
-          .filter(r => Number(r.upfront_cost) > 0)
+          .filter((r) => Number(r.upfront_cost) > 0)
           .sort((a, b) => Number(a.month) - Number(b.month));
         if (sorted.length >= 2) {
           for (let i = 0; i < sorted.length - 1; i++) {
@@ -548,20 +603,30 @@ export default function ProfitLossTableTab() {
       // upfront_original_cost 있으면 (원본금액 / 계약총월) × 누적월로 round 오차 제거
       // 없으면 monthlyDeprecAmount × 개월수 fallback
       if (hasDeprec) {
-        const parseCS = (s) => s ? { y: parseInt(s.substring(0, 4)), m: parseInt(s.substring(5, 7)) } : null;
+        const parseCS = (s) =>
+          s ? { y: parseInt(s.substring(0, 4)), m: parseInt(s.substring(5, 7)) } : null;
 
         if (selectedAccountId && selectedAccountId !== "ALL") {
-          const account = accountList.find(a => String(a.account_id) === String(selectedAccountId));
+          const account = accountList.find(
+            (a) => String(a.account_id) === String(selectedAccountId)
+          );
           const cs = parseCS(account?.contract_start);
           if (cs && cs.y < year) {
             const prevMonths = (year - cs.y) * 12 + (1 - cs.m);
             if (prevMonths > 0) {
-              const originalCost = Number(editRows.find(r => Number(r.upfront_original_cost) > 0)?.upfront_original_cost ?? 0);
+              const originalCost = Number(
+                editRows.find((r) => Number(r.upfront_original_cost) > 0)?.upfront_original_cost ??
+                  0
+              );
               const ce = parseCS(account?.contract_end);
               if (originalCost > 0 && ce) {
                 const contractTotalMonths = (ce.y - cs.y) * 12 + (ce.m - cs.m) + 1;
-                const currentYearMonths = editRows.filter(r => Number(r.upfront_monthly_deprec) > 0).length;
-                sumDeprec = Math.round((originalCost / contractTotalMonths) * (prevMonths + currentYearMonths));
+                const currentYearMonths = editRows.filter(
+                  (r) => Number(r.upfront_monthly_deprec) > 0
+                ).length;
+                sumDeprec = Math.round(
+                  (originalCost / contractTotalMonths) * (prevMonths + currentYearMonths)
+                );
               } else {
                 sumDeprec += prevMonths * monthlyDeprecAmount;
               }
@@ -569,28 +634,36 @@ export default function ProfitLossTableTab() {
           }
         } else if (selectedAccountId === "ALL") {
           const byAccountId = new Map();
-          editRows.forEach(r => {
+          editRows.forEach((r) => {
             const aid = String(r.account_id ?? "");
             if (!aid) return;
             if (!byAccountId.has(aid)) byAccountId.set(aid, []);
             byAccountId.get(aid).push(r);
           });
           byAccountId.forEach((accRows, aid) => {
-            const accMonthlyDeprec = Number(accRows.find(r => Number(r.upfront_monthly_deprec) > 0)?.upfront_monthly_deprec ?? 0);
+            const accMonthlyDeprec = Number(
+              accRows.find((r) => Number(r.upfront_monthly_deprec) > 0)?.upfront_monthly_deprec ?? 0
+            );
             if (accMonthlyDeprec <= 0) return;
-            const account = accountList.find(a => String(a.account_id) === String(aid));
+            const account = accountList.find((a) => String(a.account_id) === String(aid));
             const cs = parseCS(account?.contract_start);
             if (!cs || cs.y >= year) return;
             const prevMonths = (year - cs.y) * 12 + (1 - cs.m);
             if (prevMonths <= 0) return;
-            const currentYearMonths = accRows.filter(r => Number(r.upfront_monthly_deprec) > 0).length;
-            const originalCost = Number(accRows.find(r => Number(r.upfront_original_cost) > 0)?.upfront_original_cost ?? 0);
+            const currentYearMonths = accRows.filter(
+              (r) => Number(r.upfront_monthly_deprec) > 0
+            ).length;
+            const originalCost = Number(
+              accRows.find((r) => Number(r.upfront_original_cost) > 0)?.upfront_original_cost ?? 0
+            );
             const ce = parseCS(account?.contract_end);
             if (originalCost > 0 && ce) {
               const contractTotalMonths = (ce.y - cs.y) * 12 + (ce.m - cs.m) + 1;
               // 기존 현재연도 기여분 제거 후 정밀 누적값으로 교체
               sumDeprec -= accMonthlyDeprec * currentYearMonths;
-              sumDeprec += Math.round((originalCost / contractTotalMonths) * (prevMonths + currentYearMonths));
+              sumDeprec += Math.round(
+                (originalCost / contractTotalMonths) * (prevMonths + currentYearMonths)
+              );
             } else {
               sumDeprec += prevMonths * accMonthlyDeprec;
             }
@@ -601,13 +674,22 @@ export default function ProfitLossTableTab() {
       totalHasDeprec = hasDeprec;
       if (hasDeprec) {
         result.upfront_cost = sumDeprec;
-        const purchaseBase = ["food_process", "dishwasher", "cesco", "water_puri",
-          "food_cost", "event_cost", "not_budget_cost", "etc_cost"]
-          .reduce((s, f) => s + (Number(result[f]) || 0), 0);
+        const purchaseBase = [
+          "food_process",
+          "dishwasher",
+          "cesco",
+          "water_puri",
+          "food_cost",
+          "event_cost",
+          "not_budget_cost",
+          "etc_cost",
+        ].reduce((s, f) => s + (Number(result[f]) || 0), 0);
         result.purchase_total = purchaseBase + sumDeprec;
         result.business_profit =
-          (result.sales_total || 0) - result.purchase_total -
-          (result.person_total || 0) - (result.indirect_total || 0);
+          (result.sales_total || 0) -
+          result.purchase_total -
+          (result.person_total || 0) -
+          (result.indirect_total || 0);
         result.total_business_profit = result.business_profit + (result.payback_price || 0);
       }
     }
@@ -616,8 +698,8 @@ export default function ProfitLossTableTab() {
     // 소계 비율(rnd)은 백엔드와 동일하게 2자리로 반올림해 저장한다.
     // 개별 항목 비율(rndFull)은 소수점 4자리 정밀도를 유지한다 — 화면/엑셀에서는 2자리로 "표시만" 반올림하므로,
     // 화면에 보이는 항목들을 그대로 더해도 소계와 어긋나지 않는다(항목값 자체를 자리 잘라 저장하면 어긋남).
-    const rnd = (v, d) => d ? Math.round((v / d) * 100 * 100) / 100 : 0;
-    const rndFull = (v, d) => d ? Math.round((v / d) * 100 * 10000) / 10000 : 0;
+    const rnd = (v, d) => (d ? Math.round((v / d) * 100 * 100) / 100 : 0);
+    const rndFull = (v, d) => (d ? Math.round((v / d) * 100 * 10000) / 10000 : 0);
     const st = result.sales_total || 0;
     const et = result.estimate_total || 0;
 
@@ -667,14 +749,23 @@ export default function ProfitLossTableTab() {
     result.indirect_total_ratio = rnd(result.indirect_total || 0, st);
 
     // 예외: 빼기 방식 (프로시저와 동일)
-    result.business_profit_ratio = Math.round((
-      result.sales_total_ratio -
-      result.purchase_total_ratio - result.person_total_ratio - result.indirect_total_ratio
-    ) * 100) / 100;
-    result.total_business_profit_ratio = Math.round((
-      result.sales_total_ratio + result.payback_ratio -
-      result.purchase_total_ratio - result.person_total_ratio - result.indirect_total_ratio
-    ) * 100) / 100;
+    result.business_profit_ratio =
+      Math.round(
+        (result.sales_total_ratio -
+          result.purchase_total_ratio -
+          result.person_total_ratio -
+          result.indirect_total_ratio) *
+          100
+      ) / 100;
+    result.total_business_profit_ratio =
+      Math.round(
+        (result.sales_total_ratio +
+          result.payback_ratio -
+          result.purchase_total_ratio -
+          result.person_total_ratio -
+          result.indirect_total_ratio) *
+          100
+      ) / 100;
 
     // 매출 미확정 월 판단: 매출은 다음 달 10일경 입력되므로 이번 달 이후와(10일 전이면) 지난달까지를 미확정으로 본다.
     // 미확정 월이라도 영업이익 비율이 플러스면 매출이 들어온 것으로 보고 합계 비율에 포함한다.
@@ -695,11 +786,19 @@ export default function ProfitLossTableTab() {
 
       const sumOf = (getter) => excluded.reduce((s, r) => s + (Number(getter(r)) || 0), 0);
       // 합계 매입소계가 감가액 기준으로 재계산된 경우, 제외 월도 같은 기준(항목 합 + 월 감가액)으로 뺀다.
-      const purchaseOf = (r) => totalHasDeprec
-        ? ["food_process", "dishwasher", "cesco", "water_puri",
-          "food_cost", "event_cost", "not_budget_cost", "etc_cost"]
-          .reduce((s, f) => s + (Number(r[f]) || 0), 0) + (Number(r.upfront_monthly_deprec) || 0)
-        : r.purchase_total;
+      const purchaseOf = (r) =>
+        totalHasDeprec
+          ? [
+              "food_process",
+              "dishwasher",
+              "cesco",
+              "water_puri",
+              "food_cost",
+              "event_cost",
+              "not_budget_cost",
+              "etc_cost",
+            ].reduce((s, f) => s + (Number(r[f]) || 0), 0) + (Number(r.upfront_monthly_deprec) || 0)
+          : r.purchase_total;
 
       const s = st - sumOf((r) => r.sales_total);
       const ratio =
@@ -711,7 +810,10 @@ export default function ProfitLossTableTab() {
       return Math.round(ratio * 100) / 100;
     };
     result.business_profit_ratio = calcRatioExcludingUnconfirmed("business_profit_ratio", false);
-    result.total_business_profit_ratio = calcRatioExcludingUnconfirmed("total_business_profit_ratio", true);
+    result.total_business_profit_ratio = calcRatioExcludingUnconfirmed(
+      "total_business_profit_ratio",
+      true
+    );
 
     return result;
   }, [editRows, selectedAccountId, accountList, year]);
@@ -743,15 +845,19 @@ export default function ProfitLossTableTab() {
 
   // merge: 호출부(전체 거래처 + 특정 월)에서 이미 연/월 조건(2026-05~)을 확인한 뒤에만 true로 넘긴다.
   const getExcelDisplayValue = (row, field, accountId, merge) => {
-    if (!merge || String(accountId ?? "") !== SPECIAL_ACCOUNT_ID) return getDisplayValue(row, field);
-    if (SALES2_BASE_TO_EXTRA_VALUE[field]) return getDisplayValue(row, SALES2_BASE_TO_EXTRA_VALUE[field]);
+    if (!merge || String(accountId ?? "") !== SPECIAL_ACCOUNT_ID)
+      return getDisplayValue(row, field);
+    if (SALES2_BASE_TO_EXTRA_VALUE[field])
+      return getDisplayValue(row, SALES2_BASE_TO_EXTRA_VALUE[field]);
     if (SALES2_EXTRA_VALUE_FIELDS.has(field)) return null;
     return getDisplayValue(row, field);
   };
 
   const getExcelDisplayRatio = (row, ratioField, accountId, merge) => {
-    if (!merge || String(accountId ?? "") !== SPECIAL_ACCOUNT_ID) return getDisplayRatio(row, ratioField);
-    if (SALES2_BASE_TO_EXTRA_RATIO[ratioField]) return getDisplayRatio(row, SALES2_BASE_TO_EXTRA_RATIO[ratioField]);
+    if (!merge || String(accountId ?? "") !== SPECIAL_ACCOUNT_ID)
+      return getDisplayRatio(row, ratioField);
+    if (SALES2_BASE_TO_EXTRA_RATIO[ratioField])
+      return getDisplayRatio(row, SALES2_BASE_TO_EXTRA_RATIO[ratioField]);
     if (SALES2_EXTRA_RATIO_FIELDS.has(ratioField)) return null;
     return getDisplayRatio(row, ratioField);
   };
@@ -829,27 +935,33 @@ export default function ProfitLossTableTab() {
   };
 
   // ✅ 지난 달 인건비 잠금 여부 (전체 거래처 조회 시 항상 잠금, 과거 월이고 인건비가 0이 아닌 경우 잠금, 임시 해제된 월 제외)
-  const isPersonCostLocked = useCallback((row) => {
-    if (selectedAccountId === "ALL") return true;  // ✅ 전체 조회 시 항상 잠금
-    const rowMonth = Number(row.month);
-    const rowYear = Number(year);
-    const curYear = today.year();
-    const curMonth = today.month() + 1;
-    const isPastMonth = rowYear < curYear || (rowYear === curYear && rowMonth < curMonth);
-    if (!isPastMonth) return false;
-    if (unlockedPersonCostMonths.has(rowMonth)) return false;  // ✅ 임시 잠금해제
-    return Number(row._original?.person_cost ?? 0) !== 0;
-  }, [selectedAccountId, year, today, unlockedPersonCostMonths]);
+  const isPersonCostLocked = useCallback(
+    (row) => {
+      if (selectedAccountId === "ALL") return true; // ✅ 전체 조회 시 항상 잠금
+      const rowMonth = Number(row.month);
+      const rowYear = Number(year);
+      const curYear = today.year();
+      const curMonth = today.month() + 1;
+      const isPastMonth = rowYear < curYear || (rowYear === curYear && rowMonth < curMonth);
+      if (!isPastMonth) return false;
+      if (unlockedPersonCostMonths.has(rowMonth)) return false; // ✅ 임시 잠금해제
+      return Number(row._original?.person_cost ?? 0) !== 0;
+    },
+    [selectedAccountId, year, today, unlockedPersonCostMonths]
+  );
 
   // ✅ 과거 월 인건비 여부 (전체 제외, 과거 월에서만 우클릭 메뉴 표시)
-  const isPastPersonCostRow = useCallback((row) => {
-    if (selectedAccountId === "ALL") return false;
-    const rowMonth = Number(row.month);
-    const rowYear = Number(year);
-    const curYear = today.year();
-    const curMonth = today.month() + 1;
-    return rowYear < curYear || (rowYear === curYear && rowMonth < curMonth);
-  }, [selectedAccountId, year, today]);
+  const isPastPersonCostRow = useCallback(
+    (row) => {
+      if (selectedAccountId === "ALL") return false;
+      const rowMonth = Number(row.month);
+      const rowYear = Number(year);
+      const curYear = today.year();
+      const curMonth = today.month() + 1;
+      return rowYear < curYear || (rowYear === curYear && rowMonth < curMonth);
+    },
+    [selectedAccountId, year, today]
+  );
 
   // ✅ 인건비 셀 우클릭 핸들러 (과거 월이면 항상 메뉴 표시)
   // ✅ 인건비 수정 권한 여부 (department: 3 인사팀, 6)
@@ -858,12 +970,15 @@ export default function ProfitLossTableTab() {
     return ["3", "6"].includes(department);
   }, []);
 
-  const handlePersonCostContextMenu = useCallback((e, row) => {
-    if (!isPastPersonCostRow(row)) return;
-    if (!hasPersonCostEditPermission) return;
-    e.preventDefault();
-    setCtxMenu({ open: true, mouseX: e.clientX, mouseY: e.clientY, month: Number(row.month) });
-  }, [isPastPersonCostRow, hasPersonCostEditPermission]);
+  const handlePersonCostContextMenu = useCallback(
+    (e, row) => {
+      if (!isPastPersonCostRow(row)) return;
+      if (!hasPersonCostEditPermission) return;
+      e.preventDefault();
+      setCtxMenu({ open: true, mouseX: e.clientX, mouseY: e.clientY, month: Number(row.month) });
+    },
+    [isPastPersonCostRow, hasPersonCostEditPermission]
+  );
 
   // ✅ 컨텍스트 메뉴 닫기
   const closeCtxMenu = useCallback(() => {
@@ -1228,18 +1343,20 @@ export default function ProfitLossTableTab() {
         idx === 0
           ? 6
           : idx === 1
+          ? 18
+          : idx === 2
+          ? 12
+          : idx === 3
+          ? 18
+          : idx === 4
+          ? 16
+          : idx === 5
+          ? 9
+          : idx >= 6
+          ? idx % 2 === 0
             ? 18
-            : idx === 2
-              ? 12
-              : idx === 3
-                ? 18
-                : idx === 4
-                  ? 16
-                  : idx === 5
-                    ? 9
-                    : idx >= 6
-                      ? idx % 2 === 0 ? 18 : 9
-                      : 12;
+            : 9
+          : 12;
       return { header: h, key: `c${idx + 1}`, width: w };
     });
 
@@ -1276,15 +1393,15 @@ export default function ProfitLossTableTab() {
       const defs =
         accId === SPECIAL_ACCOUNT_ID
           ? (() => {
-            const out = [];
-            for (const d of monthExcelRowDefs) {
-              out.push(d);
-              if (d.label === "생계비") out.push(monthExcelRowDefsSales2[0]);
-              if (d.label === "일반식대") out.push(monthExcelRowDefsSales2[1]);
-              if (d.label === "직원식대") out.push(monthExcelRowDefsSales2[2]);
-            }
-            return out;
-          })()
+              const out = [];
+              for (const d of monthExcelRowDefs) {
+                out.push(d);
+                if (d.label === "생계비") out.push(monthExcelRowDefsSales2[0]);
+                if (d.label === "일반식대") out.push(monthExcelRowDefsSales2[1]);
+                if (d.label === "직원식대") out.push(monthExcelRowDefsSales2[2]);
+              }
+              return out;
+            })()
           : monthExcelRowDefs;
 
       const monthMap = new Map();
@@ -1314,13 +1431,15 @@ export default function ProfitLossTableTab() {
 
         const curRec = monthMap.get(currentMonth);
         const curVal = curRec ? getDisplayValue(curRec, def.valueKey) : null;
-        const curRatio = def.ratioKey && curRec ? toPercentCell(getDisplayRatio(curRec, def.ratioKey)) : null;
+        const curRatio =
+          def.ratioKey && curRec ? toPercentCell(getDisplayRatio(curRec, def.ratioKey)) : null;
         setValueRatioAt(4, curVal, curRatio);
 
         for (let m = 1; m <= 12; m++) {
           const rec = monthMap.get(m);
           const val = rec ? getDisplayValue(rec, def.valueKey) : null;
-          const ratio = def.ratioKey && rec ? toPercentCell(getDisplayRatio(rec, def.ratioKey)) : null;
+          const ratio =
+            def.ratioKey && rec ? toPercentCell(getDisplayRatio(rec, def.ratioKey)) : null;
           const base = 6 + (m - 1) * 2;
           setValueRatioAt(base, val, ratio);
         }
@@ -1345,10 +1464,7 @@ export default function ProfitLossTableTab() {
                 "daycare_emp_cost",
                 "integrity_cost",
                 "return_cost",
-              ].reduce(
-                (total, field) => total + (Number(getDisplayValue(rec, field)) || 0),
-                0
-              );
+              ].reduce((total, field) => total + (Number(getDisplayValue(rec, field)) || 0), 0);
               sum += def.valueKey === "sales_total" ? salesTotalWithoutPayback : n;
               hasAny = true;
             }
@@ -1600,8 +1716,7 @@ export default function ProfitLossTableTab() {
       sheetName: "손익표(월-전체)",
       firstTitle: "월",
       firstKey: "__month",
-      labelGetter: (r) =>
-        r.__isCalculatedTotal ? "합계" : `${r.month ?? r.mm ?? r.mon ?? ""}월`,
+      labelGetter: (r) => (r.__isCalculatedTotal ? "합계" : `${r.month ?? r.mm ?? r.mon ?? ""}월`),
       // 월-전체(전 거래처 합계) 시트의 비고는 특정 거래처 한 곳의 메모가
       // 섞여 나오는 것이라 의미가 없으므로 항상 빈 값으로 표시한다.
       blankValueKeys: ["utility_bills_note"],
@@ -1644,8 +1759,18 @@ export default function ProfitLossTableTab() {
   const applyCalculationRulesToDownloadedWorkbook = (workbook) => {
     const salesLabels = new Set(["매출소계(판장금제외)", "소계(매출)", "매출소계"]);
     const componentLabels = new Set([
-      "생계비", "일반식대", "직원식대", "생계비(2)", "일반식대(2)", "직원식대(2)",
-      "주간일반", "주간직원", "주간보호", "주간보호직원", "보전", "반환금",
+      "생계비",
+      "일반식대",
+      "직원식대",
+      "생계비(2)",
+      "일반식대(2)",
+      "직원식대(2)",
+      "주간일반",
+      "주간직원",
+      "주간보호",
+      "주간보호직원",
+      "보전",
+      "반환금",
     ]);
     const textOf = (cell) => String(cell?.value?.text ?? cell?.value ?? "").trim();
     const numberOf = (cell) => {
@@ -1674,7 +1799,11 @@ export default function ProfitLossTableTab() {
         const totalRows = [];
         const eligibleValueRows = [];
 
-        for (let rowNumber = horizontalHeader.rowNumber + 1; rowNumber <= sheet.rowCount; rowNumber++) {
+        for (
+          let rowNumber = horizontalHeader.rowNumber + 1;
+          rowNumber <= sheet.rowCount;
+          rowNumber++
+        ) {
           const row = sheet.getRow(rowNumber);
           const isTotalRow = row.values.some((value) => {
             const text = String(value?.text ?? value ?? "").trim();
@@ -1796,17 +1925,12 @@ export default function ProfitLossTableTab() {
           );
         }
 
-        const salesRow = [...salesLabels]
-          .map((label) => rowByLabel.get(label))
-          .find(Boolean);
+        const salesRow = [...salesLabels].map((label) => rowByLabel.get(label)).find(Boolean);
         if (salesRow) {
-          sheet.getCell(salesRow, totalCol).value = [...componentLabels].reduce(
-            (sum, label) => {
-              const row = rowByLabel.get(label);
-              return sum + (row ? numberOf(sheet.getCell(row, totalCol)) : 0);
-            },
-            0
-          );
+          sheet.getCell(salesRow, totalCol).value = [...componentLabels].reduce((sum, label) => {
+            const row = rowByLabel.get(label);
+            return sum + (row ? numberOf(sheet.getCell(row, totalCol)) : 0);
+          }, 0);
         }
       });
     });
@@ -1825,7 +1949,11 @@ export default function ProfitLossTableTab() {
     if (!selectedAccountId) return;
 
     if (hasUnsavedChanges) {
-      Swal.fire("저장 후 다운로드하세요.", "수정된 내용이 있습니다. 저장 후 엑셀 다운로드해주세요.", "warning");
+      Swal.fire(
+        "저장 후 다운로드하세요.",
+        "수정된 내용이 있습니다. 저장 후 엑셀 다운로드해주세요.",
+        "warning"
+      );
       return;
     }
 
@@ -1884,7 +2012,8 @@ export default function ProfitLossTableTab() {
           } catch (e) {
             Swal.fire(
               "엑셀 다운로드 실패",
-              `서버가 엑셀도 아니고 JSON 파싱도 실패했습니다.\n\n(앞부분)\n${detected.preview || ""
+              `서버가 엑셀도 아니고 JSON 파싱도 실패했습니다.\n\n(앞부분)\n${
+                detected.preview || ""
               }`,
               "error"
             );
@@ -2007,7 +2136,8 @@ export default function ProfitLossTableTab() {
           } catch (e) {
             Swal.fire(
               "엑셀 다운로드 실패",
-              `서버가 엑셀도 아니고 JSON 파싱도 실패했습니다.\n\n(앞부분)\n${detected.preview || ""
+              `서버가 엑셀도 아니고 JSON 파싱도 실패했습니다.\n\n(앞부분)\n${
+                detected.preview || ""
               }`,
               "error"
             );
@@ -2088,7 +2218,8 @@ export default function ProfitLossTableTab() {
           } catch (e) {
             Swal.fire(
               "엑셀 다운로드 실패",
-              `서버가 엑셀도 아니고 JSON 파싱도 실패했습니다.\n\n(앞부분)\n${detected.preview || ""
+              `서버가 엑셀도 아니고 JSON 파싱도 실패했습니다.\n\n(앞부분)\n${
+                detected.preview || ""
               }`,
               "error"
             );
@@ -2178,7 +2309,7 @@ export default function ProfitLossTableTab() {
             account_id: row.account_id,
             year,
             month: row.month,
-            update_id: localStorage.getItem("user_id") || "",  // ✅ 수정자 아이디
+            update_id: localStorage.getItem("user_id") || "", // ✅ 수정자 아이디
             ...changedFields,
           };
         }
@@ -2195,7 +2326,7 @@ export default function ProfitLossTableTab() {
       await api.post("/HeadOffice/ProfitLossTableSave", { rows: modifiedRows });
       Swal.fire("변경 사항이 저장되었습니다.", "", "success");
       setLockedNoteColumnWidth(null);
-      setUnlockedPersonCostMonths(new Set());  // ✅ 임시 잠금해제 초기화
+      setUnlockedPersonCostMonths(new Set()); // ✅ 임시 잠금해제 초기화
       fetchProfitLossTableList(queryAccountId, queryMonth, year, filterAccountIds);
     } catch (err) {
       Swal.fire("저장 실패", err.message, "error");
@@ -2225,17 +2356,20 @@ export default function ProfitLossTableTab() {
     });
 
     // 거래처 목록을 account_id 기준 오름차순으로 정렬 후 행 추가
-    (accountList || []).slice().sort((a, b) => String(a.account_id).localeCompare(String(b.account_id))).forEach((acc) => {
-      const row = sheet.addRow({
-        account_name: acc.account_name,
-        person_cost: "",        // 사용자가 직접 입력할 인건비 금액 칸
-        account_id: acc.account_id,
+    (accountList || [])
+      .slice()
+      .sort((a, b) => String(a.account_id).localeCompare(String(b.account_id)))
+      .forEach((acc) => {
+        const row = sheet.addRow({
+          account_name: acc.account_name,
+          person_cost: "", // 사용자가 직접 입력할 인건비 금액 칸
+          account_id: acc.account_id,
+        });
+        row.eachCell((cell) => {
+          cell.border = excelBorderThin;
+          cell.alignment = { vertical: "middle", horizontal: "center" };
+        });
       });
-      row.eachCell((cell) => {
-        cell.border = excelBorderThin;
-        cell.alignment = { vertical: "middle", horizontal: "center" };
-      });
-    });
 
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], {
@@ -2282,7 +2416,7 @@ export default function ProfitLossTableTab() {
   const handlePersonCostUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    e.target.value = "";   // 같은 파일 재업로드 허용을 위해 input 초기화
+    e.target.value = ""; // 같은 파일 재업로드 허용을 위해 input 초기화
 
     setPersonCostUploading(true);
     try {
@@ -2295,11 +2429,12 @@ export default function ProfitLossTableTab() {
       const invalidIds = []; // 값이 비어있거나 0이어서 등록 제외할 거래처 ID
 
       sheet.eachRow((row, rowNumber) => {
-        if (rowNumber === 1) return;                                    // 헤더 행 건너뜀
-        const accountId = String(row.getCell(3).value ?? "").trim();  // C열: 거래처 ID
-        const personCostVal = row.getCell(2).value;                    // B열: 인건비 금액
+        if (rowNumber === 1) return; // 헤더 행 건너뜀
+        const accountId = String(row.getCell(3).value ?? "").trim(); // C열: 거래처 ID
+        const personCostVal = row.getCell(2).value; // B열: 인건비 금액
         // null, undefined, "" 모두 빈값으로 처리
-        const isEmpty = personCostVal === null || personCostVal === undefined || personCostVal === "";
+        const isEmpty =
+          personCostVal === null || personCostVal === undefined || personCostVal === "";
         const personCost = isEmpty ? null : Number(personCostVal);
 
         if (!accountId) return;
@@ -2321,10 +2456,11 @@ export default function ProfitLossTableTab() {
 
       // account_id → account_name 매핑
       const nameMap = {};
-      (accountList || []).forEach((acc) => { nameMap[String(acc.account_id)] = acc.account_name; });
+      (accountList || []).forEach((acc) => {
+        nameMap[String(acc.account_id)] = acc.account_name;
+      });
 
-      const toNameList = (ids) =>
-        ids.map((id) => nameMap[String(id)] || id).join("<br/>");
+      const toNameList = (ids) => ids.map((id) => nameMap[String(id)] || id).join("<br/>");
 
       if (rows.length === 0 && invalidIds.length === 0) {
         Swal.fire("업로드할 데이터가 없습니다.", "인건비 금액이 입력된 행이 없습니다.", "info");
@@ -2345,16 +2481,24 @@ export default function ProfitLossTableTab() {
       const sectionStyle = "text-align:left; margin-bottom:12px;";
       const listStyle = "font-size:13px; color:#555; margin-top:4px; line-height:1.8;";
 
-      let html = `<div style="text-align:left; margin-bottom:10px; font-size:13px; color:#888;">총 ${totalCount}건 처리 &nbsp;|&nbsp; 등록: ${savedIds.length}건 &nbsp;|&nbsp; 미등록: ${skippedIds.length + invalidIds.length}건</div>`;
+      let html = `<div style="text-align:left; margin-bottom:10px; font-size:13px; color:#888;">총 ${totalCount}건 처리 &nbsp;|&nbsp; 등록: ${
+        savedIds.length
+      }건 &nbsp;|&nbsp; 미등록: ${skippedIds.length + invalidIds.length}건</div>`;
       html += "<div style='max-height:300px; overflow-y:auto; padding-right:4px;'>";
       if (savedIds.length > 0) {
-        html += `<div style="${sectionStyle}"><b style="color:#4CAF50;">✔ 등록 완료 (${savedIds.length}건)</b><div style="${listStyle}">${toNameList(savedIds)}</div></div>`;
+        html += `<div style="${sectionStyle}"><b style="color:#4CAF50;">✔ 등록 완료 (${
+          savedIds.length
+        }건)</b><div style="${listStyle}">${toNameList(savedIds)}</div></div>`;
       }
       if (skippedIds.length > 0) {
-        html += `<div style="${sectionStyle}"><b style="color:#e67e22;">⚠ 기존 데이터 존재 - 미등록 (${skippedIds.length}건)</b><div style="${listStyle}">${toNameList(skippedIds)}</div></div>`;
+        html += `<div style="${sectionStyle}"><b style="color:#e67e22;">⚠ 기존 데이터 존재 - 미등록 (${
+          skippedIds.length
+        }건)</b><div style="${listStyle}">${toNameList(skippedIds)}</div></div>`;
       }
       if (invalidIds.length > 0) {
-        html += `<div style="${sectionStyle}"><b style="color:#aaa;">— 값 없음 - 미등록 (${invalidIds.length}건)</b><div style="${listStyle}">${toNameList(invalidIds)}</div></div>`;
+        html += `<div style="${sectionStyle}"><b style="color:#aaa;">— 값 없음 - 미등록 (${
+          invalidIds.length
+        }건)</b><div style="${listStyle}">${toNameList(invalidIds)}</div></div>`;
       }
       html += "</div>";
 
@@ -2363,7 +2507,8 @@ export default function ProfitLossTableTab() {
         html,
         icon: savedIds.length > 0 ? "success" : "info",
       });
-      if (savedIds.length > 0) fetchProfitLossTableList(queryAccountId, queryMonth, year, filterAccountIds);
+      if (savedIds.length > 0)
+        fetchProfitLossTableList(queryAccountId, queryMonth, year, filterAccountIds);
     } catch (err) {
       Swal.fire("업로드 실패", err?.message || "오류가 발생했습니다.", "error");
     } finally {
@@ -2430,13 +2575,30 @@ export default function ProfitLossTableTab() {
   return (
     <>
       <MDBox
-        sx={{ display: "flex", justifyContent: "flex-end", gap: 1, flexWrap: "wrap", pt: 0.5, pb: 1, pr: 1 }}
+        sx={{
+          display: "flex",
+          justifyContent: "flex-end",
+          gap: 1,
+          flexWrap: "wrap",
+          pt: 0.5,
+          pb: 1,
+          pr: 1,
+        }}
       >
         {/* 이익률 포함 금액(판가)으로 보기 체크박스 */}
         <FormControlLabel
           control={<Checkbox size="small" checked={saleYn} onChange={handleSaleYnChange} />}
           label="이익률 포함 금액으로 보기"
-          sx={{ mr: 0.5, ml: 0, "& .MuiFormControlLabel-label": { fontSize: "13px", position: "relative", top: "-1px", left: "-9px" } }}
+          sx={{
+            mr: 0.5,
+            ml: 0,
+            "& .MuiFormControlLabel-label": {
+              fontSize: "13px",
+              position: "relative",
+              top: "-1px",
+              left: "-9px",
+            },
+          }}
         />
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
@@ -2452,7 +2614,15 @@ export default function ProfitLossTableTab() {
                 value={label}
                 control={<Radio size="small" />}
                 label={label}
-                sx={{ mr: 0.5, "& .MuiFormControlLabel-label": { fontSize: "13px", position: "relative", top: "-1px", left: "-9px" } }}
+                sx={{
+                  mr: 0.5,
+                  "& .MuiFormControlLabel-label": {
+                    fontSize: "13px",
+                    position: "relative",
+                    top: "-1px",
+                    left: "-9px",
+                  },
+                }}
               />
             ))}
           </RadioGroup>
@@ -2624,23 +2794,23 @@ export default function ProfitLossTableTab() {
                   {filteredHeaders.flatMap((h) =>
                     h.group
                       ? [
-                        <th key={h.group} colSpan={h.cols.length}>
-                          {h.group}
-                        </th>,
-                      ]
+                          <th key={h.group} colSpan={h.cols.length}>
+                            {h.group}
+                          </th>,
+                        ]
                       : h.cols.map((c) => (
-                        <th key={c} rowSpan={2} data-field={fieldMap[c]?.value ?? ""}>
-                          {c === "매출소계(판장금제외)" ? (
-                            <>
-                              매출소계
-                              <br />
-                              (판장금제외)
-                            </>
-                          ) : (
-                            c
-                          )}
-                        </th>
-                      ))
+                          <th key={c} rowSpan={2} data-field={fieldMap[c]?.value ?? ""}>
+                            {c === "매출소계(판장금제외)" ? (
+                              <>
+                                매출소계
+                                <br />
+                                (판장금제외)
+                              </>
+                            ) : (
+                              c
+                            )}
+                          </th>
+                        ))
                   )}
                 </tr>
                 <tr>
@@ -2648,10 +2818,7 @@ export default function ProfitLossTableTab() {
                     .filter((h) => h.group)
                     .flatMap((h) =>
                       h.cols.map((c) => (
-                        <th
-                          key={c}
-                          data-field={fieldMap[c]?.value ?? ""}
-                        >
+                        <th key={c} data-field={fieldMap[c]?.value ?? ""}>
                           {c === "매출소계(판장금제외)" ? (
                             <>
                               매출소계
@@ -2743,9 +2910,13 @@ export default function ProfitLossTableTab() {
                         h.cols.map((col) => {
                           const field = fieldMap[col]?.value;
 
-                          const isAllAccount = selectedAccountId === "ALL";  // ✅ 전체 조회 시 편집 불가
+                          const isAllAccount = selectedAccountId === "ALL"; // ✅ 전체 조회 시 편집 불가
                           const isText = !isAllAccount && editableTextFields.includes(field);
-                          const isNumber = !isAllAccount && editableNumberFields.includes(field) && !(field === "person_cost" && isPersonCostLocked(r)) && !(field === "person_cost" && !hasPersonCostEditPermission);  // ✅ 지난 달 인건비 잠금 + 권한 없으면 편집 불가
+                          const isNumber =
+                            !isAllAccount &&
+                            editableNumberFields.includes(field) &&
+                            !(field === "person_cost" && isPersonCostLocked(r)) &&
+                            !(field === "person_cost" && !hasPersonCostEditPermission); // ✅ 지난 달 인건비 잠금 + 권한 없으면 편집 불가
                           const isNote = field === noteField;
 
                           const isChanged = (() => {
@@ -2766,17 +2937,23 @@ export default function ProfitLossTableTab() {
                             <td
                               key={col}
                               data-field={field}
-                              onContextMenu={field === "person_cost" && isPersonCostLocked(r) ? (e) => handlePersonCostContextMenu(e, r) : undefined}
+                              onContextMenu={
+                                field === "person_cost" && isPersonCostLocked(r)
+                                  ? (e) => handlePersonCostContextMenu(e, r)
+                                  : undefined
+                              }
                               style={{
                                 ...(isNote && lockedNoteColumnWidth
                                   ? {
-                                    width: `${lockedNoteColumnWidth}px`,
-                                    minWidth: `${lockedNoteColumnWidth}px`,
-                                    maxWidth: `${lockedNoteColumnWidth}px`,
-                                  }
+                                      width: `${lockedNoteColumnWidth}px`,
+                                      minWidth: `${lockedNoteColumnWidth}px`,
+                                      maxWidth: `${lockedNoteColumnWidth}px`,
+                                    }
                                   : {}),
                                 ...(isNote ? { textAlign: "left" } : {}),
-                                ...(field === "person_cost" && isPersonCostLocked(r) ? { cursor: "context-menu" } : {}),
+                                ...(field === "person_cost" && isPersonCostLocked(r)
+                                  ? { cursor: "context-menu" }
+                                  : {}),
                               }}
                             >
                               {isText ? (
@@ -2807,11 +2984,12 @@ export default function ProfitLossTableTab() {
                                 (() => {
                                   const rawKey = `__raw_${field}`;
                                   const displayValue =
-                                    (field === "return_cost" || field === "utility_bills") && r?.[rawKey]
+                                    (field === "return_cost" || field === "utility_bills") &&
+                                    r?.[rawKey]
                                       ? r[rawKey]
                                       : r[field] !== null && r[field] !== undefined
-                                        ? formatNumber(r[field])
-                                        : "";
+                                      ? formatNumber(r[field])
+                                      : "";
 
                                   return (
                                     <input
@@ -2834,7 +3012,13 @@ export default function ProfitLossTableTab() {
                               ) : (
                                 <input
                                   type="text"
-                                  value={editableTextFields.includes(field) ? (isAllAccount ? "" : (getDisplayValue(r, field) ?? "")) : formatNumber(getDisplayValue(r, field) ?? 0)}
+                                  value={
+                                    editableTextFields.includes(field)
+                                      ? isAllAccount
+                                        ? ""
+                                        : getDisplayValue(r, field) ?? ""
+                                      : formatNumber(getDisplayValue(r, field) ?? 0)
+                                  }
                                   disabled
                                   style={{
                                     width: "90px",
@@ -2894,8 +3078,18 @@ export default function ProfitLossTableTab() {
       {ctxMenu.open && (
         <div
           onClick={closeCtxMenu}
-          onContextMenu={(e) => { e.preventDefault(); closeCtxMenu(); }}
-          style={{ position: "fixed", top: 0, left: 0, width: "100vw", height: "100vh", zIndex: 10000 }}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            closeCtxMenu();
+          }}
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            zIndex: 10000,
+          }}
         >
           <div
             style={{
@@ -2912,7 +3106,15 @@ export default function ProfitLossTableTab() {
             onClick={(e) => e.stopPropagation()}
           >
             <button
-              style={{ width: "100%", padding: "10px 12px", border: "none", background: "transparent", textAlign: "left", cursor: "pointer", fontSize: 13 }}
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                border: "none",
+                background: "transparent",
+                textAlign: "left",
+                cursor: "pointer",
+                fontSize: 13,
+              }}
               onClick={() => {
                 setUnlockedPersonCostMonths((prev) => new Set([...prev, ctxMenu.month]));
                 closeCtxMenu();

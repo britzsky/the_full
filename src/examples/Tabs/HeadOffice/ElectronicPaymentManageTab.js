@@ -98,24 +98,24 @@ function getLinkedPaymentDocType(docTypeList) {
       asText(row?.small_type) === EXPENDABLE_LINKED_PAYMENT_DOC_META.smallType &&
       asText(row?.doc_name) === EXPENDABLE_LINKED_PAYMENT_DOC_META.docName &&
       Number(row?.approval_position ?? row?.position ?? -1) ===
-      EXPENDABLE_LINKED_PAYMENT_DOC_META.approvalPosition
+        EXPENDABLE_LINKED_PAYMENT_DOC_META.approvalPosition
   );
 
   return asText(matchedRow?.doc_type) || getDocTypeByKind(rows, DOC_KIND.PAYMENT);
 }
 
 const DEPARTMENT_NAME_BY_CODE = {
-  "0": "대표",
+  0: "대표",
   // "1": "신사업팀",
-  "2": "회계팀",
-  "3": "인사팀",
-  "4": "영업팀",
-  "5": "운영팀",
-  "6": "개발팀",
+  2: "회계팀",
+  3: "인사팀",
+  4: "영업팀",
+  5: "운영팀",
+  6: "개발팀",
   // "7": "현장",
-  "8": "급식사업부",
-  "9": "기획팀",
-  "10": "콘텐츠기획팀",
+  8: "급식사업부",
+  9: "기획팀",
+  10: "콘텐츠전략팀",
 };
 
 // 부서코드 라벨 변환
@@ -133,21 +133,21 @@ function toDepartmentLabel(codeLike) {
 }
 
 const RETENTION_LABEL_BY_CODE = {
-  "1": "1년",
-  "2": "2년",
-  "3": "3년",
-  "4": "4년",
-  "5": "5년",
-  "6": "10년",
-  "7": "영구",
+  1: "1년",
+  2: "2년",
+  3: "3년",
+  4: "4년",
+  5: "5년",
+  6: "10년",
+  7: "영구",
 };
 
 const ACCESS_LEVEL_LABEL_BY_CODE = {
-  "1": "1등급",
-  "2": "2등급",
-  "3": "3등급",
-  "4": "4등급",
-  "5": "5등급",
+  1: "1등급",
+  2: "2등급",
+  3: "3등급",
+  4: "4등급",
+  5: "5등급",
 };
 
 // 보존연한 코드 라벨 변환
@@ -181,19 +181,19 @@ function getDepartmentText(row) {
 
   const deptName = asText(
     row?.dept_name ??
-    row?.department_name ??
-    row?.department_nm ??
-    row?.draft_dept_name ??
-    row?.reg_dept_name
+      row?.department_name ??
+      row?.department_nm ??
+      row?.draft_dept_name ??
+      row?.reg_dept_name
   );
   if (deptName) return toDepartmentLabel(deptName);
 
   const deptCode = asText(
     row?.department ??
-    row?.dept_code ??
-    row?.dept_id ??
-    row?.draft_department ??
-    row?.reg_department
+      row?.dept_code ??
+      row?.dept_id ??
+      row?.draft_department ??
+      row?.reg_department
   );
   return deptCode ? toDepartmentLabel(deptCode) : "-";
 }
@@ -216,7 +216,8 @@ function getProgressStatusText(main, requiredRoles) {
   const needPayer = requiredRoles?.needPayer ?? !!payerUser;
   const needCeo = requiredRoles?.needCeo ?? !!ceoUser;
 
-  if (tmSign === "3" || payerSign === "3" || ceoSign === "3") return isAutoRejected(main) ? "자동반려" : "반려";
+  if (tmSign === "3" || payerSign === "3" || ceoSign === "3")
+    return isAutoRejected(main) ? "자동반려" : "반려";
   const tmDone = !needTM || !tmUser || tmSign === "4";
   const payerDone = !needPayer || !payerUser || payerSign === "4";
   const ceoDone = !needCeo || !ceoUser || ceoSign === "4";
@@ -258,7 +259,9 @@ function getRowRequiredRoleFlags(row, docTypeList) {
   const needPayer = hasRowRoleMapping
     ? rowRequiredRoles.includes("payer") || hasRowPayerUser
     : hasRowPayerUser;
-  const needCeo = hasRowRoleMapping ? rowRequiredRoles.includes("ceo") || hasRowCeoUser : hasRowCeoUser;
+  const needCeo = hasRowRoleMapping
+    ? rowRequiredRoles.includes("ceo") || hasRowCeoUser
+    : hasRowCeoUser;
   return { needTM, needPayer, needCeo };
 }
 
@@ -374,10 +377,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
   } = useElectronicPaymentManageData();
 
   // 타입테이블에서 지출결의서/소모품 문서의 실제 doc_type 코드를 조회한다.
-  const paymentDocType = useMemo(
-    () => getLinkedPaymentDocType(docTypeList),
-    [docTypeList]
-  );
+  const paymentDocType = useMemo(() => getLinkedPaymentDocType(docTypeList), [docTypeList]);
 
   // UI 상태
   // - openDetail: 상세 모달 오픈 여부
@@ -553,10 +553,12 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
     const keyword = asText(searchKeyword).toLowerCase();
     const filtered = keyword
       ? byPurchaseStatus.filter((row) => {
-        const regUserText = (asText(row?.reg_user_name) || getUserLabel(row?.reg_user_id)).toLowerCase();
-        const deptText = getDepartmentText(row).toLowerCase();
-        return regUserText.includes(keyword) || deptText.includes(keyword);
-      })
+          const regUserText = (
+            asText(row?.reg_user_name) || getUserLabel(row?.reg_user_id)
+          ).toLowerCase();
+          const deptText = getDepartmentText(row).toLowerCase();
+          return regUserText.includes(keyword) || deptText.includes(keyword);
+        })
       : byPurchaseStatus;
 
     return [...filtered].sort((a, b) => {
@@ -582,7 +584,15 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
   // 필터/페이지당 행 수 변경 시 1페이지로 복귀
   useEffect(() => {
     setPage(1);
-  }, [yearFilter, monthFilter, listStatusFilter, docTypeFilter, purchaseStatusFilter, searchKeyword, rowsPerPage]);
+  }, [
+    yearFilter,
+    monthFilter,
+    listStatusFilter,
+    docTypeFilter,
+    purchaseStatusFilter,
+    searchKeyword,
+    rowsPerPage,
+  ]);
 
   // 페이징 적용된 목록 행 (usermanagement.js 페이징 UI와 동일한 방식)
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
@@ -752,7 +762,14 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
       { replace: false }
     );
     closeContextMenu();
-  }, [checkedExpenseIds, closeContextMenu, location.pathname, location.search, navigate, paymentDocType]);
+  }, [
+    checkedExpenseIds,
+    closeContextMenu,
+    location.pathname,
+    location.search,
+    navigate,
+    paymentDocType,
+  ]);
 
   // 상세 결재권자 역할 목록 계산
   const detailRequiredRoles = useMemo(
@@ -855,7 +872,8 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
   // 소모품 구매 품의서 상세에서는 일반 직원도 구매여부를 볼 수 있도록 컬럼을 항상 노출한다.
   // 현장 구매요청서(FP) 상세에서는 예산포함여부/구매진행여부/구매여부 3개 컬럼을 함께 노출한다.
   const showBuyYnColumn =
-    isDocKind(detailMain?.doc_type, docTypeList, DOC_KIND.EXPENDABLE) || isFieldPurchaseRequestDetail;
+    isDocKind(detailMain?.doc_type, docTypeList, DOC_KIND.EXPENDABLE) ||
+    isFieldPurchaseRequestDetail;
   // 결재자 결재완료 상태 판정
   const isPayerApproved = asText(detailMain?.payer_sign) === "4";
   // 반려 상태 판정
@@ -884,10 +902,12 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
   }, [detailMain, needTM, needPayer, needCeo]);
 
   // 결재 처리 미리보기 상태값 계산
-  const tmSignForDisplay = canSignTM && selectedActionSign ? selectedActionSign : detailMain?.tm_sign;
+  const tmSignForDisplay =
+    canSignTM && selectedActionSign ? selectedActionSign : detailMain?.tm_sign;
   const payerSignForDisplay =
     canSignPayer && selectedActionSign ? selectedActionSign : detailMain?.payer_sign;
-  const ceoSignForDisplay = canSignCEO && selectedActionSign ? selectedActionSign : detailMain?.ceo_sign;
+  const ceoSignForDisplay =
+    canSignCEO && selectedActionSign ? selectedActionSign : detailMain?.ceo_sign;
 
   // 도장/상태 뱃지 렌더 분기
   const renderStampOrStatus = (name, signValue) => {
@@ -997,7 +1017,11 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
     }
     // [자동반려] 머리말은 월말 자동 반려 표시용이라 직접 입력하는 의견에는 쓸 수 없다.
     if (asText(actionComment).trim().startsWith("[자동반려]")) {
-      Swal.fire({ title: "확인", text: "의견은 [자동반려]로 시작할 수 없습니다.", icon: "warning" });
+      Swal.fire({
+        title: "확인",
+        text: "의견은 [자동반려]로 시작할 수 없습니다.",
+        icon: "warning",
+      });
       return;
     }
 
@@ -1034,7 +1058,11 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
       );
 
       if (itemSaveResults.some((result) => !result)) {
-        Swal.fire({ title: "실패", text: "예산포함여부/구매진행여부 저장 중 오류가 발생했습니다.", icon: "error" });
+        Swal.fire({
+          title: "실패",
+          text: "예산포함여부/구매진행여부 저장 중 오류가 발생했습니다.",
+          icon: "error",
+        });
         return;
       }
     }
@@ -1100,7 +1128,15 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
           전자결재 관리
         </MDBox>
 
-        <MDBox sx={{ display: "flex", alignItems: "center", columnGap: 1, rowGap: 1.5, flexWrap: "wrap" }}>
+        <MDBox
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            columnGap: 1,
+            rowGap: 1.5,
+            flexWrap: "wrap",
+          }}
+        >
           {/* 기안일자 기준 연도/월 필터 영역 */}
           <TextField
             id="payment-manage-year"
@@ -1209,7 +1245,10 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
       {/* 목록 영역: 내가 확인 가능한 문서와 진행상태 표시. 카드 실측 높이에 맞는 행 수만 보여줘서 빈 여백/스크롤 없이 표시 */}
       <MDBox sx={sheetWrapSx(isMobile)}>
         <MDBox sx={{ ...sectionTitleSx, flexShrink: 0 }}>목록</MDBox>
-        <MDBox ref={listBoxRef} sx={{ flex: 1, minHeight: 0, overflowX: "auto", overflowY: "auto" }}>
+        <MDBox
+          ref={listBoxRef}
+          sx={{ flex: 1, minHeight: 0, overflowX: "auto", overflowY: "auto" }}
+        >
           <table
             style={{
               width: "100%",
@@ -1259,25 +1298,27 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                 paginatedRows.map((row, idx) => {
                   const rowRequiredFlags = getRowRequiredRoleFlags(row, docTypeList);
                   const statusText = getRowProgressStatusText(row, docTypeList);
-                  const moveRowPayerToTmSlot = !rowRequiredFlags.needTM && rowRequiredFlags.needPayer;
+                  const moveRowPayerToTmSlot =
+                    !rowRequiredFlags.needTM && rowRequiredFlags.needPayer;
                   const tmSignText = rowRequiredFlags.needTM
                     ? getSignTextByUser(row.tm_sign, row.tm_user)
                     : moveRowPayerToTmSlot
-                      ? getSignTextByUser(row.payer_sign, row.payer_user)
-                      : "-";
+                    ? getSignTextByUser(row.payer_sign, row.payer_user)
+                    : "-";
                   const tmSignedAt = moveRowPayerToTmSlot ? row.payer_dt : row.tm_dt;
                   const payerSignText = moveRowPayerToTmSlot
                     ? "-"
                     : rowRequiredFlags.needPayer
-                      ? getSignTextByUser(row.payer_sign, row.payer_user)
-                      : "-";
+                    ? getSignTextByUser(row.payer_sign, row.payer_user)
+                    : "-";
                   const payerSignedAt = moveRowPayerToTmSlot ? "" : row.payer_dt;
                   const ceoSignText = rowRequiredFlags.needCeo
                     ? getSignTextByUser(row.ceo_sign, row.ceo_user)
                     : "-";
                   const paymentId = asText(row.payment_id);
                   const isExpendableRow = isDocKind(row.doc_type, docTypeList, DOC_KIND.EXPENDABLE);
-                  const isCheckDisabled = isExpendableRow && isBlockedExpenseCheckStatus(statusText);
+                  const isCheckDisabled =
+                    isExpendableRow && isBlockedExpenseCheckStatus(statusText);
                   const isCheckedExpenseRow = !!checkedExpenseMap[paymentId];
                   return (
                     // 행 클릭 시 상세 모달 오픈
@@ -1287,7 +1328,10 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                       onClick={() => openDetailModal(row.payment_id)}
                       onContextMenu={(e) => handleExpenseRowContextMenu(e, row)}
                       style={{
-                        cursor: isExpendableSpecialUser && isCheckedExpenseRow ? "context-menu" : "pointer",
+                        cursor:
+                          isExpendableSpecialUser && isCheckedExpenseRow
+                            ? "context-menu"
+                            : "pointer",
                         verticalAlign: "middle",
                       }}
                     >
@@ -1323,7 +1367,9 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                       <td style={td2CellCenter}>{asText(row.draft_dt) || "-"}</td>
                       <td style={td2CellCenter}>{toDocTypeText(row.doc_type, docTypeList)}</td>
                       <td style={td2CellCenter}>{getDepartmentText(row)}</td>
-                      <td style={td2CellCenter}>{asText(row.reg_user_name) || getUserLabel(row.reg_user_id)}</td>
+                      <td style={td2CellCenter}>
+                        {asText(row.reg_user_name) || getUserLabel(row.reg_user_id)}
+                      </td>
                       <td style={td2CellCenter}>
                         <MDBox sx={statusBadgeSx(getStatusTone(statusText))}>{statusText}</MDBox>
                       </td>
@@ -1550,7 +1596,8 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                         <td style={thCell}>1차 결재</td>
                         <td style={tdCell}>
                           {movePayerToTmSlot
-                            ? asText(detailMain.payer_user_name) || getUserLabel(detailMain.payer_user)
+                            ? asText(detailMain.payer_user_name) ||
+                              getUserLabel(detailMain.payer_user)
                             : asText(detailMain.tm_user_name) || getUserLabel(detailMain.tm_user)}
                         </td>
                         <td style={thCell}>1차 결재</td>
@@ -1561,7 +1608,9 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                               movePayerToTmSlot ? detailMain.payer_user : detailMain.tm_user
                             )}
                             signedAt={movePayerToTmSlot ? detailMain.payer_dt : detailMain.tm_dt}
-                            comment={movePayerToTmSlot ? detailMain.payer_comment : detailMain.tm_comment}
+                            comment={
+                              movePayerToTmSlot ? detailMain.payer_comment : detailMain.tm_comment
+                            }
                           />
                         </td>
                       </tr>
@@ -1570,12 +1619,17 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                         <td style={tdCell}>
                           {movePayerToTmSlot
                             ? "-"
-                            : asText(detailMain.payer_user_name) || getUserLabel(detailMain.payer_user)}
+                            : asText(detailMain.payer_user_name) ||
+                              getUserLabel(detailMain.payer_user)}
                         </td>
                         <td style={thCell}>2차 결재</td>
                         <td style={tdCellCenter}>
                           <SignStatusCell
-                            text={movePayerToTmSlot ? "-" : getSignTextByUser(detailMain.payer_sign, detailMain.payer_user)}
+                            text={
+                              movePayerToTmSlot
+                                ? "-"
+                                : getSignTextByUser(detailMain.payer_sign, detailMain.payer_user)
+                            }
                             signedAt={movePayerToTmSlot ? "" : detailMain.payer_dt}
                             comment={movePayerToTmSlot ? "" : detailMain.payer_comment}
                           />
@@ -1669,7 +1723,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                             style={{
                               ...thCell,
                               width: "23%",
-                              ...((needCeo && !moveCeoToPayerSlot) ? {} : { visibility: "hidden" }),
+                              ...(needCeo && !moveCeoToPayerSlot ? {} : { visibility: "hidden" }),
                             }}
                           >
                             최종 결재
@@ -1679,9 +1733,10 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                         <tr>
                           <td style={{ ...tdCellCenter, width: "23%" }}>
                             <Stamp
-                              name={
-                                getUserName(detailMain.user_id || detailMain.reg_user_id, "작성자")
-                              }
+                              name={getUserName(
+                                detailMain.user_id || detailMain.reg_user_id,
+                                "작성자"
+                              )}
                               mode="approve"
                             />
                           </td>
@@ -1689,8 +1744,14 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                           {renderRoleStampCell({
                             need: needTM || movePayerToTmSlot,
                             userName: movePayerToTmSlot
-                              ? getUserName(detailMain.payer_user, detailMain.payer_user_name || "2차 결재자")
-                              : getUserName(detailMain.tm_user, detailMain.tm_user_name || "1차 결재자"),
+                              ? getUserName(
+                                  detailMain.payer_user,
+                                  detailMain.payer_user_name || "2차 결재자"
+                                )
+                              : getUserName(
+                                  detailMain.tm_user,
+                                  detailMain.tm_user_name || "1차 결재자"
+                                ),
                             signValue: movePayerToTmSlot ? payerSignForDisplay : tmSignForDisplay,
                             width: "23%",
                             hideWhenNotNeed: true,
@@ -1700,7 +1761,10 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                             need: (needPayer && !movePayerToTmSlot) || moveCeoToPayerSlot,
                             userName: moveCeoToPayerSlot
                               ? getUserName(detailMain.ceo_user, "대표")
-                              : getUserName(detailMain.payer_user, detailMain.payer_user_name || "2차 결재자"),
+                              : getUserName(
+                                  detailMain.payer_user,
+                                  detailMain.payer_user_name || "2차 결재자"
+                                ),
                             signValue: moveCeoToPayerSlot ? ceoSignForDisplay : payerSignForDisplay,
                             width: "23%",
                             hideWhenNotNeed: true,
@@ -1758,7 +1822,13 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                         {/* 저장 중에는 버튼 비활성화 + 텍스트 변경 */}
                         <MDButton
                           variant="gradient"
-                          color={actionStatus === "3" ? "error" : actionStatus === "4" ? "success" : "info"}
+                          color={
+                            actionStatus === "3"
+                              ? "error"
+                              : actionStatus === "4"
+                              ? "success"
+                              : "info"
+                          }
                           onClick={handleSaveAction}
                           disabled={saving || !selectedActionSign}
                         >

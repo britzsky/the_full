@@ -227,7 +227,11 @@ export default function PeopleCountingTab() {
 
         {/* 월 비교 그래프 표시 거래처 수 선택 */}
         {mode === "MONTH_COMPARE" && (
-          <Select value={monthTopN} onChange={(e) => setMonthTopN(Number(e.target.value))} size="small">
+          <Select
+            value={monthTopN}
+            onChange={(e) => setMonthTopN(Number(e.target.value))}
+            size="small"
+          >
             <MenuItem value={10}>Top 10</MenuItem>
             <MenuItem value={20}>Top 20</MenuItem>
             <MenuItem value={30}>Top 30</MenuItem>
@@ -281,7 +285,9 @@ export default function PeopleCountingTab() {
 
           {/* 그래프 */}
           <Grid item xs={12}>
-            <Box sx={{ border: "1px solid #e0e0e0", borderRadius: 2, p: 2, height: 600, fontSize: 12 }}>
+            <Box
+              sx={{ border: "1px solid #e0e0e0", borderRadius: 2, p: 2, height: 600, fontSize: 12 }}
+            >
               <MDTypography variant="h6" sx={{ mb: 1 }}>
                 {titleLabel}
               </MDTypography>
@@ -331,7 +337,16 @@ export default function PeopleCountingTab() {
 
           {/* 컨트롤 */}
           <Grid item xs={12} md={8}>
-            <Box sx={{ border: "1px solid #e0e0e0", borderRadius: 2, p: 2, display: "flex", gap: 1, flexWrap: "wrap" }}>
+            <Box
+              sx={{
+                border: "1px solid #e0e0e0",
+                borderRadius: 2,
+                p: 2,
+                display: "flex",
+                gap: 1,
+                flexWrap: "wrap",
+              }}
+            >
               <TextField
                 size="small"
                 placeholder="거래처 검색"
@@ -351,7 +366,11 @@ export default function PeopleCountingTab() {
               </Select>
 
               {sortKey === "M_DESC" && (
-                <Select size="small" value={sortMonth} onChange={(e) => setSortMonth(Number(e.target.value))}>
+                <Select
+                  size="small"
+                  value={sortMonth}
+                  onChange={(e) => setSortMonth(Number(e.target.value))}
+                >
                   {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                     <MenuItem key={m} value={m}>
                       {m}월
@@ -375,7 +394,16 @@ export default function PeopleCountingTab() {
 
           {/* 히트맵 */}
           <Grid item xs={12}>
-            <Box sx={{ border: HM_BORDER, borderRadius: 2, p: 0, overflow: "auto", maxHeight: "30vh", background: "#fff" }}>
+            <Box
+              sx={{
+                border: HM_BORDER,
+                borderRadius: 2,
+                p: 0,
+                overflow: "auto",
+                maxHeight: "30vh",
+                background: "#fff",
+              }}
+            >
               {/* 헤더 */}
               <Box
                 sx={{
@@ -394,11 +422,11 @@ export default function PeopleCountingTab() {
                     // 모바일/태블릿은 거래처 컬럼만 좌측 고정해서 본문 스크롤 중에도 식별 가능하게 유지
                     ...(isMobileTablet
                       ? {
-                        position: "sticky",
-                        left: 0,
-                        zIndex: 4,
-                        background: "#f7f7f7",
-                      }
+                          position: "sticky",
+                          left: 0,
+                          zIndex: 4,
+                          background: "#f7f7f7",
+                        }
                       : {}),
                   }}
                 >
@@ -444,14 +472,15 @@ export default function PeopleCountingTab() {
                         overflow: "hidden",
                         textOverflow: "ellipsis",
                         borderRight: HM_BORDER,
-                        background: selectedVendor?.vendor_key === r.vendor_key ? "#fff3e6" : "#fff",
+                        background:
+                          selectedVendor?.vendor_key === r.vendor_key ? "#fff3e6" : "#fff",
                         ...(isMobileTablet
                           ? {
-                            position: "sticky",
-                            left: 0,
-                            zIndex: 3,
-                            boxShadow: "2px 0 0 #e0e0e0",
-                          }
+                              position: "sticky",
+                              left: 0,
+                              zIndex: 3,
+                              boxShadow: "2px 0 0 #e0e0e0",
+                            }
                           : {}),
                       }}
                       title={getVendorLabel(r)}
@@ -479,7 +508,9 @@ export default function PeopleCountingTab() {
                             color: v > 0 ? "#111" : "#777",
                             cursor: "pointer",
                           }}
-                          title={`${getVendorLabel(r)} / ${m}월: ${formatNumber(v)} (클릭: 업장별 상세)`}
+                          title={`${getVendorLabel(r)} / ${m}월: ${formatNumber(
+                            v
+                          )} (클릭: 업장별 상세)`}
                         >
                           {v ? formatNumber(v) : ""}
                         </Box>
@@ -507,16 +538,27 @@ export default function PeopleCountingTab() {
 
           {/* 선택 거래처 라인차트 */}
           <Grid item xs={12}>
-            <Box sx={{ border: "1px solid #e0e0e0", borderRadius: 2, p: 1, height: 280, fontSize: 12 }}>
+            <Box
+              sx={{ border: "1px solid #e0e0e0", borderRadius: 2, p: 1, height: 280, fontSize: 12 }}
+            >
               <MDTypography variant="h6" sx={{ mb: 1 }}>
-                {selectedVendor ? `${getVendorLabel(selectedVendor)} 월별 매출 추이 (${year}년)` : "거래처를 클릭하면 월별 추이가 표시됩니다"}
+                {selectedVendor
+                  ? `${getVendorLabel(selectedVendor)} 월별 매출 추이 (${year}년)`
+                  : "거래처를 클릭하면 월별 추이가 표시됩니다"}
               </MDTypography>
 
               <ResponsiveContainer width="100%" height="80%">
-                <LineChart data={selectedLineData} margin={{ top: 8, right: 8, left: 18, bottom: 0 }}>
+                <LineChart
+                  data={selectedLineData}
+                  margin={{ top: 8, right: 8, left: 18, bottom: 0 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" tick={{ fontSize: 12, dy: 6 }} />
-                  <YAxis width={72} tick={{ fontSize: 12, dy: 8 }} tickFormatter={(v) => formatNumber(v)} />
+                  <YAxis
+                    width={72}
+                    tick={{ fontSize: 12, dy: 8 }}
+                    tickFormatter={(v) => formatNumber(v)}
+                  />
                   <Tooltip formatter={(v) => formatNumber(v)} />
                   <Legend />
                   <Line type="monotone" dataKey="total" name="매출" dot={false} stroke="#FF5F00" />
@@ -527,12 +569,7 @@ export default function PeopleCountingTab() {
         </Grid>
       )}
 
-      <Dialog
-        open={monthDetailOpen}
-        onClose={closeMonthDetail}
-        maxWidth="sm"
-        fullWidth
-      >
+      <Dialog open={monthDetailOpen} onClose={closeMonthDetail} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>
           {monthDetailVendor
             ? `${getVendorLabel(monthDetailVendor)} / ${monthDetailMonth}월 업장별 금액`
@@ -568,10 +605,27 @@ export default function PeopleCountingTab() {
 
                   <Box component="thead">
                     <Box component="tr" sx={{ background: "#f7f7f7" }}>
-                      <Box component="th" sx={{ p: 1, textAlign: "left", borderRight: "1px solid #e0e0e0", borderBottom: "1px solid #e0e0e0", fontWeight: 700 }}>
+                      <Box
+                        component="th"
+                        sx={{
+                          p: 1,
+                          textAlign: "left",
+                          borderRight: "1px solid #e0e0e0",
+                          borderBottom: "1px solid #e0e0e0",
+                          fontWeight: 700,
+                        }}
+                      >
                         업장명
                       </Box>
-                      <Box component="th" sx={{ p: 1, textAlign: "right", borderBottom: "1px solid #e0e0e0", fontWeight: 700 }}>
+                      <Box
+                        component="th"
+                        sx={{
+                          p: 1,
+                          textAlign: "right",
+                          borderBottom: "1px solid #e0e0e0",
+                          fontWeight: 700,
+                        }}
+                      >
                         금액
                       </Box>
                     </Box>
@@ -612,7 +666,10 @@ export default function PeopleCountingTab() {
 
                   <Box component="tfoot">
                     <Box component="tr" sx={{ background: "#fff8f1" }}>
-                      <Box component="td" sx={{ p: 1, borderRight: "1px solid #e0e0e0", fontWeight: 700 }}>
+                      <Box
+                        component="td"
+                        sx={{ p: 1, borderRight: "1px solid #e0e0e0", fontWeight: 700 }}
+                      >
                         합계
                       </Box>
                       <Box component="td" sx={{ p: 1, textAlign: "right", fontWeight: 700 }}>

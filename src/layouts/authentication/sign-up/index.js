@@ -505,7 +505,7 @@ function SignUp() {
                     <MenuItem value="5">운영팀</MenuItem>
                     <MenuItem value="6">개발팀</MenuItem>
                     {/* <MenuItem value="7">현장</MenuItem> */}
-                    <MenuItem value="10">콘텐츠기획팀</MenuItem>
+                    <MenuItem value="10">콘텐츠전략팀</MenuItem>
                   </Select>
                   {errors.department && (
                     <MDTypography variant="caption" color="error" sx={{ mt: 0.5, ml: 1 }}>

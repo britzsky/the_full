@@ -37,7 +37,9 @@ export default function useReserveFundData() {
       const results = await Promise.all(
         years.map((y) =>
           api
-            .get("/HeadOffice/AccountMappingPurchaseList", { params: { year: y, ...RESERVE_SUPPLY_PARAMS } })
+            .get("/HeadOffice/AccountMappingPurchaseList", {
+              params: { year: y, ...RESERVE_SUPPLY_PARAMS },
+            })
             .then((res) => (res.data || []).map((r) => ({ ...r, count_year: y })))
         )
       );

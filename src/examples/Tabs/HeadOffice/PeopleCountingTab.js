@@ -20,8 +20,10 @@ export default function PeopleCountingTab() {
   // ✅ 거래처 검색이 없는 화면이라 정렬 기준 선택 제공(기본: 거래처명)
   const [accountSortKey, setAccountSortKey] = useState("account_name");
 
-  const { peopleCountingRows, loading, fetchPeopleCountingList } =
-    usePeopleCountingData(year, month);
+  const { peopleCountingRows, loading, fetchPeopleCountingList } = usePeopleCountingData(
+    year,
+    month
+  );
 
   // ✅ 조회
   useEffect(() => {
@@ -80,7 +82,6 @@ export default function PeopleCountingTab() {
     },
   };
 
-
   // ✅ 증감 계산 함수
   const getChangeIndicator = (prev, curr) => {
     if (prev === "" || prev == null) return "-";
@@ -98,16 +99,24 @@ export default function PeopleCountingTab() {
     <>
       {/* 상단 필터 */}
       <MDBox pt={1} pb={1} sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
-        <MDButton variant="gradient" color="info" sx={{ visibility: "hidden" }}>입금</MDButton>
-        <MDButton variant="gradient" color="success" sx={{ visibility: "hidden" }}>저장</MDButton>
+        <MDButton variant="gradient" color="info" sx={{ visibility: "hidden" }}>
+          입금
+        </MDButton>
+        <MDButton variant="gradient" color="success" sx={{ visibility: "hidden" }}>
+          저장
+        </MDButton>
         <Select value={year} onChange={(e) => setYear(Number(e.target.value))} size="small">
           {Array.from({ length: 10 }, (_, i) => today.year() - 5 + i).map((y) => (
-            <MenuItem key={y} value={y}>{y}년</MenuItem>
+            <MenuItem key={y} value={y}>
+              {y}년
+            </MenuItem>
           ))}
         </Select>
         <Select value={month} onChange={(e) => setMonth(Number(e.target.value))} size="small">
           {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-            <MenuItem key={m} value={m}>{m}월</MenuItem>
+            <MenuItem key={m} value={m}>
+              {m}월
+            </MenuItem>
           ))}
         </Select>
         <Select

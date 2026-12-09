@@ -245,7 +245,7 @@ function FieldNoticeTab() {
   return (
     <MDBox sx={sheetWrapSx}>
       {/* 대분류·제목 검색 필터와 건수 영역 */}
-      <MDBox sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", p: 1, borderBottom: "1px solid #e8ecf0" }}>
+      <MDBox sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", py: 1, pl: 0.5, pr: 1, borderBottom: "1px solid #e8ecf0" }}>
         <select
           value={filterLarge}
           onChange={(e) => {

@@ -42,7 +42,7 @@ const DEPT_LABELS = {
   7: "현장",
   8: "급식사업부",
   9: "기획팀",
-  10: "콘텐츠기획팀",
+  10: "콘텐츠전략팀",
 };
 
 const HQ_DEPARTMENT_OPTIONS = Object.entries(DEPT_LABELS)

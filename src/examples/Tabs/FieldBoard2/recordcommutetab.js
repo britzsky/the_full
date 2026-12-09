@@ -153,14 +153,19 @@ function RecordCommuteTab() {
     }
   };
 
-  // ✅ 검색어(이름/근무지)로 등록된 사람·기기 목록 필터링
+  const handleRegisteredSearch = (event) => {
+    event.preventDefault();
+    const searchForm = new FormData(event.currentTarget);
+    setRegisteredQuery(String(searchForm.get("registeredQuery") || "").trim().toLowerCase());
+  };
+
+  // 제출한 이름 또는 근무지 검색어로 등록 목록을 필터링합니다.
   const filteredDeviceList = useMemo(() => {
-    const q = registeredQuery.trim().toLowerCase();
-    if (!q) return deviceList;
+    if (!registeredQuery) return deviceList;
     return deviceList.filter(
       (row) =>
-        String(row.user_name || "").toLowerCase().includes(q) ||
-        String(row.account_name || row.account_id || "").toLowerCase().includes(q)
+        String(row.user_name || "").toLowerCase().includes(registeredQuery) ||
+        String(row.account_name || row.account_id || "").toLowerCase().includes(registeredQuery)
     );
   }, [deviceList, registeredQuery]);
 
@@ -232,21 +237,26 @@ function RecordCommuteTab() {
         <MDTypography variant="h6">등록된 사람 · 기기</MDTypography>
       </MDBox>
 
-      <TextField
-        fullWidth
-        size="small"
-        value={registeredQuery}
-        onChange={(e) => setRegisteredQuery(e.target.value)}
-        placeholder="이름 또는 근무지 검색..."
-        sx={{ mb: 2 }}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <Search size={15} color="#9AA0AC" />
-            </InputAdornment>
-          ),
-        }}
-      />
+      <MDBox component="form" onSubmit={handleRegisteredSearch} display="flex" gap={1} mb={2}>
+        <TextField
+          fullWidth
+          size="small"
+          name="registeredQuery"
+          placeholder="이름 또는 근무지 검색..."
+          inputProps={{ "aria-label": "이름 또는 근무지 검색" }}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <Search size={15} color="#9AA0AC" />
+              </InputAdornment>
+            ),
+          }}
+          sx={{ minWidth: 0 }}
+        />
+        <MDButton type="submit" size="small" color="info" sx={{ flexShrink: 0 }}>
+          검색
+        </MDButton>
+      </MDBox>
 
       <Divider sx={{ mb: 1.5 }} />
 

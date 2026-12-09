@@ -1,4 +1,14 @@
-﻿/* eslint-disable react/prop-types */
+import DispatchPersonAutocomplete, {
+  dispatchFormGridSx,
+  dispatchLabelSx,
+  dispatchFieldSx,
+  dispatchSelectSx,
+  dispatchTitleSx,
+  dispatchDividerSx,
+  applyDispatchPersonToForm,
+  dispatchSensitiveFieldProps,
+} from "utils/DispatchPersonAutocomplete";
+/* eslint-disable react/prop-types */
 import React, {
   startTransition,
   useMemo,
@@ -4253,10 +4263,15 @@ function RecordSheet() {
 
   // ✅ 모달 입력은 ref로 관리해서 키입력마다 전체 화면이 리렌더링되지 않게 처리
   const dispatchFormDataRef = useRef(buildDispatchFormData());
+  // 등록 모달에서 검색으로 고른 기존 인력과 저장값 (연락처·주민번호·계좌 칸 마스킹 표시용)
+  const [pickedDispatchPerson, setPickedDispatchPerson] = useState(null);
+  // 기존 인력 선택·해제 시 아래 입력칸을 새 기본값으로 다시 그리기 위한 키
+  const dispatchFieldKey = pickedDispatchPerson?.member_id || "new";
 
   const handleModalClose = useCallback(() => {
     // ✅ 닫을 때 기본값으로 초기화해 다음 등록 시 이전 입력값이 남지 않게 처리
     dispatchFormDataRef.current = buildDispatchFormData();
+    setPickedDispatchPerson(null);
     setOpen(false);
   }, [buildDispatchFormData]);
 
@@ -4639,6 +4654,7 @@ function RecordSheet() {
         successTitle = "저장",
         successText = "저장되었습니다.",
         closeModal,
+        registration = false,
       } = {}
     ) => {
       const payload = {
@@ -4659,9 +4675,13 @@ function RecordSheet() {
       showLoadingModal(loadingTitle);
 
       try {
-        const response = await api.post("/Account/AccountDispatchMemberSave", payload, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
+        const response = registration
+          ? await api.post("/Account/DispatchPersonRegistration", {
+              ...payload,
+            })
+          : await api.post("/Account/AccountDispatchMemberSave", payload, {
+              headers: { "Content-Type": "multipart/form-data" },
+            });
 
         Swal.close();
         if (response?.data?.code === 200) {
@@ -4810,7 +4830,8 @@ function RecordSheet() {
   const handleSubmit = async () => {
     const formData = dispatchFormDataRef.current;
 
-    if (!formData.name || !formData.rrn || !formData.account_number) {
+    // 기존 인력은 주민번호·계좌를 서버 저장값으로 채우므로 신규 입력일 때만 확인
+    if (!formData.name || (!formData.member_id && (!formData.rrn || !formData.account_number))) {
       Swal.fire({
         title: "경고",
         text: "필수항목을 확인하세요.",
@@ -4822,6 +4843,7 @@ function RecordSheet() {
     }
 
     await saveDispatchMember(formData, {
+      registration: true,
       loadingTitle: "저장 중...",
       successTitle: "저장",
       successText: "저장되었습니다.",
@@ -6992,84 +7014,90 @@ function RecordSheet() {
             p: 5,
           }}
         >
-          <MDTypography variant="h6" gutterBottom>
+          <MDTypography variant="h6" sx={dispatchTitleSx}>
             파출직원 등록
           </MDTypography>
 
-          <TextField
-            fullWidth
-            margin="normal"
-            label="이름"
-            name="name"
-            defaultValue={dispatchFormDataRef.current.name}
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
-            onChange={handleChange}
-          />
-          <TextField
-            fullWidth
-            margin="normal"
-            label="연락처"
-            name="phone"
-            defaultValue={dispatchFormDataRef.current.phone}
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
-            inputProps={{ style: { textAlign: "center" } }}
-            sx={{ "& .MuiInputBase-input": { textAlign: "center" } }}
-            onChange={handleChange}
-          />
-          <TextField
-            fullWidth
-            margin="normal"
-            label="주민번호"
-            name="rrn"
-            defaultValue={dispatchFormDataRef.current.rrn}
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
-            inputProps={{ style: { textAlign: "center" } }}
-            sx={{ "& .MuiInputBase-input": { textAlign: "center" } }}
-            onChange={handleChange}
-          />
-          <TextField
-            fullWidth
-            margin="normal"
-            label="계좌정보"
-            name="account_number"
-            defaultValue={dispatchFormDataRef.current.account_number}
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
-            inputProps={{ style: { textAlign: "center" } }}
-            sx={{ "& .MuiInputBase-input": { textAlign: "center" } }}
-            onChange={handleChange}
-          />
-          <Select
-            fullWidth
-            size="small"
-            name="position_type" // ✅ 중요
-            defaultValue={dispatchFormDataRef.current.position_type || "5"}
-            onChange={handleChange} // ✅ 중요 (공용 handleChange 사용)
-            displayEmpty
-            sx={{ mt: 2, height: 40 }}
-          >
-            <MenuItem value="4">조리사</MenuItem>
-            <MenuItem value="5">조리원</MenuItem>
-          </Select>
-          <TextField
-            fullWidth
-            margin="normal"
-            label="파출업체"
-            name="dispatch_account"
-            defaultValue={dispatchFormDataRef.current.dispatch_account}
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
-            inputProps={{ style: { textAlign: "center" } }}
-            sx={{ "& .MuiInputBase-input": { textAlign: "center" } }}
-            onChange={handleChange}
-          />
-          <TextField
-            fullWidth
-            margin="normal"
-            label="메모"
-            name="note"
-            defaultValue={dispatchFormDataRef.current.note}
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
-            onChange={handleChange}
-          />
+          {/* 왼쪽 항목명·오른쪽 입력칸으로 구성한 파출직원 정보 입력 영역 */}
+          <Box sx={dispatchFormGridSx}>
+            {/* 본사 출근부 파출 등록용 기존 인력번호 선택 및 신규 이름 입력 영역 */}
+            <MDTypography sx={dispatchLabelSx}>이름</MDTypography>
+            <DispatchPersonAutocomplete
+              accountId={selectedAccountId}
+              year={year}
+              month={month}
+              onChange={(person) =>
+                setPickedDispatchPerson(
+                  applyDispatchPersonToForm(dispatchFormDataRef.current, person, Boolean(pickedDispatchPerson))
+                )
+              }
+            />
+            {/* 이름 검색 행과 상세 정보 입력 행 사이 구분선 */}
+            <Box sx={dispatchDividerSx} />
+            <MDTypography sx={dispatchLabelSx}>연락처</MDTypography>
+            <TextField
+              fullWidth
+              size="small"
+              key={`phone-${dispatchFieldKey}-${dispatchMaskingEnabled}`}
+              name="phone"
+              {...dispatchSensitiveFieldProps("phone", pickedDispatchPerson, dispatchFormDataRef.current.phone)}
+              sx={dispatchFieldSx}
+              onChange={handleChange}
+            />
+            <MDTypography sx={dispatchLabelSx}>주민번호</MDTypography>
+            <TextField
+              fullWidth
+              size="small"
+              key={`rrn-${dispatchFieldKey}-${dispatchMaskingEnabled}`}
+              name="rrn"
+              {...dispatchSensitiveFieldProps("rrn", pickedDispatchPerson, dispatchFormDataRef.current.rrn)}
+              sx={dispatchFieldSx}
+              onChange={handleChange}
+            />
+            <MDTypography sx={dispatchLabelSx}>계좌정보</MDTypography>
+            <TextField
+              fullWidth
+              size="small"
+              key={`account_number-${dispatchFieldKey}-${dispatchMaskingEnabled}`}
+              name="account_number"
+              {...dispatchSensitiveFieldProps("account_number", pickedDispatchPerson, dispatchFormDataRef.current.account_number)}
+              sx={dispatchFieldSx}
+              onChange={handleChange}
+            />
+            <MDTypography sx={dispatchLabelSx}>직책</MDTypography>
+            <Select
+              fullWidth
+              size="small"
+              key={`position_type-${dispatchFieldKey}`}
+              name="position_type" // ✅ 중요
+              defaultValue={dispatchFormDataRef.current.position_type || "5"}
+              onChange={handleChange} // ✅ 중요 (공용 handleChange 사용)
+              displayEmpty
+              sx={dispatchSelectSx}
+            >
+              <MenuItem value="4">조리사</MenuItem>
+              <MenuItem value="5">조리원</MenuItem>
+            </Select>
+            <MDTypography sx={dispatchLabelSx}>파출업체</MDTypography>
+            <TextField
+              fullWidth
+              size="small"
+              key={`dispatch_account-${dispatchFieldKey}`}
+              name="dispatch_account"
+              defaultValue={dispatchFormDataRef.current.dispatch_account}
+              sx={dispatchFieldSx}
+              onChange={handleChange}
+            />
+            <MDTypography sx={dispatchLabelSx}>메모</MDTypography>
+            <TextField
+              fullWidth
+              size="small"
+              name="note"
+              defaultValue={dispatchFormDataRef.current.note}
+              sx={dispatchFieldSx}
+              onChange={handleChange}
+            />
+          </Box>
 
           <Box mt={3} display="flex" justifyContent="flex-end" gap={1}>
             <Button

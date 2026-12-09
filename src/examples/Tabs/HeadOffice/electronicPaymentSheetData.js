@@ -28,7 +28,9 @@ export default function useElectronicPaymentSheetData() {
           .filter(Boolean)
           .map((it) => {
             // 타입 테이블의 원본 타입코드(doc_type)를 화면 식별값으로 사용한다.
-            const docType = String(it?.doc_type ?? "").trim().toUpperCase();
+            const docType = String(it?.doc_type ?? "")
+              .trim()
+              .toUpperCase();
             const docName = String(it?.doc_name ?? "").trim();
             if (!docType || !docName) return null;
             return {
@@ -47,7 +49,9 @@ export default function useElectronicPaymentSheetData() {
 
         const byType = new Map();
         fetchedRows.forEach((row) => {
-          const key = String(row?.doc_type ?? "").trim().toUpperCase();
+          const key = String(row?.doc_type ?? "")
+            .trim()
+            .toUpperCase();
           if (!key) return;
           if (!byType.has(key)) {
             byType.set(key, row);

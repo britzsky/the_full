@@ -191,7 +191,10 @@ function PieSummaryCard({ title, rows }) {
   );
 
   return (
-    <Paper variant="outlined" sx={{ border: "1px solid #ddd", borderRadius: 1, p: 1.5, backgroundColor: "#fff" }}>
+    <Paper
+      variant="outlined"
+      sx={{ border: "1px solid #ddd", borderRadius: 1, p: 1.5, backgroundColor: "#fff" }}
+    >
       {title && (
         <Typography variant="subtitle2" sx={{ fontWeight: "bold", mb: 1 }}>
           {title}
@@ -235,7 +238,9 @@ function PieSummaryCard({ title, rows }) {
               }}
             >
               <Typography sx={{ fontSize: 13, fontWeight: 700, color: "#344767" }}>항목</Typography>
-              <Typography sx={{ fontSize: 13, fontWeight: 700, color: "#344767" }}>건수(비율)</Typography>
+              <Typography sx={{ fontSize: 13, fontWeight: 700, color: "#344767" }}>
+                건수(비율)
+              </Typography>
             </Box>
             {rows.map((row, idx) => {
               const ratio = totalCount > 0 ? ((row.count / totalCount) * 100).toFixed(1) : "0.0";
@@ -274,7 +279,9 @@ function PieSummaryCard({ title, rows }) {
                       {row.label}
                     </Typography>
                   </Box>
-                  <Typography sx={{ fontSize: 12, fontWeight: 700, color: "#344767", ml: 1, flexShrink: 0 }}>
+                  <Typography
+                    sx={{ fontSize: 12, fontWeight: 700, color: "#344767", ml: 1, flexShrink: 0 }}
+                  >
                     {row.count}건 ({ratio}%)
                   </Typography>
                 </Box>
@@ -347,7 +354,7 @@ function HeadofficeScheduleStatTab({ syncYear, syncMonth }) {
   // 조회 연도 필터 상태
   const [filterYear, setFilterYear] = useState(syncYear ?? currentDayjs.year());
   // 조회 월 필터 상태
-  const [filterMonth, setFilterMonth] = useState(syncMonth ?? (currentDayjs.month() + 1));
+  const [filterMonth, setFilterMonth] = useState(syncMonth ?? currentDayjs.month() + 1);
 
   // 일정관리 탭에서 보던 연/월로 동기화
   useEffect(() => {
@@ -356,10 +363,8 @@ function HeadofficeScheduleStatTab({ syncYear, syncMonth }) {
   }, [syncYear, syncMonth]);
 
   // 월별 본사 일정 원본 데이터
-  const { eventListRows, eventList, accountList, fetchAccountList } = useHeadofficeSchedulesheetData(
-    filterYear,
-    filterMonth
-  );
+  const { eventListRows, eventList, accountList, fetchAccountList } =
+    useHeadofficeSchedulesheetData(filterYear, filterMonth);
 
   // 연월 필터 변경 시 일정 목록 조회
   useEffect(() => {
@@ -384,9 +389,10 @@ function HeadofficeScheduleStatTab({ syncYear, syncMonth }) {
 
   // 취소 일정 제외 + 통계 대상 팀(운영팀·급식사업부·영업팀)만 필터링
   const statRows = useMemo(
-    () => eventListRows.filter(
-      (item) => item.del_yn !== "Y" && STAT_DEPT_TYPES.includes(item.dept_type)
-    ),
+    () =>
+      eventListRows.filter(
+        (item) => item.del_yn !== "Y" && STAT_DEPT_TYPES.includes(item.dept_type)
+      ),
     [eventListRows]
   );
 
@@ -499,7 +505,9 @@ function HeadofficeScheduleStatTab({ syncYear, syncMonth }) {
   // 유형별 위생/관리/이슈 파이 차트 데이터
   const typePieRows = useMemo(() => {
     const map = {
-      위생: 0, 관리: 0, 이슈: 0
+      위생: 0,
+      관리: 0,
+      이슈: 0,
     };
     statRows.forEach((item) => {
       const deptType = String(item.dept_type || "").trim();
@@ -608,7 +616,8 @@ function HeadofficeScheduleStatTab({ syncYear, syncMonth }) {
 
   // 담당자 목록 팝업 열기
   const handleOpenMemberPopover = (event, row) => {
-    if (!memberCellOverflowMap[row.account_key] || !row.memberRows || row.memberRows.length === 0) return;
+    if (!memberCellOverflowMap[row.account_key] || !row.memberRows || row.memberRows.length === 0)
+      return;
     setMemberPopover({
       anchorEl: event.currentTarget,
       accountName: row.account_name,
@@ -624,7 +633,9 @@ function HeadofficeScheduleStatTab({ syncYear, syncMonth }) {
   return (
     <Box sx={{ p: 1 }}>
       {/* 상단 연/월 필터 */}
-      <Box sx={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 1, mb: 1.5 }}>
+      <Box
+        sx={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 1, mb: 1.5 }}
+      >
         <TextField
           select
           size="small"
@@ -691,10 +702,19 @@ function HeadofficeScheduleStatTab({ syncYear, syncMonth }) {
                   {statByAccount.map((row) => (
                     <tr key={row.account_key}>
                       {(() => {
-                        const canOpenMemberPopover = Boolean(memberCellOverflowMap[row.account_key]);
+                        const canOpenMemberPopover = Boolean(
+                          memberCellOverflowMap[row.account_key]
+                        );
                         return (
                           <>
-                            <td style={getFixedCellStyle(ACCOUNT_COL_WIDTHS[0], { fontWeight: "bold", color: "#344767" })}>{row.account_name}</td>
+                            <td
+                              style={getFixedCellStyle(ACCOUNT_COL_WIDTHS[0], {
+                                fontWeight: "bold",
+                                color: "#344767",
+                              })}
+                            >
+                              {row.account_name}
+                            </td>
                             <td
                               ref={(cell) => {
                                 if (cell) {
@@ -716,14 +736,31 @@ function HeadofficeScheduleStatTab({ syncYear, syncMonth }) {
                           </>
                         );
                       })()}
-                      <td style={getFixedCellStyle(ACCOUNT_COL_WIDTHS[2], { fontWeight: "bold" })}>{row.total || "-"}</td>
-                      <td style={getFixedCellStyle(ACCOUNT_COL_WIDTHS[3], { color: "#F2921D", fontWeight: row.위생 ? "bold" : "normal" })}>
+                      <td style={getFixedCellStyle(ACCOUNT_COL_WIDTHS[2], { fontWeight: "bold" })}>
+                        {row.total || "-"}
+                      </td>
+                      <td
+                        style={getFixedCellStyle(ACCOUNT_COL_WIDTHS[3], {
+                          color: "#F2921D",
+                          fontWeight: row.위생 ? "bold" : "normal",
+                        })}
+                      >
                         {row.위생 || "-"}
                       </td>
-                      <td style={getFixedCellStyle(ACCOUNT_COL_WIDTHS[4], { color: "#0046FF", fontWeight: row.관리 ? "bold" : "normal" })}>
+                      <td
+                        style={getFixedCellStyle(ACCOUNT_COL_WIDTHS[4], {
+                          color: "#0046FF",
+                          fontWeight: row.관리 ? "bold" : "normal",
+                        })}
+                      >
                         {row.관리 || "-"}
                       </td>
-                      <td style={getFixedCellStyle(ACCOUNT_COL_WIDTHS[5], { color: "#527853", fontWeight: row.이슈 ? "bold" : "normal" })}>
+                      <td
+                        style={getFixedCellStyle(ACCOUNT_COL_WIDTHS[5], {
+                          color: "#527853",
+                          fontWeight: row.이슈 ? "bold" : "normal",
+                        })}
+                      >
                         {row.이슈 || "-"}
                       </td>
                     </tr>
@@ -774,7 +811,11 @@ function HeadofficeScheduleStatTab({ syncYear, syncMonth }) {
           <Typography variant="subtitle2" sx={{ fontWeight: "bold", mb: 1 }}>
             담당자 목록 / {memberPopover.accountName}
           </Typography>
-          <TableContainer component={Paper} variant="outlined" sx={{ ...summaryTableSx, maxHeight: 260 }}>
+          <TableContainer
+            component={Paper}
+            variant="outlined"
+            sx={{ ...summaryTableSx, maxHeight: 260 }}
+          >
             <table>
               <colgroup>
                 <col style={{ width: "34%" }} />
@@ -797,9 +838,15 @@ function HeadofficeScheduleStatTab({ syncYear, syncMonth }) {
                   <tr key={row.name}>
                     <td style={{ fontWeight: "bold", color: "#344767" }}>{row.name}</td>
                     <td style={{ fontWeight: "bold" }}>{row.total || "-"}</td>
-                    <td style={{ color: "#F2921D", fontWeight: row.위생 ? "bold" : "normal" }}>{row.위생 || "-"}</td>
-                    <td style={{ color: "#0046FF", fontWeight: row.관리 ? "bold" : "normal" }}>{row.관리 || "-"}</td>
-                    <td style={{ color: "#527853", fontWeight: row.이슈 ? "bold" : "normal" }}>{row.이슈 || "-"}</td>
+                    <td style={{ color: "#F2921D", fontWeight: row.위생 ? "bold" : "normal" }}>
+                      {row.위생 || "-"}
+                    </td>
+                    <td style={{ color: "#0046FF", fontWeight: row.관리 ? "bold" : "normal" }}>
+                      {row.관리 || "-"}
+                    </td>
+                    <td style={{ color: "#527853", fontWeight: row.이슈 ? "bold" : "normal" }}>
+                      {row.이슈 || "-"}
+                    </td>
                   </tr>
                 ))}
               </tbody>

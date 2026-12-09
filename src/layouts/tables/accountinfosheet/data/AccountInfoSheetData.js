@@ -27,14 +27,7 @@ export default function useAccountInfosheetData(initialAccountId) {
     }
     setLoading(true);
     try {
-      const [
-        basicRes,
-        priceRes,
-        etcRes,
-        managerRes,
-        eventRes,
-        imgRes,
-      ] = await Promise.all([
+      const [basicRes, priceRes, etcRes, managerRes, eventRes, imgRes] = await Promise.all([
         api.get("/Account/AccountInfoList", { params: { account_id: id } }),
         api.get("/Account/AccountInfoList_2", { params: { account_id: id } }),
         api.get("/Account/AccountInfoList_3", { params: { account_id: id } }),

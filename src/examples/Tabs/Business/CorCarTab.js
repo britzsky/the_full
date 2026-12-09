@@ -1327,55 +1327,55 @@ function CorCarTabStyled({ embedded = false }) {
             </div>
           ) : (
             recentRecords.map((r) => {
-              // 기록 내용 미리보기 (정비내용 우선, 없으면 상태 메모 첫 줄)
-              const note = String(r.service_note || r.exterior_note || "")
-                .trim()
-                .split("\n")[0];
-              return (
-                // 최근 기록 한 줄 (기록일자·차량·주행거리·내용·정비 비용)
-                <div
-                  key={`${r.car_number}-${r.service_dt}`}
-                  onClick={() => handleSelectCar(r.car_number)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    flexWrap: isMobile ? "wrap" : "nowrap",
-                    gap: isMobile ? "4px 10px" : 14,
-                    padding: "10px 14px",
-                    borderBottom: "1px solid #f2f5f7",
-                    fontSize: 13,
-                    cursor: "pointer",
-                  }}
-                >
-                  <span style={{ color: "#7b809a", whiteSpace: "nowrap" }}>{r.service_dt}</span>
-                  <span style={{ fontWeight: 700, color: "#344767", whiteSpace: "nowrap" }}>
-                    {getCarName(r.car_number)}
-                  </span>
-                  <span style={{ color: ACCENT, fontWeight: 700, whiteSpace: "nowrap" }}>
-                    {toNum(r.mileage) > 0 ? `${toNum(r.mileage).toLocaleString()} km` : "-"}
-                  </span>
-                  <span
+                // 기록 내용 미리보기 (정비내용 우선, 없으면 상태 메모 첫 줄)
+                const note = String(r.service_note || r.exterior_note || "")
+                  .trim()
+                  .split("\n")[0];
+                return (
+                  // 최근 기록 한 줄 (기록일자·차량·주행거리·내용·정비 비용)
+                  <div
+                    key={`${r.car_number}-${r.service_dt}`}
+                    onClick={() => handleSelectCar(r.car_number)}
                     style={{
-                      flex: 1,
-                      minWidth: isMobile ? "100%" : 0,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      color: note ? "#344767" : "#9aa6b1",
+                      display: "flex",
+                      alignItems: "center",
+                      flexWrap: isMobile ? "wrap" : "nowrap",
+                      gap: isMobile ? "4px 10px" : 14,
+                      padding: "10px 14px",
+                      borderBottom: "1px solid #f2f5f7",
+                      fontSize: 13,
+                      cursor: "pointer",
                     }}
                   >
-                    {note || "내용 없음"}
-                  </span>
-                  {toNum(r.service_amt) > 0 && (
-                    <Badge
-                      label={`정비 ${toNum(r.service_amt).toLocaleString()}원`}
-                      bg="#fff3e6"
-                      fg="#a55d1d"
-                    />
-                  )}
-                  {!isMobile && <ChevronRight size={16} color="#9aa6b1" />}
-                </div>
-              );
+                    <span style={{ color: "#7b809a", whiteSpace: "nowrap" }}>{r.service_dt}</span>
+                    <span style={{ fontWeight: 700, color: "#344767", whiteSpace: "nowrap" }}>
+                      {getCarName(r.car_number)}
+                    </span>
+                    <span style={{ color: ACCENT, fontWeight: 700, whiteSpace: "nowrap" }}>
+                      {toNum(r.mileage) > 0 ? `${toNum(r.mileage).toLocaleString()} km` : "-"}
+                    </span>
+                    <span
+                      style={{
+                        flex: 1,
+                        minWidth: isMobile ? "100%" : 0,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        color: note ? "#344767" : "#9aa6b1",
+                      }}
+                    >
+                      {note || "내용 없음"}
+                    </span>
+                    {toNum(r.service_amt) > 0 && (
+                      <Badge
+                        label={`정비 ${toNum(r.service_amt).toLocaleString()}원`}
+                        bg="#fff3e6"
+                        fg="#a55d1d"
+                      />
+                    )}
+                    {!isMobile && <ChevronRight size={16} color="#9aa6b1" />}
+                  </div>
+                );
             })
           )}
         </div>

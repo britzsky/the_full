@@ -96,7 +96,9 @@ const DOC_FORM_CONFIG_BY_KIND = {
 };
 
 function toDocTypeKey(value) {
-  return String(value ?? "").trim().toUpperCase();
+  return String(value ?? "")
+    .trim()
+    .toUpperCase();
 }
 
 // 기안일자에서 문서번호 일자 비교용 키를 만든다.
@@ -121,7 +123,10 @@ function buildRequestNo(docType, draftDateTimeValue, sequence = 1) {
   if (!baseStamp) return `${docTypeKey}-`;
 
   const safeSequence = Math.max(Number(sequence) || 1, 1);
-  return `${docTypeKey}-${baseStamp}${String(safeSequence).padStart(REQUEST_NO_SEQUENCE_LENGTH, "0")}`;
+  return `${docTypeKey}-${baseStamp}${String(safeSequence).padStart(
+    REQUEST_NO_SEQUENCE_LENGTH,
+    "0"
+  )}`;
 }
 
 // 관리 목록의 기안일자가 현재 문서와 같은 날짜인지 비교한다.
@@ -227,7 +232,9 @@ function normalizePaymentMethod(typeValue, methodValue) {
   const typeCode = Number(typeValue);
   if (PAYMENT_METHOD_BY_TYPE[typeCode]) return PAYMENT_METHOD_BY_TYPE[typeCode];
 
-  const methodText = String(methodValue ?? "").trim().toLowerCase();
+  const methodText = String(methodValue ?? "")
+    .trim()
+    .toLowerCase();
   if (PAYMENT_TYPE_BY_METHOD[methodText]) return methodText;
   return "card";
 }
@@ -288,7 +295,11 @@ function parseAmountNumber(value) {
 }
 
 function normalizeYn(value) {
-  return String(value ?? "").trim().toUpperCase() === "Y";
+  return (
+    String(value ?? "")
+      .trim()
+      .toUpperCase() === "Y"
+  );
 }
 
 // 지출결의서 합계/공급가액/세액 분리 계산
@@ -349,7 +360,10 @@ export default function ElectronicPaymentSheetTab() {
   const navigate = useNavigate();
   const sourcePaymentIds = useMemo(() => parseSourcePaymentIds(location.search), [location.search]);
   const loginUserId = useMemo(() => String(localStorage.getItem("user_id") || "").trim(), []);
-  const loginDepartment = useMemo(() => String(localStorage.getItem("department") || "").trim(), []);
+  const loginDepartment = useMemo(
+    () => String(localStorage.getItem("department") || "").trim(),
+    []
+  );
 
   const { docTypeList, loading, fetchDepartments, fetchUsersByDepartment, fetchCompanyTree } =
     useElectronicPaymentSheetData();
@@ -403,7 +417,9 @@ export default function ElectronicPaymentSheetTab() {
   const requiredRoles = useMemo(() => {
     // 소모품 구매 품의서는 결재자 1명(고정)만 사용한다.
     if (isCurrentExpendableDoc) return ["payer"];
-    return getRequiredRoles(Number(selectedDocMeta?.approval_position ?? selectedDocMeta?.position ?? -1));
+    return getRequiredRoles(
+      Number(selectedDocMeta?.approval_position ?? selectedDocMeta?.position ?? -1)
+    );
   }, [isCurrentExpendableDoc, selectedDocMeta]);
   const inputStyle = useMemo(() => inputSx(isMobile), [isMobile]);
   const gridInputStyle = useMemo(() => gridInputSx(isMobile), [isMobile]);
@@ -705,7 +721,15 @@ export default function ElectronicPaymentSheetTab() {
         { replace: true }
       );
     }
-  }, [defaultPaymentDocType, docTypeList, location.pathname, location.search, navigate, onChangeDocType, sourcePaymentIds]);
+  }, [
+    defaultPaymentDocType,
+    docTypeList,
+    location.pathname,
+    location.search,
+    navigate,
+    onChangeDocType,
+    sourcePaymentIds,
+  ]);
 
   // 관리 탭에서 전달된 source_payment_ids를 지출결의서(P) 본문으로 자동 매핑한다.
   // - 소모품 구매 품의서 상세의 buy_yn='Y' 항목만 집계
@@ -749,8 +773,11 @@ export default function ElectronicPaymentSheetTab() {
             const vendorName = String(item?.use_name ?? "").trim();
             const qty = Math.max(0, Math.round(parseAmountNumber(item?.qty)));
             const rowTotal = parseAmountNumber(item?.price);
-            const { amount: rowAmount, tax: rowTax, total: normalizedRowTotal } =
-              splitPaymentDocAmounts(rowTotal);
+            const {
+              amount: rowAmount,
+              tax: rowTax,
+              total: normalizedRowTotal,
+            } = splitPaymentDocAmounts(rowTotal);
             // 사용자 요청: 세부내역 텍스트와 수량(qty)을 분리해 저장/표시한다.
             const detailText = name;
 
@@ -767,7 +794,10 @@ export default function ElectronicPaymentSheetTab() {
           })
           .filter(Boolean);
 
-        const amount = mappedDetailRows.reduce((acc, row) => acc + parseAmountNumber(row?.amount), 0);
+        const amount = mappedDetailRows.reduce(
+          (acc, row) => acc + parseAmountNumber(row?.amount),
+          0
+        );
         const tax = mappedDetailRows.reduce((acc, row) => acc + parseAmountNumber(row?.tax), 0);
         const total = mappedDetailRows.reduce((acc, row) => acc + parseAmountNumber(row?.total), 0);
         const purposeText = uniqueTextList(checkedItems.map((item) => item?.use_note)).join(", ");
@@ -819,7 +849,16 @@ export default function ElectronicPaymentSheetTab() {
     return () => {
       cancelled = true;
     };
-  }, [currentDocTypeKey, docTypeList, sourcePaymentIds, loginUserId, draftDt, location.pathname, location.search, navigate]);
+  }, [
+    currentDocTypeKey,
+    docTypeList,
+    sourcePaymentIds,
+    loginUserId,
+    draftDt,
+    location.pathname,
+    location.search,
+    navigate,
+  ]);
 
   // 지출결의서 기본 진입 시 지출명 초기화
   useEffect(() => {
@@ -866,7 +905,11 @@ export default function ElectronicPaymentSheetTab() {
         const res = await api.get("/HeadOffice/ElectronicPaymentManageList", {
           params: { user_id: lookupUserId },
         });
-        const rows = Array.isArray(res.data) ? res.data : Array.isArray(res.data?.list) ? res.data.list : [];
+        const rows = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data?.list)
+          ? res.data.list
+          : [];
 
         const nextSequence =
           (rows || []).filter(
@@ -1068,8 +1111,7 @@ export default function ElectronicPaymentSheetTab() {
         ...prev,
         payer_user: DEFAULT_PAYER_USER_ID_FOR_EXPENDABLE_PAYMENT,
         payer_user_name:
-          prev.payer_user === DEFAULT_PAYER_USER_ID_FOR_EXPENDABLE_PAYMENT &&
-            prev.payer_user_name
+          prev.payer_user === DEFAULT_PAYER_USER_ID_FOR_EXPENDABLE_PAYMENT && prev.payer_user_name
             ? prev.payer_user_name
             : DEFAULT_PAYER_USER_ID_FOR_EXPENDABLE_PAYMENT,
       }));
@@ -1080,8 +1122,7 @@ export default function ElectronicPaymentSheetTab() {
         for (const dept of tree || []) {
           const users = dept.users || dept.user_list || [];
           const found = (users || []).find(
-            (u) =>
-              String(u.user_id ?? u.id ?? "") === DEFAULT_PAYER_USER_ID_FOR_EXPENDABLE_PAYMENT
+            (u) => String(u.user_id ?? u.id ?? "") === DEFAULT_PAYER_USER_ID_FOR_EXPENDABLE_PAYMENT
           );
           if (found) {
             defaultPayerName = String(found.user_name ?? found.name ?? "").trim();
@@ -1298,13 +1339,16 @@ export default function ElectronicPaymentSheetTab() {
     if (!submitConfirm.isConfirmed) return;
 
     const resolvedRequestNo =
-      (await fetchNextRequestNo(docTypeKey, submitDraftDt)) || buildRequestNo(docTypeKey, submitDraftDt, 1);
+      (await fetchNextRequestNo(docTypeKey, submitDraftDt)) ||
+      buildRequestNo(docTypeKey, submitDraftDt, 1);
     setRequestNo(resolvedRequestNo);
 
     const clean = (v) => String(v ?? "").trim();
     const currentPaymentNoteClean = clean(paymentNoteBufferRef.current ?? "");
     const toIntOrNull = (v) => {
-      const raw = String(v ?? "").replace(/,/g, "").trim();
+      const raw = String(v ?? "")
+        .replace(/,/g, "")
+        .trim();
       if (!raw) return null;
       const n = Number(raw);
       return Number.isFinite(n) ? n : null;
@@ -1356,7 +1400,8 @@ export default function ElectronicPaymentSheetTab() {
         currentPaymentDoc.payment_type,
         currentPaymentDoc.payment_method
       );
-      const paymentType = Number(currentPaymentDoc.payment_type) || PAYMENT_TYPE_BY_METHOD[paymentMethod] || 2;
+      const paymentType =
+        Number(currentPaymentDoc.payment_type) || PAYMENT_TYPE_BY_METHOD[paymentMethod] || 2;
       const paymentTypeDetail = resolvePaymentTypeDetailByMethod(paymentMethod, currentPaymentDoc);
       const requestDt = clean(currentPaymentDoc.request_dt) || dayjs(startDt).format("YYYY-MM-DD");
       const detailRows = Array.isArray(currentPaymentDoc.detail_rows)
@@ -1372,10 +1417,12 @@ export default function ElectronicPaymentSheetTab() {
       const totalInput = toIntOrNull(currentPaymentDoc.total);
       const computedTotal = totalInput ?? computedAmount + computedTax;
 
-      const hasDetailText = detailRows.some((row) => clean(row?.detail_text || row?.item_name) !== "");
-      const hasPaymentDocContent = [paymentTitle, paymentUseName, paymentContent, paymentVendorName].some(
-        (v) => v !== ""
-      ) || hasDetailText;
+      const hasDetailText = detailRows.some(
+        (row) => clean(row?.detail_text || row?.item_name) !== ""
+      );
+      const hasPaymentDocContent =
+        [paymentTitle, paymentUseName, paymentContent, paymentVendorName].some((v) => v !== "") ||
+        hasDetailText;
 
       if (!hasPaymentDocContent) {
         Swal.fire({
@@ -1393,7 +1440,15 @@ export default function ElectronicPaymentSheetTab() {
       const normalizedDetailRows =
         detailRows.length > 0
           ? detailRows
-          : [{ detail_text: paymentContent, qty: 1, amount: computedAmount, tax: computedTax, total: computedTotal }];
+          : [
+              {
+                detail_text: paymentContent,
+                qty: 1,
+                amount: computedAmount,
+                tax: computedTax,
+                total: computedTotal,
+              },
+            ];
 
       filteredItems = normalizedDetailRows
         .map((row, rowIndex) => {
@@ -1479,7 +1534,9 @@ export default function ElectronicPaymentSheetTab() {
     const deletedImagesToApply = Array.isArray(paymentDocDeletedImages)
       ? paymentDocDeletedImages
       : [];
-    const pendingFilesToUpload = Array.isArray(paymentDocPendingFiles) ? paymentDocPendingFiles : [];
+    const pendingFilesToUpload = Array.isArray(paymentDocPendingFiles)
+      ? paymentDocPendingFiles
+      : [];
 
     try {
       await api.post("/HeadOffice/ElectronicPaymentSave", payload);
@@ -1621,7 +1678,14 @@ export default function ElectronicPaymentSheetTab() {
         <MDBox sx={sectionSx}>
           <MDBox sx={sectionTitleSx}>{formConfig.requestInfoTitle}</MDBox>
           <MDBox sx={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", minWidth: 1240 }}>
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                tableLayout: "fixed",
+                minWidth: 1240,
+              }}
+            >
               <colgroup>
                 <col style={{ width: "4%" }} />
                 <col style={{ width: "7%" }} />
@@ -1954,7 +2018,9 @@ export default function ElectronicPaymentSheetTab() {
                     if (eligibleUsers.length === 0) return null;
                     return (
                       <MDBox key={i} sx={{ mb: 1.5 }}>
-                        <MDBox sx={{ fontWeight: 800, color: "#1f4e79", mb: 0.5 }}>{deptName}</MDBox>
+                        <MDBox sx={{ fontWeight: 800, color: "#1f4e79", mb: 0.5 }}>
+                          {deptName}
+                        </MDBox>
                         <MDBox sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
                           {eligibleUsers.map((u, idx) => {
                             const uid = String(u.user_id ?? u.id ?? "");
@@ -1966,7 +2032,11 @@ export default function ElectronicPaymentSheetTab() {
                               <MDBox
                                 key={idx}
                                 onClick={() =>
-                                  setSelectedPayer({ user_id: uid, user_name: uname, dept: deptName })
+                                  setSelectedPayer({
+                                    user_id: uid,
+                                    user_name: uname,
+                                    dept: deptName,
+                                  })
                                 }
                                 sx={{
                                   cursor: "pointer",

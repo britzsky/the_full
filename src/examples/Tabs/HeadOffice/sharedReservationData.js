@@ -117,12 +117,29 @@ export const driveKmOverflow = (form) => {
   return sum > drive ? `출퇴근용과 일반 업무용을 더하면<br>주행거리(${drive}km)를 넘습니다.` : "";
 };
 
-// 법인차량 관리 기록(CarList) 중 km가 있는 가장 늦은 날짜의 km, 없으면 null
-export const latestMileage = (carRows = []) => {
-  const latest = carRows
+// 법인차량 관리 기록(CarList) 중 km가 있고 beforeDate(YYYY-MM-DD)보다 이전인 가장 늦은 기록 행, 없으면 null
+// beforeDate를 주면 그 날짜 당일·이후 기록(이미 저장한 운행 후 km 포함)은 제외한다
+export const latestCarRecord = (carRows = [], beforeDate = null) =>
+  carRows
     .filter((r) => toNum(r.mileage) !== null)
-    .sort((a, b) => String(b.service_dt).localeCompare(String(a.service_dt)))[0];
+    .filter((r) => !beforeDate || String(r.service_dt) < beforeDate)
+    .sort((a, b) => String(b.service_dt).localeCompare(String(a.service_dt)))[0] ?? null;
+
+// 법인차량 관리 기록의 km (latestCarRecord 기준), 없으면 null
+export const latestMileage = (carRows = [], beforeDate = null) => {
+  const latest = latestCarRecord(carRows, beforeDate);
   return latest ? toNum(latest.mileage) : null;
+};
+
+// 직전 km 결정: 운행일지의 직전 운행(trip = {after_km, trip_dt})과 법인차량 관리 기록 중 날짜가 더 늦은 쪽을 쓴다
+// 운행 날짜가 같으면 운행일지 값을 쓴다 (같은 날 여러 번 운행의 순서는 운행일지가 정확함)
+export const pickPrevKm = (trip, carRows = [], beforeDate = null) => {
+  const carLatest = latestCarRecord(carRows, beforeDate);
+  const tripKm = trip ? toNum(trip.after_km) : null;
+  if (tripKm === null) return carLatest ? toNum(carLatest.mileage) : null;
+  if (carLatest && String(carLatest.service_dt) > String(trip.trip_dt))
+    return toNum(carLatest.mileage);
+  return tripKm;
 };
 
 // 운행일지 입력 검사: 문제가 있으면 안내 문구, 없으면 빈 문자열 (백엔드 검사와 같은 문구)

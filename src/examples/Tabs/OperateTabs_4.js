@@ -6,9 +6,11 @@ import LoadingScreen from "layouts/loading/loadingscreen";
 // 탭용 서브 컴포넌트 import
 import AccountMemberRecordMainTableTab from "./Operate/AccountMemberRecordMainTableTab";
 import AccountEmergencyMemberSheetTab from "./Operate/AccountEmergencyMemberSheetTab";
-import AccountRootTab from "./Operate/AccountRootTab";
-import AccountFieldMemberTab from "./Operate/AccountFieldMemberTab";
+// import AccountRootTab from "./Operate/AccountRootTab";
+// import AccountFieldMemberTab from "./Operate/AccountFieldMemberTab";
 import PurchaseAccountMapTab from "./Operate/PurchaseAccountMapTab";
+import AccountRecruitmentPostTab from "./Operate/AccountRecruitmentPostTab";
+import AccountDispatchAgencyTab from "./Operate/AccountDispatchAgencyTab";
 import DashboardNavbar from "examples/Navbars/DashboardNavbar";
 
 // 🔹 로그인 유저의 부서/직책 코드 가져오기 (localStorage 기준)
@@ -97,22 +99,40 @@ function OperateTabs_2() {
       allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7], // 🔹 직책권한
       accessMode: "AND",
     },
+    // {
+    //   key: "property",
+    //   label: "🛣️ 권역관리",
+    //   iconIndex: 2,
+    //   component: <AccountRootTab />,
+    //   allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9], // 🔹 부서권한
+    //   allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7], // 🔹 직책권한
+    //   accessMode: "AND",
+    // },
+    // {
+    //   key: "property",
+    //   label: "🗺️ 근무가능지역 관리",
+    //   iconIndex: 3,
+    //   component: <AccountFieldMemberTab />,
+    //   allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9], // 🔹 부서권한
+    //   allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7], // 🔹 직책권한
+    //   accessMode: "AND",
+    // },
     {
-      key: "property",
-      label: "🛣️ 권역관리",
+      key: "recruitmentPosts",
+      label: "📋 공고사본",
       iconIndex: 2,
-      component: <AccountRootTab />,
-      allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9], // 🔹 부서권한
-      allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7], // 🔹 직책권한
+      component: <AccountRecruitmentPostTab />,
+      allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9],
+      allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7],
       accessMode: "AND",
     },
     {
-      key: "property",
-      label: "🗺️ 근무가능지역 관리",
+      key: "dispatchAgencies",
+      label: "🏢 파출업체 관리",
       iconIndex: 3,
-      component: <AccountFieldMemberTab />,
-      allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9], // 🔹 부서권한
-      allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7], // 🔹 직책권한
+      component: <AccountDispatchAgencyTab />,
+      allowedDepartments: [0, 2, 3, 4, 5, 6, 7, 8, 9],
+      allowedPositions: [0, 1, 2, 3, 4, 5, 6, 7],
       accessMode: "AND",
     },
     {
@@ -197,16 +217,24 @@ function OperateTabs_2() {
     );
   }
   const activeTabComponent = visibleTabs[contentTabIndex]?.component ?? visibleTabs[tabIndex]?.component;
+  // 인력·공고·파출업체 카드의 화면 높이 제한 및 표 내부 스크롤 적용 대상
+  const isManagementTable = ["property", "recruitmentPosts", "dispatchAgencies"].includes(
+    visibleTabs[contentTabIndex]?.key
+  );
 
   return (
-    <Card sx={{ borderRadius: "16px", boxShadow: "0px 5px 15px rgba(0,0,0,0.1)" }}>
+    <Card sx={{ minWidth: 0, maxWidth: "100%", borderRadius: "16px", boxShadow: "0px 5px 15px rgba(0,0,0,0.1)", ...(isManagementTable && { height: "calc(100dvh - 24px)", display: "flex", flexDirection: "column", overflow: "hidden" }) }}>
       <MDBox
         sx={{
           position: "sticky",
-          top: 0, // 상단 고정 위치 (필요하면 56, 64 등으로 조절 가능)
+          flexShrink: 0,
+          top: 0,
           zIndex: 10,
           backgroundColor: "#ffffff",
           borderBottom: "1px solid #eee",
+          // 현장관리 헤더 자체의 고정 처리에 따른 내부 네비바의 일반 배치
+          // 공통 네비바의 sticky·top 12px 중복 적용으로 인한 하단 탭 가림 방지
+          "& > .MuiAppBar-root": { position: "static", top: "auto" },
         }}
       >
         {/* 🔹 공통 헤더 사용 */}
@@ -254,7 +282,8 @@ function OperateTabs_2() {
         </Tabs>
       </MDBox>
       {/* 탭 내용 */}
-      <MDBox p={2} sx={{ position: "relative" }}>
+      {/* 인력·공고·파출업체의 헤더 제외 잔여 높이 배분 및 로딩 화면 높이 제한 */}
+      <MDBox p={2} sx={{ position: "relative", minWidth: 0, maxWidth: "100%", ...(isManagementTable && { flex: 1, minHeight: 0, display: "flex", overflow: "hidden", "& .loading-container": { height: "100%", minHeight: 0 } }) }}>
         {activeTabComponent}
         {tabSwitchLoading && (
           <MDBox

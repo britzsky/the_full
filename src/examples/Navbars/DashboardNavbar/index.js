@@ -212,7 +212,7 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
     5: "운영팀",
     6: "개발팀",
     7: "현장",
-    10: "콘텐츠기획팀",
+    10: "콘텐츠전략팀",
   };
 
   const getUserTypeText = (v) => {

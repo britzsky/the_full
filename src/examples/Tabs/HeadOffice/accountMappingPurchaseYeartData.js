@@ -32,8 +32,8 @@ const groupMonthByVendor = (rows = []) => {
 // ✅ 히트맵 색 (데이터 없어도 기본 색상, 값이 클수록 진하게)
 const heatColor = (value, max) => {
   // 기본 배경(0이어도 연하게 깔리게)
-  const baseAlpha = 0.06;      // ✅ "데이터 없음" 기본 색
-  const maxAlpha = 0.85;       // ✅ 최대 진하기
+  const baseAlpha = 0.06; // ✅ "데이터 없음" 기본 색
+  const maxAlpha = 0.85; // ✅ 최대 진하기
 
   if (!max || max <= 0) {
     // 전체가 0인 경우에도 기본 색 유지
@@ -81,8 +81,18 @@ export default function useAccountMappingPurchaseYearData(year) {
             vendors.set(name, {
               type: v.type ?? "",
               name,
-              m1: 0, m2: 0, m3: 0, m4: 0, m5: 0, m6: 0,
-              m7: 0, m8: 0, m9: 0, m10: 0, m11: 0, m12: 0,
+              m1: 0,
+              m2: 0,
+              m3: 0,
+              m4: 0,
+              m5: 0,
+              m6: 0,
+              m7: 0,
+              m8: 0,
+              m9: 0,
+              m10: 0,
+              m11: 0,
+              m12: 0,
               sum: 0,
             });
           }
@@ -96,8 +106,7 @@ export default function useAccountMappingPurchaseYearData(year) {
 
       const rowsArr = Array.from(vendors.values()).map((r) => {
         const sum =
-          r.m1 + r.m2 + r.m3 + r.m4 + r.m5 + r.m6 +
-          r.m7 + r.m8 + r.m9 + r.m10 + r.m11 + r.m12;
+          r.m1 + r.m2 + r.m3 + r.m4 + r.m5 + r.m6 + r.m7 + r.m8 + r.m9 + r.m10 + r.m11 + r.m12;
 
         totalSum += sum;
 

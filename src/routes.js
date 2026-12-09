@@ -348,17 +348,17 @@ const routes = [
         allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
         accessMode: "AND",
       },
-      {
-        type: "collapse",
-        name: "🍽️ 메뉴/레시피 관리",
-        key: "menurecipe",
-        //icon: <Icon fontSize="small">*</Icon>,
-        route: "/Operate/MenuRecipe",
-        component: <Operate_7 />,
-        allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
-        accessMode: "AND",
-      },
+      // {
+      //   type: "collapse",
+      //   name: "🍽️ 메뉴/레시피 관리",
+      //   key: "menurecipe",
+      //   //icon: <Icon fontSize="small">*</Icon>,
+      //   route: "/Operate/MenuRecipe",
+      //   component: <Operate_7 />,
+      //   allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
+      //   allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+      //   accessMode: "AND",
+      // },
     ],
   },
   {

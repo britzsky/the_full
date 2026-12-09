@@ -73,9 +73,11 @@ export default function ErpSurveyTab() {
     );
   }
 
-  return isAdmin
-    ? <AdminSurveyView surveyPeriod={surveyPeriod} />
-    : <UserSurveyView surveyPeriod={surveyPeriod} loginUserId={loginUserId} />;
+  return isAdmin ? (
+    <AdminSurveyView surveyPeriod={surveyPeriod} />
+  ) : (
+    <UserSurveyView surveyPeriod={surveyPeriod} loginUserId={loginUserId} />
+  );
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -84,13 +86,13 @@ export default function ErpSurveyTab() {
 //   - 문항 설정 탭: 해당 분기 설문 문항 등록·수정 (5~10개)
 // ────────────────────────────────────────────────────────────────────────────
 function AdminSurveyView({ surveyPeriod }) {
-  const [adminTab, setAdminTab] = useState(0);          // 0=통계, 1=문항설정
-  const [questions, setQuestions] = useState([]);        // 문항 설정 탭: 현재 편집 중인 문항 목록
-  const [numQuestions, setNumQuestions] = useState(5);   // 문항 개수 (5~10, select로 조절)
-  const [stats, setStats] = useState(null);              // 통계 탭: API 응답 결과
+  const [adminTab, setAdminTab] = useState(0); // 0=통계, 1=문항설정
+  const [questions, setQuestions] = useState([]); // 문항 설정 탭: 현재 편집 중인 문항 목록
+  const [numQuestions, setNumQuestions] = useState(5); // 문항 개수 (5~10, select로 조절)
+  const [stats, setStats] = useState(null); // 통계 탭: API 응답 결과
   const [statsLoading, setStatsLoading] = useState(false); // 통계 로딩 중 여부 (LinearProgress 표시용)
   const [localQuarter, setLocalQuarter] = useState(surveyPeriod.quarter); // 통계 탭 분기 선택값
-  const [localYear, setLocalYear] = useState(String(surveyPeriod.year));  // 통계 탭 연도 선택값
+  const [localYear, setLocalYear] = useState(String(surveyPeriod.year)); // 통계 탭 연도 선택값
 
   // 현재 분기 문항 목록 조회 — 없으면 빈 문항 5개로 초기화
   const loadQuestions = useCallback(async () => {
@@ -130,7 +132,9 @@ function AdminSurveyView({ surveyPeriod }) {
     }
   }, []);
 
-  useEffect(() => { loadQuestions(); }, [loadQuestions]);
+  useEffect(() => {
+    loadQuestions();
+  }, [loadQuestions]);
 
   useEffect(() => {
     if (adminTab === 0) loadStats(localQuarter, localYear);
@@ -211,16 +215,26 @@ function AdminSurveyView({ surveyPeriod }) {
       const titleCell = ws.getCell(1, 1);
       titleCell.value = `ERP 만족도 조사 결과   ·   ${localYear}년 ${QUARTER_LABELS[localQuarter]}`;
       titleCell.font = { bold: true, size: 14, color: { argb: hexToArgb("#ffffff") } };
-      titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: hexToArgb(`#${NAVY}`) } };
+      titleCell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: hexToArgb(`#${NAVY}`) },
+      };
       titleCell.alignment = { vertical: "middle", horizontal: "center" };
       ws.getRow(1).height = 30;
 
       // ✅ 2행: 총 응답자 / 전체 평균 (웹의 연한 하늘색 요약 박스와 동일한 톤)
       ws.mergeCells(2, 1, 2, colCount);
       const summaryCell = ws.getCell(2, 1);
-      summaryCell.value = `총 응답자   ${stats.totalRespondents ?? 0}명        전체 평균   ${stats.overallAverage ?? "-"}점 / 20점`;
+      summaryCell.value = `총 응답자   ${stats.totalRespondents ?? 0}명        전체 평균   ${
+        stats.overallAverage ?? "-"
+      }점 / 20점`;
       summaryCell.font = { bold: true, size: 11, color: { argb: hexToArgb(`#${NAVY}`) } };
-      summaryCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: hexToArgb("#f3f6fb") } };
+      summaryCell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: hexToArgb("#f3f6fb") },
+      };
       summaryCell.alignment = { vertical: "middle", horizontal: "center" };
       ws.getRow(2).height = 22;
 
@@ -235,7 +249,9 @@ function AdminSurveyView({ surveyPeriod }) {
         cell.fill = {
           type: "pattern",
           pattern: "solid",
-          fgColor: { argb: isScoreCol ? hexToArgb(SCORE_OPTIONS[idx - 2].color) : hexToArgb(`#${NAVY}`) },
+          fgColor: {
+            argb: isScoreCol ? hexToArgb(SCORE_OPTIONS[idx - 2].color) : hexToArgb(`#${NAVY}`),
+          },
         };
         cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
       });
@@ -261,11 +277,16 @@ function AdminSurveyView({ surveyPeriod }) {
         avgCell.alignment = { vertical: "middle", horizontal: "center" };
 
         SCORE_OPTIONS.forEach((opt, optIdx) => {
-          const count = q.scoreDistribution?.[String(opt.value)] ?? q.scoreDistribution?.[opt.value] ?? 0;
+          const count =
+            q.scoreDistribution?.[String(opt.value)] ?? q.scoreDistribution?.[opt.value] ?? 0;
           const cell = ws.getCell(rowNo, 3 + optIdx);
           cell.value = count;
           cell.font = { bold: true, size: 10.5, color: { argb: hexToArgb(opt.color) } };
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: hexToArgb(opt.color, "22") } };
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: hexToArgb(opt.color, "22") },
+          };
           cell.border = borderThin;
           cell.alignment = { vertical: "middle", horizontal: "center" };
         });
@@ -296,7 +317,11 @@ function AdminSurveyView({ surveyPeriod }) {
           const cell = ws.getCell(rowNo, 1);
           cell.value = `추가의견 ${i + 1}   ${c}`;
           cell.font = { size: 10.5, color: { argb: hexToArgb("#444444") } };
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: hexToArgb("#f3f6fb") } };
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: hexToArgb("#f3f6fb") },
+          };
           cell.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
           cell.border = borderThin;
           ws.getRow(rowNo).height = 20;
@@ -306,7 +331,9 @@ function AdminSurveyView({ surveyPeriod }) {
 
       ws.getColumn(1).width = 42;
       ws.getColumn(2).width = 9;
-      SCORE_OPTIONS.forEach((_, i) => { ws.getColumn(3 + i).width = 11; });
+      SCORE_OPTIONS.forEach((_, i) => {
+        ws.getColumn(3 + i).width = 11;
+      });
       ws.getColumn(colCount).width = 11;
       ws.views = [{ state: "frozen", ySplit: 3 }];
 
@@ -351,34 +378,48 @@ function AdminSurveyView({ surveyPeriod }) {
         <MDBox sx={{ p: 2 }}>
           <MDBox sx={{ display: "flex", gap: 1, alignItems: "center", mb: 3, flexWrap: "wrap" }}>
             <TextField
-              select size="small" value={localYear}
+              select
+              size="small"
+              value={localYear}
               onChange={(e) => setLocalYear(e.target.value)}
               SelectProps={{ native: true }}
               sx={{ minWidth: 100 }}
               label="연도"
             >
-              {yearOptions.map((y) => <option key={y} value={y}>{y}년</option>)}
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>
+                  {y}년
+                </option>
+              ))}
             </TextField>
             <TextField
-              select size="small" value={localQuarter}
+              select
+              size="small"
+              value={localQuarter}
               onChange={(e) => setLocalQuarter(e.target.value)}
               SelectProps={{ native: true }}
               sx={{ minWidth: 100 }}
               label="분기"
             >
               {["Q1", "Q2", "Q3", "Q4"].map((q) => (
-                <option key={q} value={q}>{QUARTER_LABELS[q]}</option>
+                <option key={q} value={q}>
+                  {QUARTER_LABELS[q]}
+                </option>
               ))}
             </TextField>
             <MDButton
-              variant="gradient" color="info" size="small"
+              variant="gradient"
+              color="info"
+              size="small"
               onClick={() => loadStats(localQuarter, localYear)}
               sx={{ fontSize: 12 }}
             >
               조회
             </MDButton>
             <MDButton
-              variant="outlined" color="success" size="small"
+              variant="outlined"
+              color="success"
+              size="small"
               onClick={handleExcelDownload}
               disabled={!stats || statsLoading}
               sx={{ fontSize: 12 }}
@@ -397,10 +438,18 @@ function AdminSurveyView({ surveyPeriod }) {
 
           {!statsLoading && stats && (
             <MDBox>
-              <MDBox sx={{
-                mb: 3, p: 2, background: "#f3f6fb", borderRadius: 2,
-                display: "flex", gap: 3, flexWrap: "wrap", fontSize: 13,
-              }}>
+              <MDBox
+                sx={{
+                  mb: 3,
+                  p: 2,
+                  background: "#f3f6fb",
+                  borderRadius: 2,
+                  display: "flex",
+                  gap: 3,
+                  flexWrap: "wrap",
+                  fontSize: 13,
+                }}
+              >
                 <div>
                   <span style={{ fontWeight: 700 }}>기간: </span>
                   {localYear}년 {QUARTER_LABELS[localQuarter]}
@@ -422,13 +471,19 @@ function AdminSurveyView({ surveyPeriod }) {
                 const avg = Number(q.average || 0);
                 const pct = Math.round((avg / 20) * 100);
                 return (
-                  <MDBox key={idx} sx={{ mb: 2, p: 2, border: "1px solid #e8ecf0", borderRadius: 2 }}>
+                  <MDBox
+                    key={idx}
+                    sx={{ mb: 2, p: 2, border: "1px solid #e8ecf0", borderRadius: 2 }}
+                  >
                     <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 10, color: "#333" }}>
                       Q{idx + 1}. {q.question_text}
                     </div>
                     <MDBox sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 1.5 }}>
                       {SCORE_OPTIONS.map((opt) => {
-                        const count = q.scoreDistribution?.[String(opt.value)] ?? q.scoreDistribution?.[opt.value] ?? 0;
+                        const count =
+                          q.scoreDistribution?.[String(opt.value)] ??
+                          q.scoreDistribution?.[opt.value] ??
+                          0;
                         const total = stats.totalRespondents || 1;
                         const optPct = Math.round((count / total) * 100);
                         return (
@@ -452,12 +507,25 @@ function AdminSurveyView({ surveyPeriod }) {
                         variant="determinate"
                         value={pct}
                         sx={{
-                          flex: 1, height: 10, borderRadius: 5,
+                          flex: 1,
+                          height: 10,
+                          borderRadius: 5,
                           backgroundColor: "#e8ecf0",
-                          "& .MuiLinearProgress-bar": { backgroundColor: "#1f4e79", borderRadius: 5 },
+                          "& .MuiLinearProgress-bar": {
+                            backgroundColor: "#1f4e79",
+                            borderRadius: 5,
+                          },
                         }}
                       />
-                      <span style={{ fontWeight: 800, minWidth: 80, textAlign: "right", fontSize: 13, color: "#1f4e79" }}>
+                      <span
+                        style={{
+                          fontWeight: 800,
+                          minWidth: 80,
+                          textAlign: "right",
+                          fontSize: 13,
+                          color: "#1f4e79",
+                        }}
+                      >
                         평균 {avg}점 / 20점
                       </span>
                     </MDBox>
@@ -475,8 +543,12 @@ function AdminSurveyView({ surveyPeriod }) {
                     <MDBox
                       key={i}
                       sx={{
-                        mb: 1, p: 1.5, background: "#f3f6fb", borderRadius: 1.5,
-                        fontSize: 13, color: "#444",
+                        mb: 1,
+                        p: 1.5,
+                        background: "#f3f6fb",
+                        borderRadius: 1.5,
+                        fontSize: 13,
+                        color: "#444",
                       }}
                     >
                       <span style={{ fontWeight: 700, color: "#1f4e79", marginRight: 6 }}>
@@ -495,38 +567,58 @@ function AdminSurveyView({ surveyPeriod }) {
       {/* 문항 설정 탭 */}
       {adminTab === 1 && (
         <MDBox sx={{ p: 2 }}>
-          <MDBox sx={{
-            mb: 2, p: 2, background: "#e9f0fb", borderRadius: 2,
-            fontSize: 13, color: "#1f4e79", fontWeight: 700,
-          }}>
+          <MDBox
+            sx={{
+              mb: 2,
+              p: 2,
+              background: "#e9f0fb",
+              borderRadius: 2,
+              fontSize: 13,
+              color: "#1f4e79",
+              fontWeight: 700,
+            }}
+          >
             {surveyPeriod.year}년 {QUARTER_LABELS[surveyPeriod.quarter]} 설문 문항 설정
           </MDBox>
 
           <MDBox sx={{ mb: 2.5, display: "flex", alignItems: "center", gap: 2 }}>
             <span style={{ fontWeight: 700, fontSize: 13 }}>항목 수</span>
             <TextField
-              select size="small" value={String(numQuestions)}
+              select
+              size="small"
+              value={String(numQuestions)}
               onChange={(e) => handleNumChange(e.target.value)}
               SelectProps={{ native: true }}
               sx={{ minWidth: 100 }}
             >
               {[5, 6, 7, 8, 9, 10].map((n) => (
-                <option key={n} value={n}>{n}개</option>
+                <option key={n} value={n}>
+                  {n}개
+                </option>
               ))}
             </TextField>
           </MDBox>
 
           {questions.map((q, idx) => (
             <MDBox key={idx} sx={{ mb: 1.5, display: "flex", alignItems: "center", gap: 1.5 }}>
-              <span style={{ fontWeight: 700, minWidth: 28, fontSize: 13, color: "#1f4e79", flexShrink: 0 }}>
+              <span
+                style={{
+                  fontWeight: 700,
+                  minWidth: 28,
+                  fontSize: 13,
+                  color: "#1f4e79",
+                  flexShrink: 0,
+                }}
+              >
                 Q{idx + 1}
               </span>
               <TextField
-                fullWidth size="small"
+                fullWidth
+                size="small"
                 value={q.text || ""}
                 onChange={(e) =>
                   setQuestions((prev) =>
-                    prev.map((item, i) => i === idx ? { ...item, text: e.target.value } : item)
+                    prev.map((item, i) => (i === idx ? { ...item, text: e.target.value } : item))
                   )
                 }
                 placeholder={`${idx + 1}번 질문을 입력해주세요`}
@@ -535,7 +627,12 @@ function AdminSurveyView({ surveyPeriod }) {
           ))}
 
           <MDBox sx={{ mt: 3, display: "flex", justifyContent: "flex-end" }}>
-            <MDButton variant="gradient" color="info" onClick={handleSaveQuestions} sx={{ fontSize: 13 }}>
+            <MDButton
+              variant="gradient"
+              color="info"
+              onClick={handleSaveQuestions}
+              sx={{ fontSize: 13 }}
+            >
               저장
             </MDButton>
           </MDBox>
@@ -556,12 +653,12 @@ AdminSurveyView.propTypes = {
 //   - 미답변 문항이 있으면 제출 불가 (항목 번호 안내)
 // ────────────────────────────────────────────────────────────────────────────
 function UserSurveyView({ surveyPeriod, loginUserId }) {
-  const [questions, setQuestions] = useState([]);          // 이번 분기 설문 문항 목록
-  const [answers, setAnswers] = useState({});               // { [question_idx]: score } — 선택한 점수 누적
-  const [comment, setComment] = useState("");                // 추가 의견 (선택 입력)
+  const [questions, setQuestions] = useState([]); // 이번 분기 설문 문항 목록
+  const [answers, setAnswers] = useState({}); // { [question_idx]: score } — 선택한 점수 누적
+  const [comment, setComment] = useState(""); // 추가 의견 (선택 입력)
   const [alreadySubmitted, setAlreadySubmitted] = useState(false); // 이미 제출했으면 완료 화면으로 대체
-  const [loading, setLoading] = useState(true);             // 문항/제출여부 초기 로딩 여부
-  const [submitting, setSubmitting] = useState(false);      // 제출 API 호출 중 (버튼 비활성화용)
+  const [loading, setLoading] = useState(true); // 문항/제출여부 초기 로딩 여부
+  const [submitting, setSubmitting] = useState(false); // 제출 API 호출 중 (버튼 비활성화용)
 
   useEffect(() => {
     (async () => {
@@ -572,11 +669,15 @@ function UserSurveyView({ surveyPeriod, loginUserId }) {
             params: { quarter: surveyPeriod.quarter, year: surveyPeriod.year },
           }),
           api.get("/HeadOffice/ErpSurveyResponseCheck", {
-            params: { quarter: surveyPeriod.quarter, year: surveyPeriod.year, user_id: loginUserId },
+            params: {
+              quarter: surveyPeriod.quarter,
+              year: surveyPeriod.year,
+              user_id: loginUserId,
+            },
           }),
         ]);
         setQuestions(qRes.data || []);
-        setAlreadySubmitted(!!(checkRes.data?.submitted));
+        setAlreadySubmitted(!!checkRes.data?.submitted);
       } catch {
         // API 오류 시 빈 상태 유지
       } finally {
@@ -659,7 +760,8 @@ function UserSurveyView({ surveyPeriod, loginUserId }) {
           이미 참여하셨습니다
         </div>
         <div style={{ fontSize: 13, color: "#888" }}>
-          {surveyPeriod.year}년 {QUARTER_LABELS[surveyPeriod.quarter]} 만족도 조사에 참여해주셔서 감사합니다.
+          {surveyPeriod.year}년 {QUARTER_LABELS[surveyPeriod.quarter]} 만족도 조사에 참여해주셔서
+          감사합니다.
         </div>
       </MDBox>
     );
@@ -675,17 +777,25 @@ function UserSurveyView({ surveyPeriod, loginUserId }) {
 
   return (
     <MDBox sx={{ p: 2 }}>
-      <MDBox sx={{
-        mb: 2, p: 2, background: "#1f4e79", borderRadius: 2,
-        color: "#fff", textAlign: "center",
-      }}>
+      <MDBox
+        sx={{
+          mb: 2,
+          p: 2,
+          background: "#1f4e79",
+          borderRadius: 2,
+          color: "#fff",
+          textAlign: "center",
+        }}
+      >
         <div style={{ fontWeight: 800, fontSize: 16 }}>ERP 만족도 조사</div>
         <div style={{ fontSize: 12, opacity: 0.8, marginTop: 4 }}>
           {surveyPeriod.year}년 {QUARTER_LABELS[surveyPeriod.quarter]} · {questions.length}개 문항
         </div>
       </MDBox>
 
-      <MDBox sx={{ mb: 2, p: 1.5, background: "#fff8e1", borderRadius: 2, fontSize: 12, color: "#666" }}>
+      <MDBox
+        sx={{ mb: 2, p: 1.5, background: "#fff8e1", borderRadius: 2, fontSize: 12, color: "#666" }}
+      >
         각 질문에 해당하는 만족도를 선택해주세요. 모든 문항에 답변해야 제출할 수 있습니다.
       </MDBox>
 
@@ -722,13 +832,16 @@ function UserSurveyView({ surveyPeriod, loginUserId }) {
         />
       </MDBox>
 
-      <MDBox sx={{ mb: 2, p: 1.5, background: "#f3f6fb", borderRadius: 2, fontSize: 12, color: "#555" }}>
+      <MDBox
+        sx={{ mb: 2, p: 1.5, background: "#f3f6fb", borderRadius: 2, fontSize: 12, color: "#555" }}
+      >
         답변 현황: {Object.keys(answers).length} / {questions.length}문항 완료
       </MDBox>
 
       <MDBox sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
         <MDButton
-          variant="gradient" color="info"
+          variant="gradient"
+          color="info"
           onClick={handleSubmit}
           disabled={submitting}
           sx={{ fontSize: 14, px: 4 }}
@@ -755,19 +868,28 @@ function ScaleSelector({ options, selected, onSelect }) {
   return (
     <div style={{ width: "100%", paddingTop: 8, paddingBottom: 4 }}>
       {/* 원형 + 연결선 */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          position: "relative",
+        }}
+      >
         {options.map((opt, i) => {
           const isSelected = selected === opt.value;
           return (
             <React.Fragment key={opt.value}>
               {/* 연결선 (첫 번째 제외) */}
               {i > 0 && (
-                <div style={{
-                  flex: 1,
-                  height: 2,
-                  background: selected >= opt.value ? opt.color : "#dde3ec",
-                  transition: "background 0.2s",
-                }} />
+                <div
+                  style={{
+                    flex: 1,
+                    height: 2,
+                    background: selected >= opt.value ? opt.color : "#dde3ec",
+                    transition: "background 0.2s",
+                  }}
+                />
               )}
               {/* 원형 버튼 */}
               <button
@@ -790,11 +912,14 @@ function ScaleSelector({ options, selected, onSelect }) {
                 }}
               >
                 {isSelected && (
-                  <div style={{
-                    width: 10, height: 10,
-                    borderRadius: "50%",
-                    backgroundColor: "#fff",
-                  }} />
+                  <div
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: "50%",
+                      backgroundColor: "#fff",
+                    }}
+                  />
                 )}
               </button>
             </React.Fragment>

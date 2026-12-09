@@ -206,10 +206,7 @@ export default function Tables() {
   const savePendingPaginationForDetail = useCallback(() => {
     if (typeof window === "undefined") return;
 
-    window.sessionStorage.setItem(
-      ACCOUNT_TABLE_PENDING_PAGINATION_KEY,
-      JSON.stringify(pagination)
-    );
+    window.sessionStorage.setItem(ACCOUNT_TABLE_PENDING_PAGINATION_KEY, JSON.stringify(pagination));
   }, [pagination]);
 
   // 수정값 누적 상태
@@ -232,7 +229,9 @@ export default function Tables() {
 
   // 삭제여부 필터 변경 핸들러
   const handledelynChange = (e) => {
-    const nextDelYn = String(e.target.value || "ALL").trim().toUpperCase();
+    const nextDelYn = String(e.target.value || "ALL")
+      .trim()
+      .toUpperCase();
     if (nextDelYn === selectedDelYn) return;
 
     sortLoadingReasonRef.current = "LOCAL";
@@ -282,13 +281,18 @@ export default function Tables() {
   const sortedLocalRows = useMemo(() => {
     const copied = Array.isArray(localRows) ? [...localRows] : [];
     // 삭제여부 1차 필터
-    const normalizedDelYn = String(selectedDelYn ?? "ALL").trim().toUpperCase();
+    const normalizedDelYn = String(selectedDelYn ?? "ALL")
+      .trim()
+      .toUpperCase();
     const filtered =
       normalizedDelYn === "ALL"
         ? copied
         : copied.filter(
-          (row) => String(row?.del_yn ?? "N").trim().toUpperCase() === normalizedDelYn
-        );
+            (row) =>
+              String(row?.del_yn ?? "N")
+                .trim()
+                .toUpperCase() === normalizedDelYn
+          );
 
     const textCompare = (a, b) =>
       String(a ?? "").localeCompare(String(b ?? ""), "ko-KR", {
@@ -299,11 +303,13 @@ export default function Tables() {
     filtered.sort((a, b) => {
       // ✅ "전체" 옵션이 있을 경우 항상 상단 고정
       const isAllA =
-        String(a?.account_id ?? "").trim().toUpperCase() === "ALL" ||
-        String(toPlainText(a?.account_name) ?? "").trim() === "전체";
+        String(a?.account_id ?? "")
+          .trim()
+          .toUpperCase() === "ALL" || String(toPlainText(a?.account_name) ?? "").trim() === "전체";
       const isAllB =
-        String(b?.account_id ?? "").trim().toUpperCase() === "ALL" ||
-        String(toPlainText(b?.account_name) ?? "").trim() === "전체";
+        String(b?.account_id ?? "")
+          .trim()
+          .toUpperCase() === "ALL" || String(toPlainText(b?.account_name) ?? "").trim() === "전체";
       if (isAllA && !isAllB) return -1;
       if (!isAllA && isAllB) return 1;
 
@@ -331,10 +337,7 @@ export default function Tables() {
       const byName = textCompare(nameA, nameB);
       if (byName !== 0) return byName;
 
-      return textCompare(
-        String(a?.account_id ?? "").trim(),
-        String(b?.account_id ?? "").trim()
-      );
+      return textCompare(String(a?.account_id ?? "").trim(), String(b?.account_id ?? "").trim());
     });
 
     return filtered;
@@ -656,40 +659,39 @@ export default function Tables() {
   );
 
   const tableColumns = useMemo(() => {
-    return (columns || [])
-      .map((col) => {
-        const accessorKey = col.accessor;
+    return (columns || []).map((col) => {
+      const accessorKey = col.accessor;
 
-        if (accessorKey === "account_rqd_member") {
-          return {
-            header: col.Header,
-            accessorKey,
-            cell: (info) => <EditableCell info={info} field="account_rqd_member" />,
-          };
-        }
-
-        if (accessorKey === "account_headcount") {
-          return {
-            header: col.Header,
-            accessorKey,
-            cell: (info) => <EditableCell info={info} field="account_headcount" />,
-          };
-        }
-
-        if (accessorKey === "del_yn") {
-          return {
-            header: col.Header,
-            accessorKey,
-            cell: (info) => <EditableSelectCell info={info} field="del_yn" />,
-          };
-        }
-
+      if (accessorKey === "account_rqd_member") {
         return {
           header: col.Header,
           accessorKey,
-          cell: (info) => info.getValue(),
+          cell: (info) => <EditableCell info={info} field="account_rqd_member" />,
         };
-      });
+      }
+
+      if (accessorKey === "account_headcount") {
+        return {
+          header: col.Header,
+          accessorKey,
+          cell: (info) => <EditableCell info={info} field="account_headcount" />,
+        };
+      }
+
+      if (accessorKey === "del_yn") {
+        return {
+          header: col.Header,
+          accessorKey,
+          cell: (info) => <EditableSelectCell info={info} field="del_yn" />,
+        };
+      }
+
+      return {
+        header: col.Header,
+        accessorKey,
+        cell: (info) => info.getValue(),
+      };
+    });
   }, [columns, editedMap, toPlainText, originalMap, updateEditableField]);
 
   // =========================
@@ -707,8 +709,7 @@ export default function Tables() {
     autoResetPageIndex: false,
   });
 
-  if (loading || sortLoading || viewLoading)
-    return <LoadingScreen />;
+  if (loading || sortLoading || viewLoading) return <LoadingScreen />;
 
   return (
     <DashboardLayout>
@@ -817,7 +818,6 @@ export default function Tables() {
               >
                 변경 저장
               </MDButton>
-
             </MDBox>
 
             {/* 테이블 */}
@@ -901,7 +901,9 @@ export default function Tables() {
                       {row.getVisibleCells().map((cell) => (
                         <td
                           key={cell.id}
-                          className={cell.column.id === "info" ? "accountsheet-link-cell" : undefined}
+                          className={
+                            cell.column.id === "info" ? "accountsheet-link-cell" : undefined
+                          }
                           data-clickable={cell.column.id === "info" ? "true" : undefined}
                           onClickCapture={
                             cell.column.id === "info" ? savePendingPaginationForDetail : undefined
@@ -1216,7 +1218,10 @@ function AddAccountModal({ open, onClose }) {
             p: 2,
           }}
         >
-          <DaumPostcode scriptUrl="//t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" onComplete={handleAddressSelect} />
+          <DaumPostcode
+            scriptUrl="//t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"
+            onComplete={handleAddressSelect}
+          />
         </Box>
       </Modal>
     </>

@@ -287,11 +287,11 @@ export default function ReserveFundTab() {
   // 요약 카드 목록 (선택 거래처 기준)
   const summaryCards = selectedVendor
     ? [
-        { label: `${year}년 사용금액(매입)`, value: selectedVendor.purchaseSum },
-        { label: `적립금 누계 (${RESERVE_RATE * 100}%)`, value: selectedVendor.cumulative },
-        { label: "적립금 사용 누계", value: selectedVendor.usedCumulative },
-        { label: "남은 금액", value: selectedVendor.remain, highlight: true },
-      ]
+      { label: `${year}년 사용금액(매입)`, value: selectedVendor.purchaseSum },
+      { label: `적립금 누계 (${RESERVE_RATE * 100}%)`, value: selectedVendor.cumulative },
+      { label: "적립금 사용 누계", value: selectedVendor.usedCumulative },
+      { label: "남은 금액", value: selectedVendor.remain, highlight: true },
+    ]
     : [];
 
   return (
@@ -300,7 +300,7 @@ export default function ReserveFundTab() {
       sx={{
         display: "flex",
         flexDirection: "column",
-        height: "calc(100vh - 135px)",
+        height: "calc(98vh - 135px)",
         mt: -1,
         overflow: "hidden",
       }}

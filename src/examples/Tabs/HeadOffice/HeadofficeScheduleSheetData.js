@@ -3,9 +3,27 @@ import { useState } from "react";
 import api from "api/api";
 
 // team_code: 0=대표, 1=영업팀, 2=운영팀, 3=급식사업부, 4=개발팀, 5=기획팀, 6=회계팀, 7=인사팀
-export const TEAM_CODE = { CEO: 0, BUSINESS: 1, OPERATE: 2, CATERING: 3, DEVELOPMENT: 4, PLANNING: 5, ACCOUNTING: 6, HR: 7 };
+export const TEAM_CODE = {
+  CEO: 0,
+  BUSINESS: 1,
+  OPERATE: 2,
+  CATERING: 3,
+  DEVELOPMENT: 4,
+  PLANNING: 5,
+  ACCOUNTING: 6,
+  HR: 7,
+};
 // 사용자 department: 0=대표, 2=회계팀, 3=인사팀, 4=영업팀, 5=운영팀, 8=급식사업부, 6=개발팀, 9=기획팀
-export const DEPARTMENT_CODE = { CEO: 0, ACCOUNTING: 2, HR: 3, BUSINESS: 4, OPERATE: 5, CATERING: 8, DEVELOPMENT: 6, PLANNING: 9 };
+export const DEPARTMENT_CODE = {
+  CEO: 0,
+  ACCOUNTING: 2,
+  HR: 3,
+  BUSINESS: 4,
+  OPERATE: 5,
+  CATERING: 8,
+  DEVELOPMENT: 6,
+  PLANNING: 9,
+};
 
 // 일정 화면 전용 동명이인 표시 이름 (user_id 기준, name: 실제 이름 / label: 화면 표시 이름)
 export const SCHEDULE_NAME_OVERRIDE = {
@@ -87,7 +105,7 @@ export function teamCodeToDeptType(teamCode) {
   const n = Number(teamCode);
   if (n === TEAM_CODE.CEO) return "ceo";
   if (n === TEAM_CODE.BUSINESS) return "business";
-  if (n === TEAM_CODE.OPERATE)  return "operate";
+  if (n === TEAM_CODE.OPERATE) return "operate";
   if (n === TEAM_CODE.CATERING) return "catering";
   if (n === TEAM_CODE.DEVELOPMENT) return "development";
   if (n === TEAM_CODE.PLANNING) return "planning";
@@ -100,7 +118,7 @@ export function teamCodeToDeptType(teamCode) {
 export function deptTypeToTeamCode(deptType) {
   if (deptType === "ceo") return TEAM_CODE.CEO;
   if (deptType === "business") return TEAM_CODE.BUSINESS;
-  if (deptType === "operate")  return TEAM_CODE.OPERATE;
+  if (deptType === "operate") return TEAM_CODE.OPERATE;
   if (deptType === "catering") return TEAM_CODE.CATERING;
   if (deptType === "development") return TEAM_CODE.DEVELOPMENT;
   if (deptType === "planning") return TEAM_CODE.PLANNING;
@@ -113,7 +131,7 @@ export function deptTypeToTeamCode(deptType) {
 export function deptTypeToDepartmentCode(deptType) {
   if (deptType === "ceo") return DEPARTMENT_CODE.CEO;
   if (deptType === "business") return DEPARTMENT_CODE.BUSINESS;
-  if (deptType === "operate")  return DEPARTMENT_CODE.OPERATE;
+  if (deptType === "operate") return DEPARTMENT_CODE.OPERATE;
   if (deptType === "catering") return DEPARTMENT_CODE.CATERING;
   if (deptType === "development") return DEPARTMENT_CODE.DEVELOPMENT;
   if (deptType === "planning") return DEPARTMENT_CODE.PLANNING;

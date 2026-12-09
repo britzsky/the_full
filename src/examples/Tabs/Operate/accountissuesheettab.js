@@ -953,7 +953,7 @@ export default function AccountIssueSheetTab() {
           label="구분"
           value={filterType}
           onChange={(e) => setFilterType(e.target.value)}
-          sx={TOP_FILTER_SELECT_SX}
+          sx={{ ...TOP_FILTER_SELECT_SX, display: "none" }}
           InputLabelProps={{ shrink: true }}
           SelectProps={{ native: true }}
         >
@@ -998,7 +998,7 @@ export default function AccountIssueSheetTab() {
           renderInput={(params) => (
             <TextField
               {...params}
-              label="거래처 선택"
+              label="거래처 검색"
               placeholder="거래처 검색"
               sx={{
                 "& .MuiOutlinedInput-root": {

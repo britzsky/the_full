@@ -156,117 +156,193 @@ const getTypeColor = (type, deptType) => {
   // 회계팀·인사팀 — 회색 계열 (구분 옵션은 운영팀과 동일)
   if (deptType === "accounting" || deptType === "hr") {
     switch (t) {
-      case "11": return "#1A0841";  // 연차
-      case "12": return "#1A0841";  // 오전반차
-      case "13": return "#1A0841";  // 오후반차
-      default: return deptType === "accounting" ? "#546E7A" : "#78909C";
+      case "11":
+        return "#1A0841"; // 연차
+      case "12":
+        return "#1A0841"; // 오전반차
+      case "13":
+        return "#1A0841"; // 오후반차
+      default:
+        return deptType === "accounting" ? "#546E7A" : "#78909C";
     }
   }
 
   // 대표 — 갈색 계열 (구분 옵션은 운영팀과 동일)
   if (deptType === "ceo") {
     switch (t) {
-      case "11": return "#1A0841";  // 연차
-      case "12": return "#1A0841";  // 오전반차
-      case "13": return "#1A0841";  // 오후반차
-      default: return "#6D4C41";
+      case "11":
+        return "#1A0841"; // 연차
+      case "12":
+        return "#1A0841"; // 오전반차
+      case "13":
+        return "#1A0841"; // 오후반차
+      default:
+        return "#6D4C41";
     }
   }
 
   // 영업팀 — 하늘색 계열
   if (deptType === "business") {
     switch (t) {
-      case "1": return "#0288D1";   // 행사
-      case "2": return "#0277BD";   // 미팅
-      case "3": return "#0288D1";   // 오픈
-      case "4": return "#3431df";   // 오픈준비
-      case "5": return "#4478e9";   // 외근
-      case "6": return "#2253da";   // 출장
-      case "7": return "#6390d3";   // 체크
-      case "11": return "#00838F";  // 방문영업
-      case "8": return "#1A0841";   // 연차
-      case "9": return "#1A0841";   // 오전반차
-      case "10": return "#1A0841";  // 오후반차
-      default: return "#0288D1";
+      case "1":
+        return "#0288D1"; // 행사
+      case "2":
+        return "#0277BD"; // 미팅
+      case "3":
+        return "#0288D1"; // 오픈
+      case "4":
+        return "#3431df"; // 오픈준비
+      case "5":
+        return "#4478e9"; // 외근
+      case "6":
+        return "#2253da"; // 출장
+      case "7":
+        return "#6390d3"; // 체크
+      case "11":
+        return "#00838F"; // 방문영업
+      case "8":
+        return "#1A0841"; // 연차
+      case "9":
+        return "#1A0841"; // 오전반차
+      case "10":
+        return "#1A0841"; // 오후반차
+      default:
+        return "#0288D1";
     }
   }
 
   // 운영팀 — 초록 계열
   if (deptType === "operate") {
     switch (t) {
-      case "1": return "#20af27";   // 행사
-      case "2": return "#32ac38";   // 위생
-      case "3": return "#207c24";   // 관리
-      case "4": return "#2E7D32";   // 이슈
-      case "5": return "#207c30";   // 미팅
-      case "6": return "#038820";   // 오픈
-      case "7": return "#4CAF50";   // 오픈준비
-      case "8": return "#39b13f";   // 외근
-      case "9": return "#4a9e0e";   // 출장
-      case "10": return "#689F38";  // 체크
-      case "11": return "#1A0841";  // 연차
-      case "12": return "#1A0841";  // 오전반차
-      case "13": return "#1A0841";  // 오후반차
-      default: return "#388E3C";
+      case "1":
+        return "#20af27"; // 행사
+      case "2":
+        return "#32ac38"; // 위생
+      case "3":
+        return "#207c24"; // 관리
+      case "4":
+        return "#2E7D32"; // 이슈
+      case "5":
+        return "#207c30"; // 미팅
+      case "6":
+        return "#038820"; // 오픈
+      case "7":
+        return "#4CAF50"; // 오픈준비
+      case "8":
+        return "#39b13f"; // 외근
+      case "9":
+        return "#4a9e0e"; // 출장
+      case "10":
+        return "#689F38"; // 체크
+      case "11":
+        return "#1A0841"; // 연차
+      case "12":
+        return "#1A0841"; // 오전반차
+      case "13":
+        return "#1A0841"; // 오후반차
+      default:
+        return "#388E3C";
     }
   }
 
   // 개발팀 — 노란색 계열
   if (deptType === "development") {
     switch (t) {
-      case "1": return "#F9A825";   // 행사
-      case "2": return "#FBC02D";   // 위생
-      case "3": return "#c4aa3a";   // 관리
-      case "4": return "#F57F17";   // 이슈
-      case "5": return "#FFB300";   // 미팅
-      case "6": return "#FBC02D";   // 오픈
-      case "7": return "#e4bf47";   // 오픈준비
-      case "8": return "#F9A825";   // 외근
-      case "9": return "#FFA000";   // 출장
-      case "10": return "#FFCA28";  // 체크
-      case "11": return "#1A0841";  // 연차
-      case "12": return "#1A0841";  // 오전반차
-      case "13": return "#1A0841";  // 오후반차
-      default: return "#F9A825";
+      case "1":
+        return "#F9A825"; // 행사
+      case "2":
+        return "#FBC02D"; // 위생
+      case "3":
+        return "#c4aa3a"; // 관리
+      case "4":
+        return "#F57F17"; // 이슈
+      case "5":
+        return "#FFB300"; // 미팅
+      case "6":
+        return "#FBC02D"; // 오픈
+      case "7":
+        return "#e4bf47"; // 오픈준비
+      case "8":
+        return "#F9A825"; // 외근
+      case "9":
+        return "#FFA000"; // 출장
+      case "10":
+        return "#FFCA28"; // 체크
+      case "11":
+        return "#1A0841"; // 연차
+      case "12":
+        return "#1A0841"; // 오전반차
+      case "13":
+        return "#1A0841"; // 오후반차
+      default:
+        return "#F9A825";
     }
   }
 
   // 기획팀 — 보라색 계열
   if (deptType === "planning") {
     switch (t) {
-      case "1": return "#6A1B9A";   // 행사
-      case "2": return "#7B1FA2";   // 위생
-      case "3": return "#8E24AA";   // 관리
-      case "4": return "#9C27B0";   // 이슈
-      case "5": return "#AB47BC";   // 미팅
-      case "6": return "#BA68C8";   // 오픈
-      case "7": return "#CE93D8";   // 오픈준비
-      case "8": return "#7E57C2";   // 외근
-      case "9": return "#5E35B1";   // 출장
-      case "10": return "#512DA8";  // 체크
-      case "11": return "#1A0841";  // 연차
-      case "12": return "#1A0841";  // 오전반차
-      case "13": return "#1A0841";  // 오후반차
-      default: return "#7B1FA2";
+      case "1":
+        return "#6A1B9A"; // 행사
+      case "2":
+        return "#7B1FA2"; // 위생
+      case "3":
+        return "#8E24AA"; // 관리
+      case "4":
+        return "#9C27B0"; // 이슈
+      case "5":
+        return "#AB47BC"; // 미팅
+      case "6":
+        return "#BA68C8"; // 오픈
+      case "7":
+        return "#CE93D8"; // 오픈준비
+      case "8":
+        return "#7E57C2"; // 외근
+      case "9":
+        return "#5E35B1"; // 출장
+      case "10":
+        return "#512DA8"; // 체크
+      case "11":
+        return "#1A0841"; // 연차
+      case "12":
+        return "#1A0841"; // 오전반차
+      case "13":
+        return "#1A0841"; // 오후반차
+      default:
+        return "#7B1FA2";
     }
   }
 
   // 급식사업부 — 분홍 계열
   switch (t) {
-    case "1": return "#C2185B";   // 행사
-    case "2": return "#D81B60";   // 위생
-    case "3": return "#f395b5";   // 관리
-    case "4": return "#c25b88";   // 이슈
-    case "5": return "#f079a0";   // 미팅
-    case "6": return "#F06292";   // 오픈
-    case "7": return "#F48FB1";   // 오픈준비
-    case "8": return "#880E4F";   // 외근
-    case "9": return "#c55a85";   // 출장
-    case "10": return "#e0336d";  // 체크
-    case "11": return "#1A0841";  // 연차
-    case "12": return "#1A0841";  // 오전반차
-    case "13": return "#1A0841";  // 오후반차
-    default: return "#E91E63";
+    case "1":
+      return "#C2185B"; // 행사
+    case "2":
+      return "#D81B60"; // 위생
+    case "3":
+      return "#f395b5"; // 관리
+    case "4":
+      return "#c25b88"; // 이슈
+    case "5":
+      return "#f079a0"; // 미팅
+    case "6":
+      return "#F06292"; // 오픈
+    case "7":
+      return "#F48FB1"; // 오픈준비
+    case "8":
+      return "#880E4F"; // 외근
+    case "9":
+      return "#c55a85"; // 출장
+    case "10":
+      return "#e0336d"; // 체크
+    case "11":
+      return "#1A0841"; // 연차
+    case "12":
+      return "#1A0841"; // 오전반차
+    case "13":
+      return "#1A0841"; // 오후반차
+    default:
+      return "#E91E63";
   }
 };
 
@@ -279,7 +355,10 @@ const getTypeLabel = (typeValue, deptType) => {
 };
 
 // 캘린더 이벤트 제목에서 "[구분 - 거래처] " 접두사 제거
-const stripSchedulePrefix = (text) => String(text || "").replace(/^\[[^\]]*\]\s*/, "").trim();
+const stripSchedulePrefix = (text) =>
+  String(text || "")
+    .replace(/^\[[^\]]*\]\s*/, "")
+    .trim();
 
 // 저장할 content 문자열 조립: "[구분 - 거래처] 내용"
 const buildScheduleContent = (typeValue, accountName, rawContent, deptType) => {
@@ -288,7 +367,9 @@ const buildScheduleContent = (typeValue, accountName, rawContent, deptType) => {
   const cleanAccountName = String(accountName || "").trim();
   const badge = typeLabel
     ? `[${typeLabel}${cleanAccountName ? ` - ${cleanAccountName}` : ""}]`
-    : cleanAccountName ? `[${cleanAccountName}]` : "";
+    : cleanAccountName
+    ? `[${cleanAccountName}]`
+    : "";
   return `${badge}${badge && cleanContent ? " " : ""}${cleanContent}`.trim();
 };
 
@@ -322,8 +403,11 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
   const currentYear = year ?? dayjs().year();
-  const currentMonth = month ?? (dayjs().month() + 1);
-  const { eventListRows, eventList, loading } = useHeadofficeSchedulesheetData(currentYear, currentMonth);
+  const currentMonth = month ?? dayjs().month() + 1;
+  const { eventListRows, eventList, loading } = useHeadofficeSchedulesheetData(
+    currentYear,
+    currentMonth
+  );
 
   const displayDate = dayjs(new Date(currentYear, currentMonth - 1, 1));
   const [events, setEvents] = useState([]);
@@ -349,21 +433,27 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
   const [accountList, setAccountList] = useState([]);
   const [selectedAccounts, setSelectedAccounts] = useState([]);
 
-
   // 전체 직원을 한 번 조회해 팀별로 묶은 담당자 검색 목록을 만드는 함수 (화면 진입 시 1회)
   const fetchAllMembers = async () => {
     try {
-      const res = await api.get(MEMBER_LIST_URL, { headers: { "Content-Type": "application/json" } });
+      const res = await api.get(MEMBER_LIST_URL, {
+        headers: { "Content-Type": "application/json" },
+      });
       const rows = res.data || [];
       const byId = new Map(rows.map((m) => [String(m.user_id), m]));
       const grouped = [];
       MEMBER_DEPARTMENTS.forEach((dept) => {
         rows
           .filter((m) => String(m?.department ?? "") === String(dept.department))
-          .forEach((m) => grouped.push({ ...m, team_label: dept.label, team_hidden: !!dept.hidden }));
+          .forEach((m) =>
+            grouped.push({ ...m, team_label: dept.label, team_hidden: !!dept.hidden })
+          );
       });
       // department 순 → 같은 부서 안에서는 직책 순
-      grouped.sort((a, b) => Number(a.department) - Number(b.department) || Number(a.position) - Number(b.position));
+      grouped.sort(
+        (a, b) =>
+          Number(a.department) - Number(b.department) || Number(a.position) - Number(b.position)
+      );
       setMemberById(byId);
       setMemberList(grouped);
     } catch (error) {
@@ -376,7 +466,8 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
   const getMemberLabel = (userId) => {
     const m = memberById.get(String(userId));
     if (m?.user_name) return getScheduleUserName(m.user_id, m.user_name);
-    if (String(userId) === String(loginUserId)) return getScheduleUserName(loginUserId, loginUserName);
+    if (String(userId) === String(loginUserId))
+      return getScheduleUserName(loginUserId, loginUserName);
     return String(userId);
   };
 
@@ -404,7 +495,8 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
   const [holidayMap, setHolidayMap] = useState(new Map());
   useEffect(() => {
     if (!currentYear || !currentMonth) return;
-    api.get("/Operate/HolidayList", { params: { year: currentYear, month: currentMonth } })
+    api
+      .get("/Operate/HolidayList", { params: { year: currentYear, month: currentMonth } })
       .then((res) => {
         const map = new Map();
         (Array.isArray(res.data) ? res.data : []).forEach((h) =>
@@ -416,9 +508,16 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
   }, [currentYear, currentMonth]);
 
   // 연/월 변경 시 일정 재조회
-  useEffect(() => { eventList(); }, []);
-  useEffect(() => { if (currentYear && currentMonth) eventList(); }, [currentYear, currentMonth]);
-  useEffect(() => { fetchAccountList(); fetchAllMembers(); }, []);
+  useEffect(() => {
+    eventList();
+  }, []);
+  useEffect(() => {
+    if (currentYear && currentMonth) eventList();
+  }, [currentYear, currentMonth]);
+  useEffect(() => {
+    fetchAccountList();
+    fetchAllMembers();
+  }, []);
 
   // eventListRows → FullCalendar events 배열로 변환 (취소된 일정 제외, team_code 오름차순 정렬)
   useEffect(() => {
@@ -441,7 +540,9 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
         return {
           title: item.content || "내용 없음",
           start: dayjs(item.start_date).format("YYYY-MM-DD"),
-          end: dayjs(item.end_date || item.start_date).add(1, "day").format("YYYY-MM-DD"),
+          end: dayjs(item.end_date || item.start_date)
+            .add(1, "day")
+            .format("YYYY-MM-DD"),
           backgroundColor: bgColor,
           textColor: "#fff",
           extendedProps: { ...item, account_name: accountName, isCanceled, dept_label: deptLabel },
@@ -483,7 +584,10 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
 
   // 날짜 클릭 → 신규 등록
   const handleDateClick = async (arg) => {
-    if (isEventClicked) { setIsEventClicked(false); return; }
+    if (isEventClicked) {
+      setIsEventClicked(false);
+      return;
+    }
     await openNew(arg.dateStr, arg.dateStr);
   };
 
@@ -517,10 +621,15 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
     // user_ids가 있으면 복원, 없으면 user_id 단건으로 초기화
     const userIdsStr = clickedEvent.extendedProps?.user_ids;
     if (userIdsStr && userIdsStr.trim()) {
-      setSelectedMemberIds(userIdsStr.split(",").map((id) => id.trim()).filter(Boolean));
+      setSelectedMemberIds(
+        userIdsStr
+          .split(",")
+          .map((id) => id.trim())
+          .filter(Boolean)
+      );
     } else {
       const uId = clickedEvent.extendedProps?.user_id?.toString() || "";
-      setSelectedMemberIds(uId ? [uId] : (loginUserId ? [loginUserId] : []));
+      setSelectedMemberIds(uId ? [uId] : loginUserId ? [loginUserId] : []);
     }
 
     const deptType = clickedEvent.extendedProps?.dept_type || "";
@@ -539,20 +648,29 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
     setOpen(true);
   };
 
-  const handleClose = () => { setOpen(false); setSelectedEvent(null); };
+  const handleClose = () => {
+    setOpen(false);
+    setSelectedEvent(null);
+  };
 
   // 저장/취소용 공통 payload 생성 (accountId, typeValue 개별 전달)
   const buildPayload = (del_yn, accountId, typeValue) => {
     const cleanInputValue = stripSchedulePrefix(inputValue);
     const savedAccountId = accountId ?? null;
     const savedAccountName = String(
-      (accountList || []).find((a) => String(a?.account_id) === String(savedAccountId))?.account_name || ""
+      (accountList || []).find((a) => String(a?.account_id) === String(savedAccountId))
+        ?.account_name || ""
     ).trim();
     const resolvedType = typeValue ?? selectedType;
 
     return {
       idx: selectedEvent?.extendedProps?.idx || null,
-      content: buildScheduleContent(resolvedType, savedAccountName, cleanInputValue, selectedDeptType),
+      content: buildScheduleContent(
+        resolvedType,
+        savedAccountName,
+        cleanInputValue,
+        selectedDeptType
+      ),
       start_date: normalizeYmd(selectedDate),
       end_date: normalizeYmd(selectedEndDate || selectedDate),
       type: resolvedType,
@@ -569,32 +687,52 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
   // 일정 저장 (신규: 거래처 × 이슈 조합 수만큼 insert, 수정: 1건 update)
   const handleSave = async () => {
     const cleanInputValue = stripSchedulePrefix(inputValue);
-    if (!cleanInputValue) { Swal.fire("경고", "내용을 입력하세요.", "warning"); return; }
-    if (!selectedDeptType) { Swal.fire("경고", "팀구분을 선택하세요.", "warning"); return; }
+    if (!cleanInputValue) {
+      Swal.fire("경고", "내용을 입력하세요.", "warning");
+      return;
+    }
+    if (!selectedDeptType) {
+      Swal.fire("경고", "팀구분을 선택하세요.", "warning");
+      return;
+    }
     try {
       const teamCode = deptTypeToTeamCode(selectedDeptType);
       if (selectedEvent) {
         // 수정: 기존 row 1건 업데이트 (첫 번째 거래처, 첫 번째 이슈 사용)
-        const accId = selectedAccounts[0]?.account_id ?? selectedEvent?.extendedProps?.account_id ?? null;
+        const accId =
+          selectedAccounts[0]?.account_id ?? selectedEvent?.extendedProps?.account_id ?? null;
         const typeVal = selectedTypes[0] ?? selectedType;
-        const response = await api.post(SAVE_URL, { ...buildPayload("N", accId, typeVal), team_code: teamCode }, { headers: { "Content-Type": "application/json" } });
-        if (response.data.code === 200) { await Swal.fire("저장 완료", "일정이 저장되었습니다.", "success"); eventList(); }
-        else Swal.fire("실패", "서버에서 오류가 발생했습니다.", "error");
+        const response = await api.post(
+          SAVE_URL,
+          { ...buildPayload("N", accId, typeVal), team_code: teamCode },
+          { headers: { "Content-Type": "application/json" } }
+        );
+        if (response.data.code === 200) {
+          await Swal.fire("저장 완료", "일정이 저장되었습니다.", "success");
+          eventList();
+        } else Swal.fire("실패", "서버에서 오류가 발생했습니다.", "error");
       } else {
         // 신규: 거래처 × 이슈 조합 수만큼 insert
-        const accountsToSave = selectedAccounts.length > 0 ? selectedAccounts : [{ account_id: null }];
+        const accountsToSave =
+          selectedAccounts.length > 0 ? selectedAccounts : [{ account_id: null }];
         const typesToSave = selectedTypes.length > 0 ? selectedTypes : ["1"];
         const combinations = typesToSave.flatMap((typeVal) =>
           accountsToSave.map((acc) => ({ accountId: acc.account_id ?? null, typeVal }))
         );
         const responses = await Promise.all(
           combinations.map(({ accountId, typeVal }) =>
-            api.post(SAVE_URL, { ...buildPayload("N", accountId, typeVal), team_code: teamCode }, { headers: { "Content-Type": "application/json" } })
+            api.post(
+              SAVE_URL,
+              { ...buildPayload("N", accountId, typeVal), team_code: teamCode },
+              { headers: { "Content-Type": "application/json" } }
+            )
           )
         );
         const allSuccess = responses.every((r) => r.data.code === 200);
-        if (allSuccess) { await Swal.fire("저장 완료", "일정이 저장되었습니다.", "success"); eventList(); }
-        else Swal.fire("실패", "서버에서 오류가 발생했습니다.", "error");
+        if (allSuccess) {
+          await Swal.fire("저장 완료", "일정이 저장되었습니다.", "success");
+          eventList();
+        } else Swal.fire("실패", "서버에서 오류가 발생했습니다.", "error");
       }
     } catch (error) {
       console.error(error);
@@ -607,18 +745,35 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
   const handleCancelEvent = () => {
     if (!selectedEvent) return;
     Swal.fire({
-      title: "일정 취소", text: "해당 일정을 취소하시겠습니까?", icon: "warning",
-      showCancelButton: true, confirmButtonColor: "#d33", cancelButtonColor: "#3085d6",
-      confirmButtonText: "네, 취소할게요", cancelButtonText: "아니요",
+      title: "일정 취소",
+      text: "해당 일정을 취소하시겠습니까?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
+      confirmButtonText: "네, 취소할게요",
+      cancelButtonText: "아니요",
     }).then(async (result) => {
       if (!result.isConfirmed) return;
       try {
         const existingAccId = selectedEvent?.extendedProps?.account_id ?? null;
         const typeVal = selectedTypes[0] ?? selectedType;
-        const response = await api.post(SAVE_URL, { ...buildPayload("Y", existingAccId, typeVal), team_code: deptTypeToTeamCode(selectedDeptType) }, { headers: { "Content-Type": "application/json" } });
-        if (response.data.code === 200) { Swal.fire("취소 완료", "일정이 취소되었습니다.", "success"); eventList(); }
-        else Swal.fire("실패", "서버에서 오류가 발생했습니다.", "error");
-      } catch (error) { console.error(error); Swal.fire("실패", "서버 연결에 실패했습니다.", "error"); }
+        const response = await api.post(
+          SAVE_URL,
+          {
+            ...buildPayload("Y", existingAccId, typeVal),
+            team_code: deptTypeToTeamCode(selectedDeptType),
+          },
+          { headers: { "Content-Type": "application/json" } }
+        );
+        if (response.data.code === 200) {
+          Swal.fire("취소 완료", "일정이 취소되었습니다.", "success");
+          eventList();
+        } else Swal.fire("실패", "서버에서 오류가 발생했습니다.", "error");
+      } catch (error) {
+        console.error(error);
+        Swal.fire("실패", "서버 연결에 실패했습니다.", "error");
+      }
       setOpen(false);
     });
   };
@@ -670,10 +825,22 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
   return (
     <>
       {/* 월 이동 버튼 */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 2, mb: 1 }}>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          mt: 2,
+          mb: 1,
+        }}
+      >
         <Button
           variant="contained"
-          sx={{ bgcolor: "#e8a500", color: "#ffffff", "&:hover": { bgcolor: "#e8a500", color: "#ffffff" } }}
+          sx={{
+            bgcolor: "#e8a500",
+            color: "#ffffff",
+            "&:hover": { bgcolor: "#e8a500", color: "#ffffff" },
+          }}
           onClick={() => {
             const newDate = displayDate.subtract(1, "month");
             onYearChange(newDate.year());
@@ -701,116 +868,170 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
       {/* 캘린더 */}
       {/* 달력 영역: 내용 높이만큼 그려서 스크롤은 페이지에서 처리 */}
       <Box sx={{ "& .fc": { height: "auto" } }}>
-      <FullCalendar
-        key={`${currentYear}-${currentMonth}`}
-        plugins={[dayGridPlugin, interactionPlugin]}
-        initialView="dayGridMonth"
-        locale="ko"
-        headerToolbar={false}
-        initialDate={displayDate.toDate()}
-        events={events}
-        dateClick={handleDateClick}
-        eventClick={handleEventClick}
-        selectable={true}
-        selectMirror={true}
-        select={handleSelectRange}
-        eventColor="#F2921D"
-        eventTextColor="#fff"
-        height="auto"
-        dayMaxEventRows={5}
-        fixedWeekCount={false}
-        datesSet={() => {
-          // 다른 달 행(모두 fc-day-other)은 숨김 처리
-          document.querySelectorAll(".fc-daygrid-body tbody tr").forEach((row) => {
-            const cells = row.querySelectorAll("td.fc-daygrid-day");
-            const allOther = cells.length === 7 && [...cells].every((td) => td.classList.contains("fc-day-other"));
-            row.style.display = allOther ? "none" : "";
-          });
-        }}
-        dayHeaderContent={(arg) => {
-          const dow = arg.date.getDay();
-          const color = dow === 0 ? "#c62828" : dow === 6 ? "#1565c0" : undefined;
-          return <span style={color ? { color, fontWeight: 700 } : {}}>{arg.text}</span>;
-        }}
-        dayCellContent={(arg) => {
-          const d = dayjs(arg.date);
-          const key = d.format("YYYY-MM-DD");
-          const isSat = d.day() === 6;
-          const isSun = d.day() === 0;
-          const holidayName = holidayMap.get(key);
-          const isHoliday = !!holidayName;
-          const color = isSun || isHoliday ? "#c62828" : isSat ? "#1565c0" : undefined;
-          return (
-            <div style={{ display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
-              {holidayName && (
-                <span style={{ fontSize: "10px", color: "#c62828", fontWeight: 600 }}>{holidayName}</span>
-              )}
-              <span style={color ? { color, fontWeight: 700 } : {}}>{arg.dayNumberText}</span>
-            </div>
-          );
-        }}
-        eventContent={(arg) => {
-          const isCanceled = arg.event.extendedProps?.isCanceled;
-          const mainUserName = String(arg.event.extendedProps?.user_name || "").trim();
-          const userNamesStr = String(arg.event.extendedProps?.user_names || "").trim();
-          // 담당자 이름 목록에서 등록자 이름을 1개만 제외한 동행자 목록 (동명이인 동행자는 유지)
-          const companionNames = userNamesStr
-            ? userNamesStr.split(",").map((n) => n.trim()).filter(Boolean)
-            : [];
-          const mainNameIdx = companionNames.indexOf(mainUserName);
-          if (mainNameIdx >= 0) companionNames.splice(mainNameIdx, 1);
-          // 동명이인 동행자는 user_ids 기준으로 구분 이름으로 치환
-          const mainUserId = String(arg.event.extendedProps?.user_id ?? "").trim();
-          String(arg.event.extendedProps?.user_ids || "").split(",").map((id) => id.trim()).forEach((id) => {
-            const override = SCHEDULE_NAME_OVERRIDE[id];
-            if (!override || id === mainUserId) return;
-            const idx = companionNames.indexOf(override.name);
-            if (idx >= 0) companionNames[idx] = override.label;
-          });
-          const mainUserLabel = getScheduleUserName(mainUserId, mainUserName);
-          const deptType = arg.event.extendedProps?.dept_type;
-          const typeLabel = getTypeLabel(arg.event.extendedProps?.type, deptType);
-          const accountName = resolveAccountName(arg.event.extendedProps || {}, accountList);
-          const deptLabel = arg.event.extendedProps?.dept_label || "";
-          const badgeLabel = typeLabel
-            ? `[${typeLabel}${accountName ? ` - ${accountName}` : ""}]`
-            : accountName ? `[${accountName}]` : "";
-          const baseTitle = stripSchedulePrefix(arg.event.title);
-          return (
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "0 2px", color: "#fff", opacity: isCanceled ? 0.7 : 1 }}>
-              <div style={{ fontSize: "10px", textAlign: "center", width: "100%", overflow: "visible", textOverflow: "clip", whiteSpace: "normal", wordBreak: "break-word", overflowWrap: "anywhere", textDecoration: isCanceled ? "line-through" : "none", lineHeight: 1.2 }}>
-                {deptLabel && <span style={{ marginRight: 2, opacity: 0.85 }}>[{deptLabel}]</span>}
-                {badgeLabel && <span style={{ marginRight: 2 }}>{badgeLabel} </span>}
-                {baseTitle}
-                {companionNames.length > 0 && (
-                  <span style={{ marginLeft: 2 }}>(동행+{companionNames.join(", ")})</span>
+        <FullCalendar
+          key={`${currentYear}-${currentMonth}`}
+          plugins={[dayGridPlugin, interactionPlugin]}
+          initialView="dayGridMonth"
+          locale="ko"
+          headerToolbar={false}
+          initialDate={displayDate.toDate()}
+          events={events}
+          dateClick={handleDateClick}
+          eventClick={handleEventClick}
+          selectable={true}
+          selectMirror={true}
+          select={handleSelectRange}
+          eventColor="#F2921D"
+          eventTextColor="#fff"
+          height="auto"
+          dayMaxEventRows={5}
+          fixedWeekCount={false}
+          datesSet={() => {
+            // 다른 달 행(모두 fc-day-other)은 숨김 처리
+            document.querySelectorAll(".fc-daygrid-body tbody tr").forEach((row) => {
+              const cells = row.querySelectorAll("td.fc-daygrid-day");
+              const allOther =
+                cells.length === 7 &&
+                [...cells].every((td) => td.classList.contains("fc-day-other"));
+              row.style.display = allOther ? "none" : "";
+            });
+          }}
+          dayHeaderContent={(arg) => {
+            const dow = arg.date.getDay();
+            const color = dow === 0 ? "#c62828" : dow === 6 ? "#1565c0" : undefined;
+            return <span style={color ? { color, fontWeight: 700 } : {}}>{arg.text}</span>;
+          }}
+          dayCellContent={(arg) => {
+            const d = dayjs(arg.date);
+            const key = d.format("YYYY-MM-DD");
+            const isSat = d.day() === 6;
+            const isSun = d.day() === 0;
+            const holidayName = holidayMap.get(key);
+            const isHoliday = !!holidayName;
+            const color = isSun || isHoliday ? "#c62828" : isSat ? "#1565c0" : undefined;
+            return (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                  justifyContent: "flex-end",
+                }}
+              >
+                {holidayName && (
+                  <span style={{ fontSize: "10px", color: "#c62828", fontWeight: 600 }}>
+                    {holidayName}
+                  </span>
                 )}
-                {mainUserName && <span style={{ marginLeft: 2 }}>({mainUserLabel})</span>}
+                <span style={color ? { color, fontWeight: 700 } : {}}>{arg.dayNumberText}</span>
               </div>
-            </div>
-          );
-        }}
-      />
+            );
+          }}
+          eventContent={(arg) => {
+            const isCanceled = arg.event.extendedProps?.isCanceled;
+            const mainUserName = String(arg.event.extendedProps?.user_name || "").trim();
+            const userNamesStr = String(arg.event.extendedProps?.user_names || "").trim();
+            // 담당자 이름 목록에서 등록자 이름을 1개만 제외한 동행자 목록 (동명이인 동행자는 유지)
+            const companionNames = userNamesStr
+              ? userNamesStr
+                  .split(",")
+                  .map((n) => n.trim())
+                  .filter(Boolean)
+              : [];
+            const mainNameIdx = companionNames.indexOf(mainUserName);
+            if (mainNameIdx >= 0) companionNames.splice(mainNameIdx, 1);
+            // 동명이인 동행자는 user_ids 기준으로 구분 이름으로 치환
+            const mainUserId = String(arg.event.extendedProps?.user_id ?? "").trim();
+            String(arg.event.extendedProps?.user_ids || "")
+              .split(",")
+              .map((id) => id.trim())
+              .forEach((id) => {
+                const override = SCHEDULE_NAME_OVERRIDE[id];
+                if (!override || id === mainUserId) return;
+                const idx = companionNames.indexOf(override.name);
+                if (idx >= 0) companionNames[idx] = override.label;
+              });
+            const mainUserLabel = getScheduleUserName(mainUserId, mainUserName);
+            const deptType = arg.event.extendedProps?.dept_type;
+            const typeLabel = getTypeLabel(arg.event.extendedProps?.type, deptType);
+            const accountName = resolveAccountName(arg.event.extendedProps || {}, accountList);
+            const deptLabel = arg.event.extendedProps?.dept_label || "";
+            const badgeLabel = typeLabel
+              ? `[${typeLabel}${accountName ? ` - ${accountName}` : ""}]`
+              : accountName
+              ? `[${accountName}]`
+              : "";
+            const baseTitle = stripSchedulePrefix(arg.event.title);
+            return (
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  padding: "0 2px",
+                  color: "#fff",
+                  opacity: isCanceled ? 0.7 : 1,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: "10px",
+                    textAlign: "center",
+                    width: "100%",
+                    overflow: "visible",
+                    textOverflow: "clip",
+                    whiteSpace: "normal",
+                    wordBreak: "break-word",
+                    overflowWrap: "anywhere",
+                    textDecoration: isCanceled ? "line-through" : "none",
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {deptLabel && (
+                    <span style={{ marginRight: 2, opacity: 0.85 }}>[{deptLabel}]</span>
+                  )}
+                  {badgeLabel && <span style={{ marginRight: 2 }}>{badgeLabel} </span>}
+                  {baseTitle}
+                  {companionNames.length > 0 && (
+                    <span style={{ marginLeft: 2 }}>(동행+{companionNames.join(", ")})</span>
+                  )}
+                  {mainUserName && <span style={{ marginLeft: 2 }}>({mainUserLabel})</span>}
+                </div>
+              </div>
+            );
+          }}
+        />
       </Box>
 
       {/* 일정 등록/수정 모달 */}
       <Modal open={open} onClose={handleClose}>
-        <Box sx={{
-          position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)",
-          width: isMobile ? "92vw" : 740, maxWidth: "92vw",
-          maxHeight: isMobile ? "90vh" : "auto",
-          bgcolor: "background.paper", borderRadius: 2, boxShadow: 24,
-          p: isMobile ? 2 : 4, overflowY: isMobile ? "auto" : "visible",
-        }}>
+        <Box
+          sx={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            width: isMobile ? "92vw" : 740,
+            maxWidth: "92vw",
+            maxHeight: isMobile ? "90vh" : "auto",
+            bgcolor: "background.paper",
+            borderRadius: 2,
+            boxShadow: 24,
+            p: isMobile ? 2 : 4,
+            overflowY: isMobile ? "auto" : "visible",
+          }}
+        >
           <Typography variant="h6" sx={{ fontWeight: "bold", mb: 1.5 }}>
-            {selectedDate && (selectedEndDate && selectedEndDate !== selectedDate
-              ? `${dayjs(selectedDate).format("YYYY년 MM월 DD일")} ~ ${dayjs(selectedEndDate).format("YYYY년 MM월 DD일")}`
-              : dayjs(selectedDate).format("YYYY년 MM월 DD일"))}
+            {selectedDate &&
+              (selectedEndDate && selectedEndDate !== selectedDate
+                ? `${dayjs(selectedDate).format("YYYY년 MM월 DD일")} ~ ${dayjs(
+                    selectedEndDate
+                  ).format("YYYY년 MM월 DD일")}`
+                : dayjs(selectedDate).format("YYYY년 MM월 DD일"))}
           </Typography>
 
           {/* 1행: 팀구분 / 담당자 / 구분 / 거래처 */}
           <Box sx={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: 1, mb: 1 }}>
-
             {/* 팀구분 */}
             <Select
               size="small"
@@ -819,10 +1040,16 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
               displayEmpty
               sx={{ width: isMobile ? "100%" : 140, flexShrink: 0, ...ctrlSx }}
             >
-              <MenuItem value=""><em>팀 구분</em></MenuItem>
+              <MenuItem value="">
+                <em>팀 구분</em>
+              </MenuItem>
               {/* 숨김 팀은 기존 일정 수정으로 이미 선택된 경우에만 표시 */}
-              {DEPARTMENT_OPTIONS.filter((dept) => !dept.hidden || dept.value === selectedDeptType).map((dept) => (
-                <MenuItem key={dept.value} value={dept.value}>{dept.label}</MenuItem>
+              {DEPARTMENT_OPTIONS.filter(
+                (dept) => !dept.hidden || dept.value === selectedDeptType
+              ).map((dept) => (
+                <MenuItem key={dept.value} value={dept.value}>
+                  {dept.label}
+                </MenuItem>
               ))}
             </Select>
 
@@ -830,25 +1057,34 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
             <Autocomplete
               multiple
               size="small"
-              options={memberList.filter((m) => !m.team_hidden || selectedMemberIds.includes(String(m.user_id)))}
+              options={memberList.filter(
+                (m) => !m.team_hidden || selectedMemberIds.includes(String(m.user_id))
+              )}
               groupBy={(option) => option.team_label}
               value={memberList.filter((m) => selectedMemberIds.includes(String(m.user_id)))}
               onChange={(_, newValue) => {
                 const listedIds = new Set(memberList.map((m) => String(m.user_id)));
                 // 검색 목록에 없는 기존 선택 ID(타 부서 등록자 등)는 그대로 유지
                 const unlistedIds = selectedMemberIds.filter((id) => !listedIds.has(String(id)));
-                const merged = [...new Set([...unlistedIds, ...newValue.map((m) => String(m.user_id))])];
+                const merged = [
+                  ...new Set([...unlistedIds, ...newValue.map((m) => String(m.user_id))]),
+                ];
                 // loginUserId는 항상 맨 앞에 포함
                 const withLogin = loginUserId
                   ? [String(loginUserId), ...merged.filter((id) => id !== String(loginUserId))]
                   : merged;
                 if (withLogin.length <= 5) setSelectedMemberIds(withLogin);
               }}
-              getOptionLabel={(option) => getScheduleUserName(option.user_id, option.user_name) || ""}
-              isOptionEqualToValue={(option, value) => String(option.user_id) === String(value.user_id)}
+              getOptionLabel={(option) =>
+                getScheduleUserName(option.user_id, option.user_name) || ""
+              }
+              isOptionEqualToValue={(option, value) =>
+                String(option.user_id) === String(value.user_id)
+              }
               getOptionDisabled={(option) =>
-                String(option.user_id) === String(loginUserId)
-                || (!selectedMemberIds.includes(String(option.user_id)) && selectedMemberIds.length >= 5)
+                String(option.user_id) === String(loginUserId) ||
+                (!selectedMemberIds.includes(String(option.user_id)) &&
+                  selectedMemberIds.length >= 5)
               }
               renderTags={() => null}
               disableCloseOnSelect
@@ -860,7 +1096,8 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                 <li {...props} key={option.user_id}>
                   <Checkbox size="small" checked={selected} sx={{ mr: 1, p: 0 }} />
                   <Box component="span" sx={{ whiteSpace: "nowrap" }}>
-                    {getScheduleUserName(option.user_id, option.user_name)} [{getPositionLabel(option.position)}]
+                    {getScheduleUserName(option.user_id, option.user_name)} [
+                    {getPositionLabel(option.position)}]
                   </Box>
                 </li>
               )}
@@ -868,7 +1105,12 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                 width: isMobile ? "100%" : 170,
                 flexShrink: 0,
                 ...autocompleteBorderSx,
-                "& .MuiOutlinedInput-root": { height: CTRL_HEIGHT, minHeight: CTRL_HEIGHT, paddingTop: "0 !important", paddingBottom: "0 !important" },
+                "& .MuiOutlinedInput-root": {
+                  height: CTRL_HEIGHT,
+                  minHeight: CTRL_HEIGHT,
+                  paddingTop: "0 !important",
+                  paddingBottom: "0 !important",
+                },
               }}
               renderInput={(params) => (
                 <TextField {...params} placeholder="담당자 검색" size="small" />
@@ -879,17 +1121,30 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
             {selectedEvent ? (
               <Select
                 size="small"
-                value={selectedDeptType ? (selectedTypes[0] || selectedType) : ""}
-                onChange={(e) => { setSelectedType(e.target.value); setSelectedTypes([e.target.value]); }}
+                value={selectedDeptType ? selectedTypes[0] || selectedType : ""}
+                onChange={(e) => {
+                  setSelectedType(e.target.value);
+                  setSelectedTypes([e.target.value]);
+                }}
                 disabled={!selectedDeptType}
                 displayEmpty
                 sx={{ width: isMobile ? "100%" : 120, flexShrink: 0, ...ctrlSx }}
               >
-                <MenuItem value=""><em>일정 선택</em></MenuItem>
+                <MenuItem value="">
+                  <em>일정 선택</em>
+                </MenuItem>
                 {currentTypeOptions.map((type) => (
                   <MenuItem key={type.value} value={type.value}>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                      <Box sx={{ width: 10, height: 10, borderRadius: "50%", flexShrink: 0, bgcolor: getTypeColor(type.value, selectedDeptType) }} />
+                      <Box
+                        sx={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: "50%",
+                          flexShrink: 0,
+                          bgcolor: getTypeColor(type.value, selectedDeptType),
+                        }}
+                      />
                       {type.label}
                     </Box>
                   </MenuItem>
@@ -912,7 +1167,16 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                 renderOption={(props, option, { selected }) => (
                   <li {...props}>
                     <Checkbox size="small" checked={selected} sx={{ mr: 1, p: 0 }} />
-                    <Box sx={{ width: 10, height: 10, borderRadius: "50%", flexShrink: 0, bgcolor: getTypeColor(option.value, selectedDeptType), mr: 0.5 }} />
+                    <Box
+                      sx={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: "50%",
+                        flexShrink: 0,
+                        bgcolor: getTypeColor(option.value, selectedDeptType),
+                        mr: 0.5,
+                      }}
+                    />
                     {option.label}
                   </li>
                 )}
@@ -920,12 +1184,25 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                   width: isMobile ? "100%" : 160,
                   flexShrink: 0,
                   ...autocompleteBorderSx,
-                  "& .MuiOutlinedInput-root": { minHeight: CTRL_HEIGHT, paddingTop: "2px !important", paddingBottom: "2px !important" },
-                  "& .MuiChip-root": { bgcolor: "#e3f2fd", color: "#1565c0", height: 22, fontSize: "0.72rem" },
+                  "& .MuiOutlinedInput-root": {
+                    minHeight: CTRL_HEIGHT,
+                    paddingTop: "2px !important",
+                    paddingBottom: "2px !important",
+                  },
+                  "& .MuiChip-root": {
+                    bgcolor: "#e3f2fd",
+                    color: "#1565c0",
+                    height: 22,
+                    fontSize: "0.72rem",
+                  },
                   "& .MuiChip-deleteIcon": { color: "#1565c0", fontSize: "14px" },
                 }}
                 renderInput={(params) => (
-                  <TextField {...params} placeholder={selectedTypes.length === 0 ? "일정 선택" : ""} size="small" />
+                  <TextField
+                    {...params}
+                    placeholder={selectedTypes.length === 0 ? "일정 선택" : ""}
+                    size="small"
+                  />
                 )}
               />
             )}
@@ -944,17 +1221,31 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                   String(option?.account_id ?? "") === String(value?.account_id ?? "")
                 }
                 filterOptions={(options, { inputValue: kw }) => {
-                  const k = String(kw || "").trim().toLowerCase();
+                  const k = String(kw || "")
+                    .trim()
+                    .toLowerCase();
                   if (!k) return options;
-                  return options.filter((o) => String(o?.account_name || "").toLowerCase().includes(k));
+                  return options.filter((o) =>
+                    String(o?.account_name || "")
+                      .toLowerCase()
+                      .includes(k)
+                  );
                 }}
                 disablePortal
                 sx={{
                   flex: 1,
                   minWidth: isMobile ? "100%" : 160,
                   ...autocompleteBorderSx,
-                  "& .MuiOutlinedInput-root": { height: CTRL_HEIGHT, minHeight: CTRL_HEIGHT, paddingTop: "0 !important", paddingBottom: "0 !important" },
-                  "& .MuiOutlinedInput-input": { height: `${CTRL_HEIGHT}px`, boxSizing: "border-box" },
+                  "& .MuiOutlinedInput-root": {
+                    height: CTRL_HEIGHT,
+                    minHeight: CTRL_HEIGHT,
+                    paddingTop: "0 !important",
+                    paddingBottom: "0 !important",
+                  },
+                  "& .MuiOutlinedInput-input": {
+                    height: `${CTRL_HEIGHT}px`,
+                    boxSizing: "border-box",
+                  },
                 }}
                 renderInput={(params) => (
                   <TextField {...params} placeholder="거래처 (선택사항)" size="small" />
@@ -968,7 +1259,9 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                 autoHighlight
                 options={accountList}
                 value={selectedAccounts}
-                onChange={(_, newValue) => { if (newValue.length <= 5) setSelectedAccounts(newValue); }}
+                onChange={(_, newValue) => {
+                  if (newValue.length <= 5) setSelectedAccounts(newValue);
+                }}
                 getOptionLabel={(option) => option?.account_name || ""}
                 isOptionEqualToValue={(option, value) =>
                   String(option?.account_id ?? "") === String(value?.account_id ?? "")
@@ -976,9 +1269,15 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                 disableCloseOnSelect
                 disablePortal
                 filterOptions={(options, { inputValue: kw }) => {
-                  const k = String(kw || "").trim().toLowerCase();
+                  const k = String(kw || "")
+                    .trim()
+                    .toLowerCase();
                   if (!k) return options;
-                  return options.filter((o) => String(o?.account_name || "").toLowerCase().includes(k));
+                  return options.filter((o) =>
+                    String(o?.account_name || "")
+                      .toLowerCase()
+                      .includes(k)
+                  );
                 }}
                 renderOption={(props, option, { selected }) => (
                   <li {...props}>
@@ -990,12 +1289,25 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                   flex: 1,
                   minWidth: isMobile ? "100%" : 160,
                   ...autocompleteBorderSx,
-                  "& .MuiOutlinedInput-root": { minHeight: CTRL_HEIGHT, paddingTop: "2px !important", paddingBottom: "2px !important" },
-                  "& .MuiChip-root": { bgcolor: "#e3f2fd", color: "#1565c0", height: 22, fontSize: "0.72rem" },
+                  "& .MuiOutlinedInput-root": {
+                    minHeight: CTRL_HEIGHT,
+                    paddingTop: "2px !important",
+                    paddingBottom: "2px !important",
+                  },
+                  "& .MuiChip-root": {
+                    bgcolor: "#e3f2fd",
+                    color: "#1565c0",
+                    height: 22,
+                    fontSize: "0.72rem",
+                  },
                   "& .MuiChip-deleteIcon": { color: "#1565c0", fontSize: "14px" },
                 }}
                 renderInput={(params) => (
-                  <TextField {...params} placeholder={selectedAccounts.length === 0 ? "거래처 선택 (최대 5개)" : ""} size="small" />
+                  <TextField
+                    {...params}
+                    placeholder={selectedAccounts.length === 0 ? "거래처 선택 (최대 5개)" : ""}
+                    size="small"
+                  />
                 )}
               />
             )}
@@ -1004,7 +1316,9 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
           {/* 선택된 담당자 칩 영역 (이름 [팀], 본인은 삭제 불가) */}
           {selectedMemberIds.length > 0 && (
             <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.5, mb: 1 }}>
-              <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: "#344767", mr: 0.5 }}>담당자</Typography>
+              <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: "#344767", mr: 0.5 }}>
+                담당자
+              </Typography>
               {selectedMemberIds.map((id) => {
                 const isLoginUser = String(id) === String(loginUserId);
                 const member = memberList.find((m) => String(m.user_id) === String(id));
@@ -1014,7 +1328,14 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                     key={id}
                     size="small"
                     label={`${getMemberLabel(id)}${teamText}`}
-                    onDelete={isLoginUser ? undefined : () => setSelectedMemberIds((prev) => prev.filter((x) => String(x) !== String(id)))}
+                    onDelete={
+                      isLoginUser
+                        ? undefined
+                        : () =>
+                            setSelectedMemberIds((prev) =>
+                              prev.filter((x) => String(x) !== String(id))
+                            )
+                    }
                     sx={{
                       height: 24,
                       fontSize: "0.75rem",
@@ -1048,17 +1369,39 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
           />
 
           {/* 버튼 행 */}
-          <Box sx={{
-            mt: 2.5, display: "flex",
-            justifyContent: isMobile ? "stretch" : "flex-end",
-            flexWrap: isMobile ? "wrap" : "nowrap", gap: 1.5,
-            "& .MuiButton-root": isMobile ? { flex: "1 1 calc(50% - 6px)", minWidth: 0 } : {},
-          }}>
+          <Box
+            sx={{
+              mt: 2.5,
+              display: "flex",
+              justifyContent: isMobile ? "stretch" : "flex-end",
+              flexWrap: isMobile ? "wrap" : "nowrap",
+              gap: 1.5,
+              "& .MuiButton-root": isMobile ? { flex: "1 1 calc(50% - 6px)", minWidth: 0 } : {},
+            }}
+          >
             {selectedEvent && (
-              <Button variant="contained" sx={{ bgcolor: "#FF0066", color: "#ffffff" }} onClick={handleCancelEvent}>취소</Button>
+              <Button
+                variant="contained"
+                sx={{ bgcolor: "#FF0066", color: "#ffffff" }}
+                onClick={handleCancelEvent}
+              >
+                취소
+              </Button>
             )}
-            <Button variant="contained" sx={{ bgcolor: "#e8a500", color: "#ffffff", "&:hover": { bgcolor: "#e8a500", color: "#ffffff" } }} onClick={handleClose}>닫기</Button>
-            <Button variant="contained" sx={{ color: "#ffffff" }} onClick={handleSave}>저장</Button>
+            <Button
+              variant="contained"
+              sx={{
+                bgcolor: "#e8a500",
+                color: "#ffffff",
+                "&:hover": { bgcolor: "#e8a500", color: "#ffffff" },
+              }}
+              onClick={handleClose}
+            >
+              닫기
+            </Button>
+            <Button variant="contained" sx={{ color: "#ffffff" }} onClick={handleSave}>
+              저장
+            </Button>
           </Box>
         </Box>
       </Modal>

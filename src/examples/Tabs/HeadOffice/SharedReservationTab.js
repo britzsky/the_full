@@ -52,7 +52,7 @@ import {
   canManageShared,
   driveKm,
   driveKmOverflow,
-  latestMileage,
+  pickPrevKm,
   positionLabel,
   reservationsOn,
   monthTitle,
@@ -404,13 +404,31 @@ function SharedReservationTab() {
   // 운행일지 창을 여는 함수: 직전 기록 km를 불러와 주행 전 km 기본값으로 쓴다
   const openLog = async (row) => {
     setForm(null);
-    let prev = null;
+    const startDate = String(row.start_dt).slice(0, 10);
+    // 직전 운행: 같은 차량에서 이 예약 시작 전에 끝난 가장 최근 운행의 주행 후 km (운행일지 기준, 같은 날 여러 번도 구분)
+    let trip = null;
+    try {
+      const res = await api.get("/HeadOffice/SharedLastDriveKm", {
+        params: {
+          car_number: row.resource_key,
+          start_dt: row.start_dt,
+          reservation_id: row.reservation_id ?? "",
+        },
+      });
+      trip = res.data && res.data.after_km != null ? res.data : null;
+    } catch (e) {
+      trip = null;
+    }
+    // 법인차량 관리 기록 (운행일지 없이 직접 입력된 km도 반영)
+    let carRows = [];
     try {
       const res = await api.get("/Business/CarList", { params: { car_number: row.resource_key } });
-      prev = latestMileage(Array.isArray(res.data) ? res.data : []);
+      carRows = Array.isArray(res.data) ? res.data : [];
     } catch (e) {
-      prev = null;
+      carRows = [];
     }
+    // 두 값 중 더 늦은 날짜의 km를 직전 km로 쓴다 (이 예약 날짜 이전 기록만)
+    const prev = pickPrevKm(trip, carRows, startDate);
     setLastKm(prev);
     setLogForm({ ...row, before_km: row.before_km ?? prev ?? "" });
   };

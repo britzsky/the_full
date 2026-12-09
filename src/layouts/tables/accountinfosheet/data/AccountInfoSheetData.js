@@ -56,7 +56,7 @@ export default function useAccountInfosheetData(initialAccountId) {
     }
   };
 
-  // ✅ 계정 목록 최초 1회 조회
+  // ✅ 거래처 검색 목록 최초 1회 조회 (고객사 관리 목록과 같은 V2 조회라 도소매 업장도 포함)
   useEffect(() => {
     const toList = (payload) => {
       if (Array.isArray(payload)) return payload;
@@ -65,7 +65,7 @@ export default function useAccountInfosheetData(initialAccountId) {
     };
 
     api
-      .get("/Account/AccountList", { params: { account_type: "0", del_yn: "ALL" } })
+      .get("/Account/AccountListV2", { params: { account_type: "0", del_yn: "ALL" } })
       .then((res) => {
         const rows = (toList(res?.data) || []).map((item) => ({
           account_id: item.account_id,

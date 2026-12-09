@@ -49,8 +49,9 @@ const inputLabel = {
         lineHeight: 1.6,
         fontSize: size.sm,
 
+        // 테두리 틈(legend) 크기: 입력칸 글자 크기와 관계없이 떠 있는 라벨 크기(size.sm × 0.75)에 맞춤
         "~ .MuiInputBase-root .MuiOutlinedInput-notchedOutline legend": {
-          fontSize: "0.72em",
+          fontSize: `calc(${size.sm} * 0.75)`,
         },
       },
     },

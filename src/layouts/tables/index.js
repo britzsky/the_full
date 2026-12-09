@@ -1141,6 +1141,8 @@ function AddAccountModal({ open, onClose }) {
             >
               <option value="">선택</option>
               <option value="1">요양원</option>
+              <option value="2">도소매</option>
+              <option value="3">프랜차이즈</option>
               <option value="4">산업체</option>
               <option value="5">학교</option>
             </TextField>

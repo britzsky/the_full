@@ -2972,7 +2972,7 @@ function AccountInfoSheet() {
                     onChange={(e) => handleChange("account_address_detail", e.target.value)}
                   />
 
-                  {/* 업장 사업자 구분 선택 (tb_account.cor_type: 1 법인, 2 개인, 3 도소매) */}
+                  {/* 업장 사업자 구분 선택 (tb_account.cor_type: 1 법인, 2 개인, 미지정 NULL) */}
                   <MDTypography
                     sx={{
                       minWidth: { xs: "62px", sm: "70px" },
@@ -3008,7 +3008,6 @@ function AccountInfoSheet() {
                   >
                     <MenuItem value={1}>법인</MenuItem>
                     <MenuItem value={2}>개인</MenuItem>
-                    <MenuItem value={3}>도소매</MenuItem>
                   </TextField>
                 </Grid>
 
@@ -3107,10 +3106,11 @@ function AccountInfoSheet() {
                       },
                     }}
                   >
-                    <MenuItem value={1}>위탁급식</MenuItem>
+                    <MenuItem value={1}>요양원</MenuItem>
                     <MenuItem value={2}>도소매</MenuItem>
                     <MenuItem value={3}>프랜차이즈</MenuItem>
                     <MenuItem value={4}>산업체</MenuItem>
+                    <MenuItem value={5}>학교</MenuItem>
                   </TextField>
                 </Grid>
 

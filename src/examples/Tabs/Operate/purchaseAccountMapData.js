@@ -15,6 +15,10 @@ const ACCOUNT_LIST_API = "/Account/PurchaseAccountList";
 const MAP_LIST_API = "/Account/PurchaseManagerAccountMapList";
 // 매핑 저장 API 경로
 const MAP_SAVE_API = "/Account/PurchaseManagerAccountMapSave";
+// 구매 체크 담당자 후보(운영팀)·지정 여부 조회 API 경로
+const BUYER_LIST_API = "/Account/PurchaseBuyerList";
+// 구매 체크 담당자 저장 API 경로
+const BUYER_SAVE_API = "/Account/PurchaseBuyerSave";
 
 // ─── 구입 업장관리 데이터 훅 ─────────────────────────────────────────────────
 // - managerRows: 운영팀 부장/차장 목록
@@ -84,5 +88,36 @@ export default function usePurchaseAccountMapData() {
     return res;
   }, []);
 
-  return { managerRows, accountRows, loading, fetchMapList, saveMap };
+  // 구매 체크 담당자 후보(운영팀) 목록 조회 - buyer_yn이 Y면 현재 지정된 담당자
+  const fetchBuyerList = useCallback(async () => {
+    try {
+      const res = await api.get(BUYER_LIST_API);
+      return Array.isArray(res.data) ? res.data : res.data?.list || [];
+    } catch {
+      return [];
+    }
+  }, []);
+
+  // 체크한 사용자들로 구매 체크 담당자를 교체 저장
+  const saveBuyers = useCallback(async (userIds) => {
+    const res = await api.post(
+      BUYER_SAVE_API,
+      {
+        reg_user_id: String(localStorage.getItem("user_id") || "").trim(),
+        user_ids: userIds,
+      },
+      { headers: { "Content-Type": "application/json" } }
+    );
+    return res;
+  }, []);
+
+  return {
+    managerRows,
+    accountRows,
+    loading,
+    fetchMapList,
+    saveMap,
+    fetchBuyerList,
+    saveBuyers,
+  };
 }

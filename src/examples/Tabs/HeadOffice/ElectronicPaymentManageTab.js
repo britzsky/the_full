@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
 import LoadingScreen from "layouts/loading/loadingscreen";
+import api from "api/api";
 
 import { getDetailDocumentComponent } from "./electronicPaymentDocument";
 import useElectronicPaymentManageData, {
@@ -20,9 +21,9 @@ import useElectronicPaymentManageData, {
 
 // TODO: 소모품 고정 결재자/특수 조회 사용자 ID는 운영 정책에 맞춰 변경 가능
 const EXPENDABLE_SPECIAL_USER_ID = "iy1";
-// 현장 구매요청서(FP) 품목 구매여부(buy_yn) 저장 권한을 갖는 구매진행 담당자 ID 목록
-// - 예산포함여부/구매진행여부는 1차/2차 결재자만 수정하며, 이 사용자들은 실제 구매완료 여부(구매여부)만 체크한다.
-const FP_BUY_YN_USER_IDS = ["sh9", "sy10"];
+// 현장 구매요청서(FP) 품목 구매여부(buy_yn) 저장 담당자 조회 API (구입 업장관리에서 지정)
+// - 예산포함여부/구매진행여부는 1차/2차 결재자만 수정하며, 이 담당자들은 실제 구매완료 여부(구매여부)만 체크한다.
+const FP_BUYER_LIST_API = "/Account/PurchaseBuyerList";
 // 현장 구매요청서 문서타입 - FP: 온라인구매, FR: 개인구매(1차 결재 후 구매일자·영수증 후첨, 2차 결재 시 집계표 반영)
 // - 두 타입 모두 거래처 매핑 관리자(1차) → 같은 부서 팀장(2차) 결재 흐름을 사용한다.
 const FIELD_PURCHASE_DOC_TYPES = ["FP", "FR"];
@@ -442,6 +443,20 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
     fetchUserMetaMap();
   }, [fetchUserMetaMap]);
 
+  // 로그인 사용자가 FP 구매여부 체크 담당자인지 여부 (구입 업장관리에서 지정)
+  const [isFpBuyYnUser, setIsFpBuyYnUser] = useState(false);
+  useEffect(() => {
+    api
+      .get(FP_BUYER_LIST_API)
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        setIsFpBuyYnUser(
+          list.some((r) => asText(r?.user_id) === loginUserId && r?.buyer_yn === "Y")
+        );
+      })
+      .catch(() => setIsFpBuyYnUser(false));
+  }, [loginUserId]);
+
   // 목록 행 클릭/딥링크 진입 시 상세 모달 오픈
   // 모달 열 때 결재 선택값은 기본 "결재(4)"로 초기화
   const openDetailModal = useCallback(
@@ -837,8 +852,6 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
   const selectedActionSign = actionStatus === "4" || actionStatus === "3" ? actionStatus : "";
   // 현장 구매요청서(FP) 상세 여부 판정
   const isFieldPurchaseRequestDetail = asText(detailMain?.doc_type).toUpperCase() === "FP";
-  // FP 구매여부 저장 담당자 여부(예산포함여부/구매진행여부는 조회만 가능)
-  const isFpBuyYnUser = FP_BUY_YN_USER_IDS.includes(loginUserId);
   // 소모품 구매 품의서 상세에서는 일반 직원도 구매여부를 볼 수 있도록 컬럼을 항상 노출한다.
   // 현장 구매요청서(FP) 상세에서는 예산포함여부/구매진행여부/구매여부 3개 컬럼을 함께 노출한다.
   const showBuyYnColumn =
@@ -853,7 +866,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
     asText(detailMain?.ceo_sign) === "3";
   // 구매여부 수정 가능 여부
   // - 소모품 구매 품의서: 소모품 특수 사용자(iy1)
-  // - 현장 구매요청서(FP): 구매진행 담당자(sh9, sy10) - 결재 완료 이후에도 실제 구매완료 여부를 계속 체크할 수 있어야 한다.
+  // - 현장 구매요청서(FP): 구입 업장관리에서 지정한 구매 체크 담당자 - 결재 완료 이후에도 실제 구매완료 여부를 계속 체크할 수 있어야 한다.
   const canEditBuyYn =
     (isDocKind(detailMain?.doc_type, docTypeList, DOC_KIND.EXPENDABLE) &&
       isExpendableSpecialUser &&

@@ -3,15 +3,15 @@
 // - 가운데: 선택된 관리자에 매핑된 거래처 목록
 // - 오른쪽: 전체 거래처 목록 (노란색 복수 선택 후 ← 버튼으로 추가)
 /* eslint-disable react/function-component-definition */
-import React, {
-  useState,
-  useCallback,
-  useMemo,
-  useRef,
-  useLayoutEffect,
-} from "react";
+import React, { useState, useCallback, useMemo, useRef, useLayoutEffect } from "react";
 import Grid from "@mui/material/Grid";
 import Box from "@mui/material/Box";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Checkbox from "@mui/material/Checkbox";
 import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
 import MDButton from "components/MDButton";
@@ -92,13 +92,10 @@ const SimpleTable = React.memo(function SimpleTable({
   };
 
   // 기본 행 키 생성 (user_id / account_id / idx / 배열 인덱스 순서 fallback)
-  const defaultGetRowKey = useCallback(
-    (r, idx) => {
-      const primary = r?.user_id ?? r?.account_id ?? r?.idx ?? r?.id ?? idx;
-      return `${String(primary)}-${String(idx)}`;
-    },
-    []
-  );
+  const defaultGetRowKey = useCallback((r, idx) => {
+    const primary = r?.user_id ?? r?.account_id ?? r?.idx ?? r?.id ?? idx;
+    return `${String(primary)}-${String(idx)}`;
+  }, []);
 
   const resolveRowKey = getRowKey || defaultGetRowKey;
 
@@ -216,7 +213,17 @@ export default function PurchaseAccountMapTab() {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
   // 데이터 훅 (purchaseAccountMapData.js)
-  const { managerRows, accountRows, loading, fetchMapList, saveMap } = usePurchaseAccountMapData();
+  const { managerRows, accountRows, loading, fetchMapList, saveMap, fetchBuyerList, saveBuyers } =
+    usePurchaseAccountMapData();
+
+  // 구매 체크 담당자 지정 팝업 열림 여부
+  const [buyerOpen, setBuyerOpen] = useState(false);
+  // 팝업에 표시할 운영팀 담당자 후보 목록
+  const [buyerRows, setBuyerRows] = useState([]);
+  // 팝업에서 체크한 담당자 user_id Set
+  const [buyerCheckedIds, setBuyerCheckedIds] = useState(new Set());
+  // 담당자 저장 진행 중 여부
+  const [buyerSaving, setBuyerSaving] = useState(false);
 
   // 선택된 관리자 (왼쪽 단일 선택)
   const [selectedManager, setSelectedManager] = useState(null);
@@ -291,18 +298,21 @@ export default function PurchaseAccountMapTab() {
   }, []);
 
   // 관리자 클릭 → 매핑 거래처 목록 로드
-  const handleClickManager = useCallback(async (manager) => {
-    setSelectedManager(manager);
-    setSelectedAccountIds(new Set());
-    setPendingAddedIds(new Set());
-    setMapRows([]);
+  const handleClickManager = useCallback(
+    async (manager) => {
+      setSelectedManager(manager);
+      setSelectedAccountIds(new Set());
+      setPendingAddedIds(new Set());
+      setMapRows([]);
 
-    if (middleScrollRef.current) middleScrollRef.current.scrollTop = 0;
-    if (!manager?.user_id) return;
+      if (middleScrollRef.current) middleScrollRef.current.scrollTop = 0;
+      if (!manager?.user_id) return;
 
-    const list = await fetchMapList(manager.user_id);
-    setMapRows(list);
-  }, [fetchMapList]);
+      const list = await fetchMapList(manager.user_id);
+      setMapRows(list);
+    },
+    [fetchMapList]
+  );
 
   // 오른쪽 거래처 클릭 → 복수 선택 토글 (노란색 강조)
   const handleClickAccount = useCallback((account) => {
@@ -448,6 +458,43 @@ export default function PurchaseAccountMapTab() {
     }
   }, [selectedManager, mapRows, selectedAccountIds, saveMap, fetchMapList]);
 
+  // 구매 체크 담당자 버튼 클릭 → 운영팀 후보와 현재 지정 상태를 불러와 팝업 표시
+  const handleOpenBuyer = useCallback(async () => {
+    const list = await fetchBuyerList();
+    setBuyerRows(list);
+    setBuyerCheckedIds(
+      new Set(list.filter((r) => r?.buyer_yn === "Y").map((r) => String(r.user_id)))
+    );
+    setBuyerOpen(true);
+  }, [fetchBuyerList]);
+
+  // 팝업 담당자 체크박스 토글
+  const handleToggleBuyer = useCallback((userId) => {
+    setBuyerCheckedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(userId)) next.delete(userId);
+      else next.add(userId);
+      return next;
+    });
+  }, []);
+
+  // 체크한 사용자로 구매 체크 담당자를 저장
+  const handleSaveBuyer = useCallback(async () => {
+    setBuyerSaving(true);
+    try {
+      const res = await saveBuyers([...buyerCheckedIds]);
+      if (res?.data?.code !== 200) {
+        Swal.fire("실패", res?.data?.message || "저장 실패", "error");
+        return;
+      }
+      setBuyerOpen(false);
+      Swal.fire("저장", "구매 체크 담당자가 저장되었습니다.", "success");
+    } catch (e) {
+      Swal.fire("실패", e?.message || "저장 중 오류", "error");
+    } finally {
+      setBuyerSaving(false);
+    }
+  }, [buyerCheckedIds, saveBuyers]);
 
   // ─── 컬럼 정의 ──────────────────────────────────────────────────────────────
 
@@ -462,18 +509,11 @@ export default function PurchaseAccountMapTab() {
   );
 
   // 매핑된 거래처 컬럼 (가운데 - 거래처명만 표시)
-  const mapColumns = useMemo(
-    () => [
-      { key: "account_name", label: "거래처명", width: 200 },
-    ],
-    []
-  );
+  const mapColumns = useMemo(() => [{ key: "account_name", label: "거래처명", width: 200 }], []);
 
   // 전체 거래처 컬럼 (오른쪽 복수선택 - 거래처명만 표시)
   const accountColumns = useMemo(
-    () => [
-      { key: "account_name", label: "거래처명", width: 280 },
-    ],
+    () => [{ key: "account_name", label: "거래처명", width: 280 }],
     []
   );
 
@@ -482,12 +522,11 @@ export default function PurchaseAccountMapTab() {
 
   return (
     <>
-      {/* 상단 버튼 바 (저장) */}
-      <MDBox
-        pt={0}
-        pb={1}
-        sx={{ display: "flex", justifyContent: "flex-end" }}
-      >
+      {/* 상단 버튼 바 (구매 체크 담당자 지정, 매핑 저장) */}
+      <MDBox pt={0} pb={1} sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
+        <MDButton variant="gradient" color="success" onClick={handleOpenBuyer}>
+          구매 체크 담당자
+        </MDButton>
         <MDButton
           variant="gradient"
           color="info"
@@ -501,7 +540,6 @@ export default function PurchaseAccountMapTab() {
       {/* 3단 매핑 레이아웃 */}
       <Box ref={tableStartRef} sx={{ height: 0 }} />
       <Grid container spacing={1} alignItems="stretch">
-
         {/* ── 왼쪽: 관리자 목록 (단일 선택) ──────────────────────────────── */}
         <Grid item xs={12} md={3}>
           <SimpleTable
@@ -525,9 +563,7 @@ export default function PurchaseAccountMapTab() {
         <Grid item xs={12} md={3}>
           <SimpleTable
             key={
-              selectedManager?.user_id
-                ? `map-table-${selectedManager.user_id}`
-                : "map-table-empty"
+              selectedManager?.user_id ? `map-table-${selectedManager.user_id}` : "map-table-empty"
             }
             isMobile={isMobile}
             tableHeight={tableHeight}
@@ -593,6 +629,45 @@ export default function PurchaseAccountMapTab() {
           />
         </Grid>
       </Grid>
+
+      {/* 구매 체크 담당자 지정 팝업 - 전자결재 관리 FP 상세에서 구매여부를 체크할 운영팀 직원 선택 */}
+      <Dialog open={buyerOpen} onClose={() => setBuyerOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>구매 체크 담당자</DialogTitle>
+        {/* 운영팀 직원 체크 목록 */}
+        <DialogContent dividers>
+          {buyerRows.map((r) => {
+            const uid = String(r.user_id);
+            return (
+              <FormControlLabel
+                key={uid}
+                sx={{ display: "flex", m: 0 }}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={buyerCheckedIds.has(uid)}
+                    onChange={() => handleToggleBuyer(uid)}
+                  />
+                }
+                label={`${r.user_name || uid} ${r.position_name || ""}`}
+              />
+            );
+          })}
+        </DialogContent>
+        {/* 팝업 하단 닫기·저장 버튼 */}
+        <DialogActions>
+          <MDButton variant="gradient" color="secondary" onClick={() => setBuyerOpen(false)}>
+            닫기
+          </MDButton>
+          <MDButton
+            variant="gradient"
+            color="info"
+            onClick={handleSaveBuyer}
+            disabled={buyerSaving}
+          >
+            {buyerSaving ? "저장 중..." : "저장"}
+          </MDButton>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }

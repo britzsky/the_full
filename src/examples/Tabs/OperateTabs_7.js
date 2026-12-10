@@ -15,7 +15,8 @@ const getUserCodes = () => {
   const pos = localStorage.getItem("position"); // ex) "4"
 
   return {
-    deptCode: dept != null ? Number(dept) : null,
+    // 실장(직책 4)은 대표급이므로 부서 권한도 대표(0) 기준으로 판단
+    deptCode: Number(pos) === 4 ? 0 : dept != null ? Number(dept) : null,
     posCode: pos != null ? Number(pos) : null,
   };
 };
@@ -80,7 +81,7 @@ function OperateTabs_7() {
       iconIndex: 0,
       component: <MenuMasterTab />,
       allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-      allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+      allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
       accessMode: "AND",
     },
     {
@@ -89,7 +90,7 @@ function OperateTabs_7() {
       iconIndex: 1,
       component: <RecipeManageTab />,
       allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-      allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+      allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
       accessMode: "AND",
     },
     {
@@ -98,7 +99,7 @@ function OperateTabs_7() {
       iconIndex: 2,
       component: <IngredientMasterTab />,
       allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-      allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+      allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
       accessMode: "AND",
     },
   ];

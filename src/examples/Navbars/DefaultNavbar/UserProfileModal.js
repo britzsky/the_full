@@ -579,7 +579,7 @@ function UserProfileModal({ open, onClose }) {
                         <MenuItem value="6">개발팀</MenuItem>
                         {/* <MenuItem value="7">현장</MenuItem> */}
                         <MenuItem value="8">급식사업부</MenuItem>
-                        <MenuItem value="9">기획팀</MenuItem>
+                        <MenuItem value="9">경영지원부</MenuItem>
                         <MenuItem value="10">콘텐츠전략팀</MenuItem>
                       </Select>
                       {errors.department && (
@@ -593,6 +593,7 @@ function UserProfileModal({ open, onClose }) {
                       <InputLabel sx={selectLabelSx}>직책</InputLabel>
                       <Select label="직책" value={form.position} onChange={(e) => handleInputChange("position", e.target.value)}>
                         {/* <MenuItem value="0">대표</MenuItem> */}
+                        <MenuItem value="4">실장</MenuItem>
                         <MenuItem value="1">팀장</MenuItem>
                         <MenuItem value="2">파트장</MenuItem>
                         <MenuItem value="3">매니저</MenuItem>

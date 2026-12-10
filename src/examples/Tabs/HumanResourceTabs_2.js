@@ -21,7 +21,8 @@ const getUserCodes = () => {
   const userId = String(localStorage.getItem("user_id") || "").trim();
 
   return {
-    deptCode: dept != null ? Number(dept) : null,
+    // 실장(직책 4)은 대표급이므로 부서 권한도 대표(0) 기준으로 판단
+    deptCode: Number(pos) === 4 ? 0 : dept != null ? Number(dept) : null,
     posCode: pos != null ? Number(pos) : null,
     userId,
   };
@@ -128,6 +129,7 @@ function HumanResourceEvaluationTab() {
       component: <EvaluationTypeSettingTab />,
       allowedUserIds: ["bh4", "ceo"],   // 특정 유저 ID 허용
       allowedDepartments: [6],           // 부서 6 허용
+      allowedPositions: [4],             // 실장(대표급) 허용
       accessMode: "OR",
     },
   ];

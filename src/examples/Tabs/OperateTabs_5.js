@@ -18,7 +18,8 @@ const getUserCodes = () => {
   const dept = localStorage.getItem("department");
   const pos = localStorage.getItem("position");
   return {
-    deptCode: dept != null ? Number(dept) : null,
+    // 실장(직책 4)은 대표급이므로 부서 권한도 대표(0) 기준으로 판단
+    deptCode: Number(pos) === 4 ? 0 : dept != null ? Number(dept) : null,
     posCode: pos != null ? Number(pos) : null,
   };
 };

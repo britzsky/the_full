@@ -26,14 +26,14 @@ import { KoreanDateField } from "components/KoreanDateInput";
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080";
 const MAX_NOTICE_FILES = 10; // 첨부파일 최대 개수
 const MAX_CAPTION_LENGTH = 200; // 첨부 이미지 설명 최대 글자 수 (DB VARCHAR(200))
-const BOARD_PAGE_SIZE = { NOTICE: 20, CREATIVE: 12, FIELD: 20 }; // 공지 표와 창작 갤러리의 한 페이지 글 수
+const BOARD_PAGE_SIZE = { NOTICE: 20, SHARE: 20, CREATIVE: 12, FIELD: 20 }; // 공지 표와 창작 갤러리의 한 페이지 글 수
 
 // ── 대분류 옵션 상수 ──────────────────────────────────────────
 // DB에는 숫자로 저장, 백엔드 CASE WHEN으로 한글명도 함께 반환됨
+// 커뮤니티(3)는 공유게시판으로 옮겨 공지사항 대분류에서는 고를 수 없음
 const LARGE_TYPE_OPTIONS = [
   { value: 1, label: "회사소식" },
   { value: 2, label: "업무표준화" },
-  { value: 3, label: "커뮤니티" },
   { value: 4, label: "업무협조" },
   { value: 5, label: "영업&마케팅" },
 ];
@@ -62,9 +62,22 @@ const BOARDS = {
     middleMap: MIDDLE_TYPE_MAP,
     useExpire: true,
     showViews: true,
-    canWrite: (position) => position <= 3,
+    canWrite: (position) => position <= 4,
     reactions: [],
     emptyText: "공지사항이 없습니다.",
+  },
+  // 공유게시판: 커뮤니티 중분류(아이디어 공유·업무노하우·지식정보공유)만 고르는 표 형태 게시판
+  // 대분류 없이 쓰므로 중분류 목록은 대분류 코드 0 자리에 둠
+  SHARE: {
+    label: "공유게시판",
+    layout: "table",
+    useCategory: false,
+    middleMap: { 0: MIDDLE_TYPE_MAP[3] },
+    useExpire: false,
+    showViews: true,
+    canWrite: () => true,
+    reactions: [],
+    emptyText: "공유된 글이 없습니다.",
   },
   CREATIVE: {
     label: "창작게시판",
@@ -94,7 +107,7 @@ const BOARDS = {
     middleMap: null,
     useExpire: false,
     showViews: true,
-    canWrite: (position) => position <= 3,
+    canWrite: (position) => position <= 4,
     reactions: [],
     emptyText: "현장 공지사항이 없습니다.",
   },
@@ -720,8 +733,8 @@ function HeadofficeNotice() {
                       setFilterMiddle(Number(e.target.value));
                       changeListPage(1);
                     }}
-                    style={{ ...filterSelectSx, opacity: filterLarge ? 1 : 0.5 }}
-                    disabled={!filterLarge}
+                    style={{ ...filterSelectSx, opacity: boardConf.useCategory && !filterLarge ? 0.5 : 1 }}
+                    disabled={boardConf.useCategory && !filterLarge}
                   >
                     <option value={0}>전체 중분류</option>
                     {(boardConf.middleMap[filterLarge] || []).map((o) => (
@@ -820,7 +833,7 @@ function HeadofficeNotice() {
                 <MDBox sx={sectionTitleSx}>목록</MDBox>
                 <MDBox sx={{ overflowX: "auto" }}>
                   {/* 중분류는 공지사항, 게시 유효일은 공지사항에만 표시 (현장 공지사항은 대분류만) */}
-                  <table style={{ width: "100%", borderCollapse: "collapse", minWidth: boardConf.middleMap ? 1120 : 800, tableLayout: "fixed" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", minWidth: boardConf.useCategory && boardConf.middleMap ? 1120 : 800, tableLayout: "fixed" }}>
                     <colgroup>
                       <col style={{ width: 50 }} />                              {/* 번호 */}
                       {boardConf.useCategory && <col style={{ width: isMobile ? 100 : 140 }} />}  {/* 대분류 */}
@@ -979,12 +992,13 @@ function HeadofficeNotice() {
                       <col />
                     </colgroup>
                     <tbody>
-                      {boardConf.useCategory && (
+                      {/* 분류 행 (공유게시판은 대분류 없이 중분류만 표시) */}
+                      {(boardConf.useCategory || boardConf.middleMap) && (
                         <tr>
-                          <td style={thCell}>대분류</td>
-                          <td style={tdCell} colSpan={boardConf.middleMap ? 1 : 3}>{detail?.large_type_nm || "-"}</td>
+                          {boardConf.useCategory && <td style={thCell}>대분류</td>}
+                          {boardConf.useCategory && <td style={tdCell} colSpan={boardConf.middleMap ? 1 : 3}>{detail?.large_type_nm || "-"}</td>}
                           {boardConf.middleMap && <td style={thCell}>중분류</td>}
-                          {boardConf.middleMap && <td style={tdCell}>{detail?.middle_type_nm || "-"}</td>}
+                          {boardConf.middleMap && <td style={tdCell} colSpan={boardConf.useCategory ? 1 : 3}>{detail?.middle_type_nm || "-"}</td>}
                         </tr>
                       )}
                       <tr>
@@ -1294,9 +1308,11 @@ function HeadofficeNotice() {
                   <col />
                 </colgroup>
                 <tbody>
-                  {/* 대분류 선택(공지사항·현장 공지사항) / 중분류 선택(공지사항만) */}
-                  {boardConf.useCategory && (
+                  {/* 대분류 선택(공지사항·현장 공지사항) / 중분류 선택(공지사항·공유게시판) */}
+                  {(boardConf.useCategory || boardConf.middleMap) && (
                     <tr>
+                      {boardConf.useCategory && (
+                      <>
                       <td style={thCell}>대분류</td>
                       <td style={writeTdCell} colSpan={boardConf.middleMap ? 1 : 3}>
                         <TextField
@@ -1318,10 +1334,12 @@ function HeadofficeNotice() {
                           ))}
                         </TextField>
                       </td>
+                      </>
+                      )}
                       {boardConf.middleMap && (
                       <>
                       <td style={thCell}>중분류</td>
-                      <td style={writeTdCell}>
+                      <td style={writeTdCell} colSpan={boardConf.useCategory ? 1 : 3}>
                         <TextField
                           select
                           fullWidth
@@ -1329,7 +1347,7 @@ function HeadofficeNotice() {
                           value={formMiddleType || ""}
                           onChange={(e) => setFormMiddleType(Number(e.target.value))}
                           SelectProps={{ native: true }}
-                          disabled={!formLargeType}
+                          disabled={boardConf.useCategory && !formLargeType}
                           inputProps={{ style: { fontSize: isMobile ? 11 : 13 } }}
                           sx={formTextFieldSx}
                         >

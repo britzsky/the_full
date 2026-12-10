@@ -1496,7 +1496,7 @@ function Dashboard() {
     meals,
     educations,
     welfares, // eslint-disable-line no-unused-vars -- 복리후생 카드 숨김 동안 미사용
-    boardPosts, // 창작·유머 게시판 최신글
+    boardPosts, // 공유·유머·창작 게시판 최신글
     opsSchedules,
     salesSchedules,
     contracts,
@@ -1663,7 +1663,7 @@ function Dashboard() {
             </HeaderCard>
           </Grid>
 
-          {/* 복리후생 카드 (잠시 숨김, 창작·유머 게시판 카드가 대신 표시됨)
+          {/* 복리후생 카드 (잠시 숨김, 게시판 카드가 대신 표시됨)
           <Grid item xs={12} md={6} lg={3}>
             <HeaderCard title="복리후생" onClick={() => navigate("/welfare")}>
               <ListLines items={welfares} emptyText="복리후생이 없습니다." />
@@ -1671,11 +1671,11 @@ function Dashboard() {
           </Grid>
           */}
 
-          {/* 창작·유머 게시판 최신글 카드: 글 클릭 시 해당 게시판 상세, 제목 화살표는 창작게시판 목록으로 이동 */}
+          {/* 공유·유머·창작 게시판 최신글 카드: 글 클릭 시 해당 게시판 상세, 제목 화살표는 공유게시판 목록으로 이동 */}
           <Grid item xs={12} md={6} lg={3}>
             <HeaderCard
-              title="창작·유머 게시판"
-              onClick={() => navigate("/headoffice/notices", { state: { board: "CREATIVE" } })}
+              title="게시판"
+              onClick={() => navigate("/headoffice/notices", { state: { board: "SHARE" } })}
             >
               <ListLines
                 items={boardPosts}

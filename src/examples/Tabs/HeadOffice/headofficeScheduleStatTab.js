@@ -64,7 +64,7 @@ const TYPE_OPTIONS_BY_DEPT = {
     { value: "9", label: "오전반차" },
     { value: "10", label: "오후반차" },
   ],
-  // 개발팀/기획팀은 현재 통계 탭 집계 대상에서 제외
+  // 개발팀/경영지원부는 현재 통계 탭 집계 대상에서 제외
   // development: [
   //   { value: "1", label: "행사" },
   //   { value: "2", label: "위생" },
@@ -97,7 +97,7 @@ const TYPE_OPTIONS_BY_DEPT = {
   // ],
 };
 
-// 통계 집계 대상 팀 (개발팀·기획팀은 준비 완료 시 추가)
+// 통계 집계 대상 팀 (개발팀·경영지원부는 준비 완료 시 추가)
 const STAT_DEPT_TYPES = ["operate", "catering", "business"];
 
 const TOP_FILTER_CONTROL_HEIGHT = 38;

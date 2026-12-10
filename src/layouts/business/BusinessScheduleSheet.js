@@ -76,7 +76,7 @@ const buildScheduleContent = (typeValue, accountName, rawContent) => {
   return `${badge}${badge && cleanContent ? " " : ""}${cleanContent}`.trim();
 };
 
-const POSITION_LABEL = { 0: "대표", 1: "팀장", 2: "파트장", 3: "매니저", 8: "영양사" };
+const POSITION_LABEL = { 0: "대표", 4: "실장", 1: "팀장", 2: "파트장", 3: "매니저", 8: "영양사" };
 const getPositionLabel = (pos) => POSITION_LABEL[Number(pos)] ?? "직급없음";
 const normalizeYmd = (value) => {
   const d = dayjs(value);

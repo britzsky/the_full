@@ -15,7 +15,8 @@ const getUserCodes = () => {
   const userId = String(localStorage.getItem("user_id") || "").trim();
 
   return {
-    deptCode: dept != null ? Number(dept) : null,
+    // 실장(직책 4)은 대표급이므로 부서 권한도 대표(0) 기준으로 판단
+    deptCode: Number(pos) === 4 ? 0 : dept != null ? Number(dept) : null,
     posCode: pos != null ? Number(pos) : null,
     userId,
   };
@@ -75,8 +76,8 @@ function AccountingTab_3() {
 
   const { deptCode, posCode, userId } = getUserCodes();
 
-  // 직책 -> (0: 대표, 1: 팀장, 2: 파트장, 3: 매니저)
-  // 부서 -> (0: 대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀, 6: 개발팀, 7: 현장, 8: 급식사업부, 9: 기획팀)
+  // 직책 -> (0: 대표, 1: 팀장, 2: 파트장, 3: 매니저, 4: 실장)
+  // 부서 -> (0: 대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀, 6: 개발팀, 7: 현장, 8: 급식사업부, 9: 경영지원부, 10: 콘텐츠전략팀)
 
   // 탭 목록과 탭별 접근 권한 정의 (기존 메뉴별 권한과 동일)
   const tabConfig = [

@@ -11,8 +11,9 @@ import { confirmTabLeave } from "utils/unsavedChangesGuard";
 
 // 로그인 사용자 정보를 기준으로 탭별 접근 권한을 판정합니다.
 const hasAccess = ({ allowedDepartments, allowedPositions, allowUserIds, accessMode = "AND" }) => {
-  const department = Number(localStorage.getItem("department"));
   const position = Number(localStorage.getItem("position"));
+  // 실장(직책 4)은 대표급이므로 부서 권한도 대표(0) 기준으로 판단
+  const department = position === 4 ? 0 : Number(localStorage.getItem("department"));
   const userId = String(localStorage.getItem("user_id") || "").trim();
 
   if (Array.isArray(allowUserIds) && allowUserIds.includes(userId)) return true;
@@ -59,7 +60,7 @@ function HeadOfficeTab_4() {
       label: "👥 사용자 관리",
       component: <UserManagement embedded />,
       allowedDepartments: [0, 6],
-      allowedPositions: [0, 1],
+      allowedPositions: [0, 1, 4],
       accessMode: "OR",
       allowUserIds: ["db1", "si1"],
     },

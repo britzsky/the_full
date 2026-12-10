@@ -1173,7 +1173,6 @@ export default function DeadlineIssueTab2() {
                             size="small"
                             value={row.type || ""}
                             onChange={(e) => handleRowChange(row.id, "type", e.target.value)}
-                            IconComponent={() => null}
                             displayEmpty
                             renderValue={(selected) => {
                               if (selected) return typeLabelById.get(String(selected)) || selected;
@@ -1193,7 +1192,7 @@ export default function DeadlineIssueTab2() {
                                 pt: "0 !important",
                                 pb: "0 !important",
                                 pl: "10px !important",
-                                pr: "10px !important",
+                                pr: "26px !important",
                                 minHeight: "25px !important",
                                 height: "25px",
                                 display: "flex !important",
@@ -1287,7 +1286,6 @@ export default function DeadlineIssueTab2() {
                             size="small"
                             value={resultValue}
                             onChange={(e) => handleRowChange(row.id, "result", e.target.value)}
-                            IconComponent={() => null}
                             displayEmpty
                             renderValue={() => resultLabel}
                             sx={{
@@ -1304,7 +1302,7 @@ export default function DeadlineIssueTab2() {
                                 pt: "0 !important",
                                 pb: "0 !important",
                                 pl: "10px !important",
-                                pr: "10px !important",
+                                pr: "26px !important",
                                 minHeight: "25px !important",
                                 height: "25px",
                                 display: "flex !important",

@@ -20,7 +20,8 @@ const getUserCodes = () => {
   const pos = localStorage.getItem("position");    // ex) "4"
 
   return {
-    deptCode: dept != null ? Number(dept) : null,
+    // 실장(직책 4)은 대표급이므로 부서 권한도 대표(0) 기준으로 판단
+    deptCode: Number(pos) === 4 ? 0 : dept != null ? Number(dept) : null,
     posCode: pos != null ? Number(pos) : null,
   };
 };
@@ -87,8 +88,8 @@ function OperateTabs() {
   // ✅ 숫자 이모지 아이콘
   const numberIcons = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"];
 
-  // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저)
-  // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀,  6: 개발팀, 7:현장, 8: 급식사업부, 9:기획팀)
+  // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저, 4: 실장)
+  // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀,  6: 개발팀, 7:현장, 8: 급식사업부, 9:경영지원부, 10: 콘텐츠전략팀)
 
   // 🔹 탭 설정 + 권한 정의
   const tabConfig = [

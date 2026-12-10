@@ -904,7 +904,7 @@ function RecordSheet() {
   const loginPositionCode = safeTrim(localStorage.getItem("position"), "");
   const loginDepartmentCode = safeTrim(localStorage.getItem("department"), "");
   const canUseBulkExcelAndPay =
-    ["0", "1"].includes(loginPositionCode) || ["3", "6"].includes(loginDepartmentCode);
+    ["0", "1", "4"].includes(loginPositionCode) || ["3", "6"].includes(loginDepartmentCode);
   // ✅ "전체 거래처 엑셀" 버튼만 추가로 허용할 사용자 ID
   const canUseAllAccountExcel =
     canUseBulkExcelAndPay || safeTrim(localStorage.getItem("user_id"), "") === "yj1";

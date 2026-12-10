@@ -44,7 +44,7 @@ function Education() {
   const loginDept = Number(localStorage.getItem("department") ?? -1);
   // position = 대표님, 팀장님들
   // department = 3(인사팀) · 6(개발팀) 이면 작성·수정·삭제 가능
-  const canWrite = loginPosition === 0 || loginPosition === 1 || loginDept === 3 || loginDept === 6;
+  const canWrite = loginPosition === 0 || loginPosition === 1 || loginPosition === 4 || loginDept === 3 || loginDept === 6;
 
   // ── 데이터 훅 (상태·API 함수 일괄 구조분해) ─────────────────
   const {

@@ -50,7 +50,7 @@ export const isSharedAdminUser = ({ position, department }) => {
   const normalizedPosition = normalizeText(position);
   const normalizedDepartment = normalizeText(department);
 
-  return normalizedPosition === "0" || normalizedPosition === "1" || normalizedDepartment === "6";
+  return normalizedPosition === "0" || normalizedPosition === "1" || normalizedPosition === "4" || normalizedDepartment === "6";
 };
 
 // 로컬스토리지 기반 로그인 상태를 공개 웹 공용 쿠키로 동기화

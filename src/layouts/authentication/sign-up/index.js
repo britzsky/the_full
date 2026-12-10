@@ -527,6 +527,7 @@ function SignUp() {
                     onChange={(e) => handleInputChange("position", e.target.value)}
                   >
                     {/* <MenuItem value="0">대표</MenuItem> */}
+                    <MenuItem value="4">실장</MenuItem>
                     <MenuItem value="1">팀장</MenuItem>
                     <MenuItem value="2">파트장</MenuItem>
                     <MenuItem value="3">매니저</MenuItem>

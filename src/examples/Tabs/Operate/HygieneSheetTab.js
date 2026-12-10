@@ -7,6 +7,7 @@ import useHygienesheetData, { sortHygieneRows } from "./hygienesheetData";
 import HygieneCardBoard, {
   compressImageFile,
   getHygieneSaveError,
+  HYGIENE_SELECT_MENU_PROPS,
   HygieneCategoryChips,
   HygieneSummaryStatus,
   useFillViewportHeight,
@@ -683,6 +684,7 @@ function HygieneSheetTab() {
           onChange={handleYearChange}
           size="small"
           renderValue={(selected) => `${selected}년`}
+          MenuProps={HYGIENE_SELECT_MENU_PROPS}
           sx={{ minWidth: 110, height: "40px" }}
         >
           {Array.from({ length: 10 }, (_, i) => currentYear - 5 + i).map((y) => (
@@ -696,6 +698,7 @@ function HygieneSheetTab() {
           value={month}
           onChange={handleMonthChange}
           size="small"
+          MenuProps={HYGIENE_SELECT_MENU_PROPS}
           sx={{ minWidth: 90, height: "40px" }}
         >
           <MenuItem value="ALL">전체</MenuItem>

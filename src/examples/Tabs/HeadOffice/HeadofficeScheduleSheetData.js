@@ -2,7 +2,7 @@
 import { useState } from "react";
 import api from "api/api";
 
-// team_code: 0=대표, 1=영업팀, 2=운영팀, 3=급식사업부, 4=개발팀, 5=기획팀, 6=회계팀, 7=인사팀
+// team_code: 0=대표, 1=영업팀, 2=운영팀, 3=급식사업부, 4=개발팀, 5=경영지원부, 6=회계팀, 7=인사팀, 8=콘텐츠전략팀
 export const TEAM_CODE = {
   CEO: 0,
   BUSINESS: 1,
@@ -12,8 +12,9 @@ export const TEAM_CODE = {
   PLANNING: 5,
   ACCOUNTING: 6,
   HR: 7,
+  CONTENT: 8,
 };
-// 사용자 department: 0=대표, 2=회계팀, 3=인사팀, 4=영업팀, 5=운영팀, 8=급식사업부, 6=개발팀, 9=기획팀
+// 사용자 department: 0=대표, 2=회계팀, 3=인사팀, 4=영업팀, 5=운영팀, 8=급식사업부, 6=개발팀, 9=경영지원부, 10=콘텐츠전략팀
 export const DEPARTMENT_CODE = {
   CEO: 0,
   ACCOUNTING: 2,
@@ -23,6 +24,7 @@ export const DEPARTMENT_CODE = {
   CATERING: 8,
   DEVELOPMENT: 6,
   PLANNING: 9,
+  CONTENT: 10,
 };
 
 // 일정 화면 전용 동명이인 표시 이름 (user_id 기준, name: 실제 이름 / label: 화면 표시 이름)
@@ -111,6 +113,7 @@ export function teamCodeToDeptType(teamCode) {
   if (n === TEAM_CODE.PLANNING) return "planning";
   if (n === TEAM_CODE.ACCOUNTING) return "accounting";
   if (n === TEAM_CODE.HR) return "hr";
+  if (n === TEAM_CODE.CONTENT) return "content";
   return "";
 }
 
@@ -124,6 +127,7 @@ export function deptTypeToTeamCode(deptType) {
   if (deptType === "planning") return TEAM_CODE.PLANNING;
   if (deptType === "accounting") return TEAM_CODE.ACCOUNTING;
   if (deptType === "hr") return TEAM_CODE.HR;
+  if (deptType === "content") return TEAM_CODE.CONTENT;
   return null;
 }
 
@@ -137,5 +141,6 @@ export function deptTypeToDepartmentCode(deptType) {
   if (deptType === "planning") return DEPARTMENT_CODE.PLANNING;
   if (deptType === "accounting") return DEPARTMENT_CODE.ACCOUNTING;
   if (deptType === "hr") return DEPARTMENT_CODE.HR;
+  if (deptType === "content") return DEPARTMENT_CODE.CONTENT;
   return null;
 }

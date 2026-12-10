@@ -105,14 +105,14 @@ const routes = [
     component: <HomeSwitcher />,
   },
   {
-    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저)
-    // 부서 -> (0: 대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀,  6: 개발팀, 7:현장, 8: 급식사업부, 9:기획팀)
+    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저, 4: 실장)
+    // 부서 -> (0: 대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀,  6: 개발팀, 7:현장, 8: 급식사업부, 9:경영지원부, 10: 콘텐츠전략팀)
     type: "collapse",
     name: "본사",
     key: "tables",
     icon: <Icon fontSize="small">table_view</Icon>,
     allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-    allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+    allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
     accessMode: "AND",
     collapse: [
       {
@@ -123,19 +123,15 @@ const routes = [
         route: "/HeadOffice/PeopleCountingTab",
         component: <PeopleCountingManager />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1], // 🔹 직책권한
+        allowedPositions: [0, 1, 4], // 🔹 직책권한
 
         // ✅ 특정 아이디에게도 권한 부여 (예: 팀장/대표 조건과는 별개로 통과시키고 싶을 때)
         allowUserIds: [
           "sy7", // 큰수연 매니저
-          "sy8", // 작수연 매니저
           "mh3", // 이미희 매니저
           "dh2", // 민다희 매니저
-          "db1", // 송다빈 매니저
           "ww1", // 이원우 매니저
-          "iy1", // 최인영 매니저
           "sy9", // 전수연 매니저
-          "hh1", // 김현호 매니저
           "si1", // 김세인 매니저
           "sh8", // 임소현 매니저
           "nr1", // 지나리 매니저
@@ -153,7 +149,7 @@ const routes = [
         route: "/headoffice/notices",
         component: <HeadofficeNotice />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10],
-        allowedPositions: [0, 1, 2, 3],
+        allowedPositions: [0, 1, 2, 3, 4],
         accessMode: "AND",
       },
       {
@@ -163,7 +159,7 @@ const routes = [
         route: "/headoffice/schedule",
         component: <HeadofficeScheduleSheet />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10],
-        allowedPositions: [0, 1, 2, 3],
+        allowedPositions: [0, 1, 2, 3, 4],
         accessMode: "AND",
       },
       {
@@ -174,7 +170,7 @@ const routes = [
         route: "/event",
         component: <EventManager />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
       },
       {
@@ -184,7 +180,7 @@ const routes = [
         route: "/headoffice/management",
         component: <HeadofficeManagement />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
       },
       {
@@ -195,20 +191,20 @@ const routes = [
         route: "/electronicpaymentmanager",
         component: <ElectronicPaymentManager />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
       },
     ],
   },
   {
-    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저)
-    // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀,  6: 개발팀, 7:현장, 8: 급식사업부, 9:기획팀)
+    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저, 4: 실장)
+    // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀,  6: 개발팀, 7:현장, 8: 급식사업부, 9:경영지원부, 10: 콘텐츠전략팀)
     type: "collapse",
     name: "영업",
     key: "business",
     icon: <Icon fontSize="small">table_view</Icon>,
     allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-    allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+    allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
     accessMode: "AND",
     collapse: [
       {
@@ -219,7 +215,7 @@ const routes = [
         route: "/businessschedule",
         component: <BusinessSchedule />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
       },
       {
@@ -230,8 +226,8 @@ const routes = [
         route: "/account",
         component: <Tables />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1], // 🔹 직책권한
-        allowUserIds: ["ww1", "sy7", "sh8", "sy8", "sy9", "nr1"], // ID 임시권한
+        allowedPositions: [0, 1, 4], // 🔹 직책권한
+        allowUserIds: ["ww1", "sy7", "sh8", "sy8", "sy9", "nr1", "dh3"], // ID 임시권한
         accessMode: "AND",
       },
       {
@@ -242,7 +238,7 @@ const routes = [
         route: "/businessaccount/telemanager",
         component: <TeleManager />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
       },
       {
@@ -260,14 +256,14 @@ const routes = [
     ],
   },
   {
-    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저)
-    // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀, 6: 개발팀, 7:현장, 8: 급식사업부, 9:기획팀)
+    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저, 4: 실장)
+    // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀, 6: 개발팀, 7:현장, 8: 급식사업부, 9:경영지원부, 10: 콘텐츠전략팀)
     type: "collapse",
     name: "운영",
     key: "operate",
     icon: <Icon fontSize="small">table_view</Icon>,
     allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-    allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+    allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
     accessMode: "AND",
     collapse: [
       {
@@ -278,7 +274,7 @@ const routes = [
         route: "/operateschedule",
         component: <OperateTab_5 />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
       },
       {
@@ -289,7 +285,7 @@ const routes = [
         route: "/budget/budgetManager",
         component: <BudgetManager />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
       },
       {
@@ -300,7 +296,7 @@ const routes = [
         route: "/budget/vendorTallySheet",
         component: <VendorTallySheet />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
       },
       {
@@ -323,7 +319,7 @@ const routes = [
       //   route: "/account",
       //   component: <Tables />,
       //   allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
-      //   allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+      //   allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
       //   accessMode: "AND",
       // },
       {
@@ -334,7 +330,7 @@ const routes = [
         route: "/Operate/OperateTabs",
         component: <OperateTab />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
       },
       {
@@ -345,7 +341,7 @@ const routes = [
         route: "/Operate/accountissuesheet2",
         component: <AccountIssueManager2 />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
       },
       // {
@@ -356,14 +352,14 @@ const routes = [
       //   route: "/Operate/MenuRecipe",
       //   component: <Operate_7 />,
       //   allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-      //   allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+      //   allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
       //   accessMode: "AND",
       // },
     ],
   },
   {
-    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저)
-    // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀,  6: 개발팀, 7:현장, 8: 급식사업부, 9:기획팀)
+    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저, 4: 실장)
+    // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀,  6: 개발팀, 7:현장, 8: 급식사업부, 9:경영지원부, 10: 콘텐츠전략팀)
     type: "collapse",
     name: "회계",
     key: "accounting",
@@ -429,14 +425,14 @@ const routes = [
     ],
   },
   {
-    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저)
-    // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀, 6: 개발팀, 7:현장, 8: 급식사업부, 9:기획팀)
+    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저, 4: 실장)
+    // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀, 6: 개발팀, 7:현장, 8: 급식사업부, 9:경영지원부, 10: 콘텐츠전략팀)
     type: "collapse",
     name: "인사",
     key: "human",
     icon: <Icon fontSize="small">table_view</Icon>,
     allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
-    allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+    allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
     accessMode: "AND",
     collapse: [
       {
@@ -447,7 +443,7 @@ const routes = [
         route: "/fieldstaff_1",
         component: <HumanResourceTab_1 />,
         allowedDepartments: [0, 3, 6, 9], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
         allowUserIds: [
           "db1", // 송다빈 매니저
@@ -462,7 +458,7 @@ const routes = [
         route: "/fieldstaff2",
         component: <OperateTab_3 />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9], // 🔹 부서권한
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
       },
       {
@@ -472,7 +468,7 @@ const routes = [
         route: "/humanresource/education",
         component: <Education />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10],
-        allowedPositions: [0, 1, 2, 3],
+        allowedPositions: [0, 1, 2, 3, 4],
         accessMode: "AND",
       },
       {
@@ -482,7 +478,7 @@ const routes = [
         route: "/humanresource/evaluation",
         component: <HumanResourceEvaluation />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10],
-        allowedPositions: [0, 1, 2, 3],
+        allowedPositions: [0, 1, 2, 3, 4],
         accessMode: "AND",
       },
       {
@@ -492,7 +488,7 @@ const routes = [
         route: "/humanresource/contract",
         component: <ContractManager />,
         allowedDepartments: [0, 3, 6, 9], // 🔹 부서권한 (현장관리와 동일)
-        allowedPositions: [0, 1, 2, 3], // 🔹 직책권한
+        allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         allowUserIds: [
           "db1", // 송다빈 매니저
         ],
@@ -524,7 +520,7 @@ const routes = [
       //   route: "/business/telemanager",
       //   component: <TeleManager />,
       //   allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9],   // 🔹 부서권한
-      //   allowedPositions: [0, 1, 2, 3],   // 🔹 직책권한
+      //   allowedPositions: [0, 1, 2, 3, 4],   // 🔹 직책권한
       //   accessMode: "AND",
       // },
       // {
@@ -535,14 +531,14 @@ const routes = [
       //   route: "/business/telemanager",
       //   component: <TeleManager />,
       //   allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9],   // 🔹 부서권한
-      //   allowedPositions: [0, 1],   // 🔹 직책권한
+      //   allowedPositions: [0, 1, 4],   // 🔹 직책권한
       //   accessMode: "AND",
       // },
     ],
   },
   {
-    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저)
-    // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀,  6: 개발팀, 7:현장, 8: 급식사업부, 9:기획팀)
+    // 직책 -> (0: 대표, 1:팀장, 2:파트장, 3:매니저, 4: 실장)
+    // 부서 -> (0:대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀,  6: 개발팀, 7:현장, 8: 급식사업부, 9:경영지원부, 10: 콘텐츠전략팀)
     type: "collapse",
     name: "현장",
     key: "site",
@@ -572,7 +568,7 @@ const routes = [
         route: "/FieldBoardTabs_2",
         component: <RecordCommuteManager />,
         allowedDepartments: [3, 6],
-        // allowedPositions: [0, 1],
+        // allowedPositions: [0, 1, 4],
         accessMode: "OR",
       },
       {

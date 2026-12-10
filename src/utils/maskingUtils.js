@@ -3,7 +3,7 @@ export const SENSITIVE_FIELD_SET = new Set(["rrn", "phone", "account_number", "a
 // 마스킹 해제 권한 부서 코드(대표/인사/개발)
 const FULL_UNMASK_DEPARTMENT_SET = new Set(["0", "3", "6"]);
 // 마스킹 해제 권한 직책 코드(대표/팀장)
-const FULL_UNMASK_POSITION_SET = new Set(["0", "1"]);
+const FULL_UNMASK_POSITION_SET = new Set(["0", "1", "4"]);
 // 마스킹 해제 권한 사용자 ID
 const FULL_UNMASK_USER_ID_SET = new Set(["db1", "si1", "yj1"]);
 

@@ -86,7 +86,7 @@ export default function useDashBoardData() {
   const [meals, setMeals] = useState([]);
   const [educations, setEducations] = useState([]);
   const [welfares, setWelfares] = useState([]);
-  const [boardPosts, setBoardPosts] = useState([]); // 창작·유머 게시판 최신글 목록
+  const [boardPosts, setBoardPosts] = useState([]); // 공유·유머·창작 게시판 최신글 목록
 
   // 일정 2개
   const [opsSchedules, setOpsSchedules] = useState([]);
@@ -175,11 +175,12 @@ export default function useDashBoardData() {
       }))
     );
 
-  // 창작·유머 게시판 글을 합쳐 최신순 5건을 조회하는 함수 (제목 없는 유머 글은 본문 첫 줄 표시)
+  // 공유·유머·창작 게시판 글을 합쳐 최신순 5건을 조회하는 함수 (제목 없는 유머 글은 본문 첫 줄 표시)
   const fetchBoardPosts = async () => {
     const boards = [
-      { boardType: "CREATIVE", label: "창작" },
+      { boardType: "SHARE", label: "공유" },
       { boardType: "HUMOR", label: "유머" },
+      { boardType: "CREATIVE", label: "창작" },
     ];
     const lists = await Promise.all(
       boards.map(({ boardType, label }) =>

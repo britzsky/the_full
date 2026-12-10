@@ -19,14 +19,24 @@ import colors from "assets/theme/base/colors";
 // Material Dashboard 2 React helper functions
 import pxToRem from "assets/theme/functions/pxToRem";
 
+// 셀렉트 박스 공통 화살표 아이콘
+import SelectArrowIcon from "components/SelectArrowIcon";
+
 const { transparent } = colors;
 
 const select = {
+  defaultProps: {
+    IconComponent: SelectArrowIcon,
+  },
+
   styleOverrides: {
     select: {
       display: "grid",
       alignItems: "center",
-      padding: `0 ${pxToRem(12)} !important`,
+      // 오른쪽은 화살표 아이콘 자리만큼 비워 둠
+      padding: `0 ${pxToRem(30)} 0 ${pxToRem(12)} !important`,
+      // 셀렉트 박스 글자 크기 앱 전체 13px 고정
+      fontSize: "13px !important",
 
       "& .Mui-selected": {
         backgroundColor: transparent.main,
@@ -40,8 +50,19 @@ const select = {
       overflow: "unset",
     },
 
+    // 셀렉트 박스 오른쪽 가운데 화살표 위치·색상
     icon: {
-      display: "none",
+      display: "block",
+      color: "#7b809a",
+      right: pxToRem(10),
+      top: "50%",
+      transform: "translateY(-50%)",
+      pointerEvents: "none",
+    },
+
+    // 열림 상태는 위 삼각형 아이콘으로 바꿔 보여주므로 MUI 기본 180도 회전은 끔
+    iconOpen: {
+      transform: "translateY(-50%)",
     },
   },
 };

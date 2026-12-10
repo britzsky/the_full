@@ -25,6 +25,10 @@ import useEvaluationData from "./EvaluationDocumentSheetTabData";
 // 상수
 // ────────────────────────────────────────────────────────────────────────────
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080";
+
+// 팀 부서 코드 → 소속 부(실장 부서) 코드
+// 급식사업부(8): 운영팀 5, 영업팀 4 / 경영지원부(9): 회계팀 2, 인사팀 3
+const DIVISION_BY_DEPARTMENT = { 4: "8", 5: "8", 8: "8", 2: "9", 3: "9", 9: "9" };
 const KPI_LOCKED_DOCUMENT_NAMES = new Set([
   "KPI 본인 평가표(상반기)",
   "KPI 본인 평가표(하반기)",
@@ -210,6 +214,19 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
     return (hrTeamUsers || []).find((u) => Number(u.position) === 1)?.user_id || "";
   }, [hrTeamUsers]);
 
+  // 실장ID: 작성자 팀이 속한 부(급식사업부 8 / 경영지원부 9)의 실장(position=4)
+  // 대표 직속 팀(개발·콘텐츠전략 등)이거나 작성자 본인이 실장이면 실장 단계 없음
+  const hpUser = useMemo(() => {
+    const division = DIVISION_BY_DEPARTMENT[String(department)];
+    if (!division) return "";
+    return (allUsers || []).find(
+      (u) =>
+        String(u.department) === division &&
+        Number(u.position) === 4 &&
+        String(u.user_id) !== String(writerId)
+    )?.user_id || "";
+  }, [allUsers, department, writerId]);
+
   const ceoUser = useMemo(() => {
     return (allUsers || []).find((u) => String(u.user_id) === "ceo")?.user_id
       || (allUsers || []).find((u) => Number(u.position) === 0)?.user_id
@@ -217,6 +234,8 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
   }, [allUsers]);
 
   const needsTeamLeaderConfirm = useMemo(() => approvalPosition <= 3, [approvalPosition]);
+  // 결재범위가 실장(2) 이상이고 작성자 부에 실장이 있을 때만 실장 확인
+  const needsHpConfirm = useMemo(() => approvalPosition <= 2 && !!hpUser, [approvalPosition, hpUser]);
   const needsHrConfirm = useMemo(() => approvalPosition <= 1, [approvalPosition]);
   const needsCeoConfirm = useMemo(() => approvalPosition <= 0, [approvalPosition]);
 
@@ -564,6 +583,7 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
       docType,
       chargeSign: "4",
       tmUser: needsTeamLeaderConfirm ? tmUser : "",
+      hpUser: needsHpConfirm ? hpUser : "",
       hrUser: needsHrConfirm ? hrUser : "",
       ceoUser: needsCeoConfirm ? ceoUser : "",
       editIdx: editData?.editIdx || "",
@@ -1036,10 +1056,11 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
                     <tr>
                       {(() => {
                         // approval_position 설정값 기준으로 도장 칸 구성
-                        // 0=대표이사, 1=인사팀장, 3=팀장, 4=팀원확인만
+                        // 0=대표이사, 1=인사팀장, 2=실장, 3=팀장, 4=팀원확인만
                         const stamps = [
                           { label: "본인", content: writerName ? <Stamp name={writerName} /> : null },
                           ...(approvalPosition <= 3 ? [{ label: "팀장", content: null }] : []),
+                          ...(needsHpConfirm ? [{ label: "실장", content: null }] : []),
                           ...(approvalPosition <= 1 ? [{ label: "인사팀장", content: null }] : []),
                           ...(approvalPosition <= 0 ? [{ label: "대표이사", content: null }] : []),
                         ];

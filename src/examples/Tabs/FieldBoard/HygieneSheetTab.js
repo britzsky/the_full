@@ -11,6 +11,8 @@ import HygieneCardBoard, {
   compressImageFile,
   getHygieneSaveError,
   getHygienePendingSummary,
+  hasUndoneHygieneItem,
+  HYGIENE_SELECT_MENU_PROPS,
   HygieneCategoryChips,
   HygieneSummaryStatus,
   useFillViewportHeight,
@@ -588,6 +590,64 @@ function HygieneSheetTab({ onPendingCount }) {
 
   if (loading || viewLoading) return <LoadingScreen />;
 
+  // 누적 미조치 사항 버튼과 월별 미조치 내역 창 (요약 화면에서 미조치가 있을 때만)
+  const pendingButton = selectedCategoryKey === null && pending.count > 0 ? (
+    <>
+      <ButtonBase
+        aria-haspopup={pending.months.length > 1 ? "dialog" : undefined}
+        onClick={() => {
+          if (pending.months.length === 1) changeMonth(pending.months[0][0], "조치필요");
+          else setMonthListOpen(true);
+        }}
+        sx={{
+          minHeight: 40, px: { xs: 1, md: 1.5 }, gap: 0.75, alignSelf: "stretch",
+          bgcolor: "#fff6e9", color: "#753f15", border: "1px solid #eac398", borderRadius: "10px",
+          "&:hover": { bgcolor: "#ffefd9" },
+          "&.Mui-focusVisible": { outline: "2px solid #935319", outlineOffset: 2 },
+        }}>
+        <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 0.75,
+          flexDirection: { xs: "column", sm: "row" }, whiteSpace: "nowrap", fontSize: 16, fontWeight: 600, lineHeight: 1.25 }}>
+          누적 미조치 사항
+          <strong style={{ fontVariantNumeric: "tabular-nums" }}>{pending.count}건</strong>
+        </Box>
+        <ChevronRight size={15} aria-hidden="true" />
+      </ButtonBase>
+      <Dialog open={monthListOpen} onClose={() => setMonthListOpen(false)} fullWidth maxWidth="xs"
+        aria-labelledby="hygiene-month-list-title">
+        <DialogTitle id="hygiene-month-list-title"
+          sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          월별 미조치 내역
+          <IconButton size="small" aria-label="닫기" onClick={() => setMonthListOpen(false)}>
+            <X size={20} />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ pt: "8px !important" }}>
+          <Box sx={{ border: "1px solid #e2e8f0", borderRadius: 2, overflow: "hidden" }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", px: 2, py: 1,
+              bgcolor: "#f8fafc", color: "#475569", fontSize: 13, fontWeight: 600 }}>
+              <span>점검 연월</span><span>미조치 건수</span>
+            </Box>
+            {pending.months.map(([key, count]) => (
+              <ButtonBase key={key} onClick={() => changeMonth(key, "조치필요")}
+                sx={{ width: "100%", minHeight: 48, px: 2, gap: 1, justifyContent: "space-between",
+                  borderTop: "1px solid #e2e8f0", bgcolor: "#fff", color: "#344767", fontSize: 15,
+                  "&:hover, &.Mui-focusVisible": { bgcolor: "#eef5ff" },
+                  "&.Mui-focusVisible": { outline: "2px solid #1a73e8", outlineOffset: -2 } }}>
+                <span>{monthLabel(key)}</span>
+                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1,
+                  color: "#245d9c", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+                  {count}건 <ChevronRight size={16} aria-hidden="true" />
+                </Box>
+              </ButtonBase>
+            ))}
+          </Box>
+        </DialogContent>
+      </Dialog>
+    </>
+  ) : null;
+  // 선택한 기간에 조치할 항목이 없으면 버튼을 카드 화면의 안내 카드 자리로 옮김
+  const pendingInBoard = statusFilter === "전체" && !hasUndoneHygieneItem(rows);
+
   return (
     <>
       {/* 상단 필터 + 버튼 (모바일 대응) */}
@@ -610,60 +670,7 @@ function HygieneSheetTab({ onPendingCount }) {
         {/* 전체 점검 현황 (요약·상세 화면 모두 상단 고정 표시) */}
         <Box sx={{ display: "flex", gap: 1, mr: "auto", maxWidth: "100%", alignItems: "stretch" }}>
           <HygieneSummaryStatus rows={rows} isMobile={isMobile} />
-          {selectedCategoryKey === null && pending.count > 0 && (
-            <>
-              <ButtonBase
-                aria-haspopup={pending.months.length > 1 ? "dialog" : undefined}
-                onClick={() => {
-                  if (pending.months.length === 1) changeMonth(pending.months[0][0], "조치필요");
-                  else setMonthListOpen(true);
-                }}
-                sx={{
-                  minHeight: 40, px: { xs: 1, md: 1.5 }, gap: 0.75, alignSelf: "stretch",
-                  bgcolor: "#fff6e9", color: "#753f15", border: "1px solid #eac398", borderRadius: "10px",
-                  "&:hover": { bgcolor: "#ffefd9" },
-                  "&.Mui-focusVisible": { outline: "2px solid #935319", outlineOffset: 2 },
-                }}>
-                <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 0.75,
-                  flexDirection: { xs: "column", sm: "row" }, whiteSpace: "nowrap", fontSize: 14, fontWeight: 600, lineHeight: 1.25 }}>
-                  누적 미조치 사항
-                  <strong style={{ fontSize: 16, fontVariantNumeric: "tabular-nums" }}>{pending.count}건</strong>
-                </Box>
-                <ChevronRight size={15} aria-hidden="true" />
-              </ButtonBase>
-              <Dialog open={monthListOpen} onClose={() => setMonthListOpen(false)} fullWidth maxWidth="xs"
-                aria-labelledby="hygiene-month-list-title">
-                <DialogTitle id="hygiene-month-list-title"
-                  sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  월별 미조치 내역
-                  <IconButton size="small" aria-label="닫기" onClick={() => setMonthListOpen(false)}>
-                    <X size={20} />
-                  </IconButton>
-                </DialogTitle>
-                <DialogContent sx={{ pt: "8px !important" }}>
-                  <Box sx={{ border: "1px solid #e2e8f0", borderRadius: 2, overflow: "hidden" }}>
-                    <Box sx={{ display: "flex", justifyContent: "space-between", px: 2, py: 1,
-                      bgcolor: "#f8fafc", color: "#475569", fontSize: 13, fontWeight: 600 }}>
-                      <span>점검 연월</span><span>미조치 건수</span>
-                    </Box>
-                    {pending.months.map(([key, count]) => (
-                      <ButtonBase key={key} onClick={() => changeMonth(key, "조치필요")}
-                        sx={{ width: "100%", minHeight: 48, px: 2, gap: 1, justifyContent: "space-between",
-                          borderTop: "1px solid #e2e8f0", bgcolor: "#fff", color: "#344767", fontSize: 15,
-                          "&:hover, &.Mui-focusVisible": { bgcolor: "#eef5ff" },
-                          "&.Mui-focusVisible": { outline: "2px solid #1a73e8", outlineOffset: -2 } }}>
-                        <span>{monthLabel(key)}</span>
-                        <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1,
-                          color: "#245d9c", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-                          {count}건 <ChevronRight size={16} aria-hidden="true" />
-                        </Box>
-                      </ButtonBase>
-                    ))}
-                  </Box>
-                </DialogContent>
-              </Dialog>
-            </>
-          )}
+          {!pendingInBoard && pendingButton}
         </Box>
 
         {/* 상세 화면 전체로 이동 버튼과 카테고리 칩 (연·월·거래처 필터 왼쪽, 상단 고정) */}
@@ -678,16 +685,16 @@ function HygieneSheetTab({ onPendingCount }) {
         {/* 점검 연도·월 필터(연도에서 전체를 고르면 전체 기간) */}
         <Select size="small" displayEmpty value={filterYear}
           inputProps={{ "aria-label": "점검 연도" }}
-          MenuProps={{ PaperProps: { sx: { "& .MuiMenuItem-root": { fontSize: 16 } } } }}
-          sx={{ minWidth: 110, height: 40, "&& .MuiSelect-select": { fontSize: 16 } }}
+          MenuProps={HYGIENE_SELECT_MENU_PROPS}
+          sx={{ minWidth: 110, height: 40 }}
           onChange={(event) => changeMonth(event.target.value ? `${event.target.value}-${filterMonth || currentMonth.slice(5, 7)}` : "", "전체")}>
           <MenuItem value="">전체</MenuItem>
           {yearOptions.map((y) => <MenuItem key={y} value={y}>{y}년</MenuItem>)}
         </Select>
         <Select size="small" displayEmpty value={filterMonth} disabled={!filterYear}
           inputProps={{ "aria-label": "점검 월" }}
-          MenuProps={{ PaperProps: { sx: { "& .MuiMenuItem-root": { fontSize: 16 } } } }}
-          sx={{ minWidth: 90, height: 40, "&& .MuiSelect-select": { fontSize: 16 } }}
+          MenuProps={HYGIENE_SELECT_MENU_PROPS}
+          sx={{ minWidth: 90, height: 40 }}
           onChange={(event) => changeMonth(`${filterYear}-${event.target.value}`, "전체")}>
           {!filterYear && <MenuItem value="">전체</MenuItem>}
           {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0")).map((m) => (
@@ -785,6 +792,7 @@ function HygieneSheetTab({ onPendingCount }) {
           onDownload={handleDownload}
           isFieldMode
           savedRows={originalRows}
+          pendingAction={pendingInBoard ? pendingButton : null}
         />
       </MDBox>
 

@@ -12,6 +12,7 @@ import LoadingScreen from "layouts/loading/loadingscreen";
 import logo from "assets/images/the-full-logo4.png";
 import useElectronicPaymentSheetData from "./electronicPaymentSheetData";
 import { getWriteDocumentComponent } from "./electronicPaymentDocument";
+import { positionLabel } from "./sharedReservationData";
 import {
   DOC_KIND,
   getDocKindByType,
@@ -414,7 +415,8 @@ export default function ElectronicPaymentSheetTab() {
         String(row?.middle_type ?? "").trim() === selectedMiddleType
     );
   }, [docTypeList, selectedLargeType, selectedMiddleType]);
-  const requiredRoles = useMemo(() => {
+  // 문서 유형 기준 결재 단계 (작성자 직책 반영 전)
+  const docRequiredRoles = useMemo(() => {
     // 소모품 구매 품의서는 결재자 1명(고정)만 사용한다.
     if (isCurrentExpendableDoc) return ["payer"];
     return getRequiredRoles(
@@ -434,6 +436,18 @@ export default function ElectronicPaymentSheetTab() {
     const u = (writerList || []).find((x) => String(x.user_id) === String(writerId));
     return u?.user_name || "";
   }, [writerList, writerId]);
+
+  // 작성자가 실장(직책 4)인지 여부: 실장 문서는 팀장 단계 없이 바로 대표이사로 올라간다
+  const writerIsDirector = useMemo(() => {
+    const u = (writerList || []).find((x) => String(x.user_id) === String(writerId));
+    return Number(u?.position) === 4;
+  }, [writerList, writerId]);
+
+  // 실제 결재 단계 (실장 작성 문서는 팀장 단계 제외)
+  const requiredRoles = useMemo(
+    () => (writerIsDirector ? docRequiredRoles.filter((r) => r !== "tm") : docRequiredRoles),
+    [docRequiredRoles, writerIsDirector]
+  );
 
   // ✅ 기안일자
   const [draftDt, setDraftDt] = useState(() => dayjs().format("YYYY-MM-DDTHH:mm:ss"));
@@ -1179,6 +1193,46 @@ export default function ElectronicPaymentSheetTab() {
   const [companyTree, setCompanyTree] = useState([]);
   const [selectedPayer, setSelectedPayer] = useState({ user_id: "", user_name: "", dept: "" });
 
+  // 결재자 후보 목록: 회사 트리에서 부서별로 대표·실장·팀장·파트장(직책 0·4·1·2)만 추린다
+  const payerCandidateGroups = useMemo(
+    () =>
+      (companyTree || [])
+        .map((dept) => {
+          const deptName =
+            dept.dept_name || dept.department_name || dept.name || dept.department || "부서";
+          const users = (dept.users || dept.user_list || [])
+            .map((u) => {
+              const position = Number(u?.position ?? u?.pos ?? u?.rank);
+              return {
+                user_id: String(u.user_id ?? u.id ?? ""),
+                user_name: String(u.user_name ?? u.name ?? ""),
+                position,
+                position_text: String(u.position_name ?? u.rank_name ?? "") || positionLabel(position),
+              };
+            })
+            .filter(
+              (u) =>
+                u.user_id &&
+                u.user_name &&
+                Number.isFinite(u.position) &&
+                (u.position <= 2 || u.position === 4)
+            );
+          return { deptName, users };
+        })
+        .filter((group) => group.users.length > 0),
+    [companyTree]
+  );
+
+  // 현재 선택한 결재자의 직책·부서 정보 (선택 표시 영역용)
+  const selectedPayerInfo = useMemo(() => {
+    if (!selectedPayer.user_id) return null;
+    for (const group of payerCandidateGroups) {
+      const found = group.users.find((u) => u.user_id === selectedPayer.user_id);
+      if (found) return { ...found, deptName: group.deptName };
+    }
+    return { user_name: selectedPayer.user_name, position_text: "", deptName: selectedPayer.dept };
+  }, [payerCandidateGroups, selectedPayer]);
+
   const openApprovalModal = async () => {
     if (!docType) {
       Swal.fire({ title: "확인", text: "소분류를 먼저 선택해주세요.", icon: "info" });
@@ -1612,11 +1666,14 @@ export default function ElectronicPaymentSheetTab() {
   const needTM = requiredRoles.includes("tm");
   const needPayer = needPayerStep;
   const needCeo = requiredRoles.includes("ceo");
-  // 결재 칸은 왼쪽부터 채워 보이도록 재배치한다.
-  // - 팀장이 없고 결재자만 있으면 결재자를 팀장 칸으로 당긴다.
-  // - 결재자가 없고 대표만 있으면 대표를 결재자 칸으로 당긴다.
-  const movePayerToTmSlot = !needTM && needPayer;
-  const moveCeoToPayerSlot = !needPayer && needCeo;
+  // 결재 칸은 필요한 단계만 팀장 -> 결재자 -> 대표이사 순으로 왼쪽부터 채운다.
+  // (예: 실장 문서는 담당 옆에 바로 대표이사)
+  const approvalSlots = [
+    needTM && { label: "팀장", userName: approvalLine.tm_user_name },
+    needPayer && { label: "결재자", userName: approvalLine.payer_user_name },
+    needCeo && { label: "대표이사", userName: approvalLine.ceo_user_name },
+  ].filter(Boolean);
+  const approvalSlotList = [0, 1, 2].map((i) => approvalSlots[i] || null);
 
   const renderRoleCell = ({ need, userName, width, hideWhenNotNeed }) => {
     // ✅ 대표처럼 "칸은 유지 + 내용만 숨김" 옵션
@@ -1894,36 +1951,15 @@ export default function ElectronicPaymentSheetTab() {
                   </td>
 
                   <td style={{ ...thCell, width: "23%" }}>담당</td>
-                  <td
-                    style={{
-                      ...thCell,
-                      width: "23%",
-                      ...(needTM || movePayerToTmSlot ? {} : { visibility: "hidden" }),
-                    }}
-                  >
-                    {movePayerToTmSlot ? "결재자" : "팀장"}
-                  </td>
-                  <td
-                    style={{
-                      ...thCell,
-                      width: "23%",
-                      ...((needPayer && !movePayerToTmSlot) || moveCeoToPayerSlot
-                        ? {}
-                        : { visibility: "hidden" }),
-                    }}
-                  >
-                    {moveCeoToPayerSlot ? "대표이사" : "결재자"}
-                  </td>
-                  {/* 대표는 position===0일 때만 "표시" */}
-                  <td
-                    style={{
-                      ...thCell,
-                      width: "23%",
-                      ...(needCeo && !moveCeoToPayerSlot ? {} : { visibility: "hidden" }),
-                    }}
-                  >
-                    대표이사
-                  </td>
+                  {/* 결재 단계 제목 (필요 없는 칸은 자리만 유지) */}
+                  {approvalSlotList.map((slot, i) => (
+                    <td
+                      key={`approval-head-${i}`}
+                      style={{ ...thCell, width: "23%", ...(slot ? {} : { visibility: "hidden" }) }}
+                    >
+                      {slot ? slot.label : "-"}
+                    </td>
+                  ))}
                 </tr>
 
                 <tr>
@@ -1932,33 +1968,17 @@ export default function ElectronicPaymentSheetTab() {
                     <Stamp name={writerName || "작성자"} />
                   </td>
 
-                  {/* 팀장 */}
-                  {renderRoleCell({
-                    need: needTM || movePayerToTmSlot,
-                    userName: movePayerToTmSlot
-                      ? approvalLine.payer_user_name
-                      : approvalLine.tm_user_name,
-                    width: "23%",
-                    hideWhenNotNeed: true,
-                  })}
-
-                  {/* 부서장(처리부서 팀장) */}
-                  {renderRoleCell({
-                    need: (needPayer && !movePayerToTmSlot) || moveCeoToPayerSlot,
-                    userName: moveCeoToPayerSlot
-                      ? approvalLine.ceo_user_name
-                      : approvalLine.payer_user_name,
-                    width: "23%",
-                    hideWhenNotNeed: true,
-                  })}
-
-                  {/* 대표: position===0일 때만 "보이게" (칸은 유지) */}
-                  {renderRoleCell({
-                    need: needCeo && !moveCeoToPayerSlot, // ✅ 필요 시 마지막 칸에만 표시
-                    userName: approvalLine.ceo_user_name,
-                    width: "23%",
-                    hideWhenNotNeed: true, // ✅ 내용 숨김 옵션
-                  })}
+                  {/* 결재 단계 도장 */}
+                  {approvalSlotList.map((slot, i) => (
+                    <React.Fragment key={`approval-cell-${i}`}>
+                      {renderRoleCell({
+                        need: !!slot,
+                        userName: slot?.userName,
+                        width: "23%",
+                        hideWhenNotNeed: true,
+                      })}
+                    </React.Fragment>
+                  ))}
                 </tr>
               </tbody>
             </table>
@@ -1969,102 +1989,120 @@ export default function ElectronicPaymentSheetTab() {
         {openLineModal && (
           <Modal open={openLineModal} onClose={() => setOpenLineModal(false)}>
             <Box sx={modalSx(isMobile)}>
-              <MDBox sx={{ fontWeight: 800, mb: 1 }}>결재라인 추가 (결재자 선택)</MDBox>
+              {/* 모달 상단 제목 영역 */}
+              <MDBox sx={{ mb: 2 }}>
+                <MDBox sx={{ fontSize: 18, fontWeight: 800, color: "#1f2937" }}>결재라인 추가</MDBox>
+                <MDBox sx={{ mt: 0.5, fontSize: 13, color: "#6b7280" }}>
+                  결재자를 한 명 선택하세요.
+                </MDBox>
+              </MDBox>
 
-              <MDBox sx={{ display: "flex", gap: 2, flexDirection: isMobile ? "column" : "row" }}>
-                {/* 왼쪽: 현재 선택 */}
-                <MDBox sx={{ flex: 1, border: "1px solid #ddd", borderRadius: 2, p: 1 }}>
-                  <MDBox sx={{ fontWeight: 700, mb: 1 }}>payer_user</MDBox>
-                  <MDBox sx={{ fontSize: 13 }}>
-                    {selectedPayer.user_name ? (
-                      <>
-                        <span style={{ fontWeight: 700 }}>{selectedPayer.user_name}</span>
-                        <span style={{ marginLeft: 8, color: "#666" }}>
-                          ({selectedPayer.user_id})
-                        </span>
-                      </>
-                    ) : (
-                      "선택 없음"
+              {/* 선택한 결재자 표시 영역 */}
+              <MDBox
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  minHeight: 48,
+                  px: 2,
+                  mb: 1.5,
+                  borderRadius: 2,
+                  border: `1px solid ${selectedPayerInfo ? "#c9d9ee" : "#e5e7eb"}`,
+                  background: selectedPayerInfo ? "#eef4fb" : "#f7f7f7",
+                }}
+              >
+                <MDBox sx={{ fontSize: 12, fontWeight: 700, color: "#6b7280", flexShrink: 0 }}>
+                  선택한 결재자
+                </MDBox>
+                {selectedPayerInfo ? (
+                  <MDBox sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+                    <MDBox sx={{ fontSize: 15, fontWeight: 800, color: "#1f4e79" }}>
+                      {selectedPayerInfo.user_name}
+                    </MDBox>
+                    {selectedPayerInfo.position_text && (
+                      <MDBox sx={payerBadgeSx(true)}>{selectedPayerInfo.position_text}</MDBox>
+                    )}
+                    {selectedPayerInfo.deptName && (
+                      <MDBox sx={{ fontSize: 12, color: "#6b7280" }}>
+                        {selectedPayerInfo.deptName}
+                      </MDBox>
                     )}
                   </MDBox>
-                  <MDBox sx={{ mt: 1, color: "#666", fontSize: 12 }}>
-                    * 모든 문서에서 결재자를 추가할 수 있고, position 2는 결재자 지정이 필수입니다.
+                ) : (
+                  <MDBox sx={{ fontSize: 13, color: "#9ca3af" }}>아직 선택하지 않았습니다</MDBox>
+                )}
+              </MDBox>
+
+              {/* 부서별 결재자 후보 목록 영역 */}
+              <MDBox
+                sx={{
+                  maxHeight: 380,
+                  overflowY: "auto",
+                  border: "1px solid #e5e7eb",
+                  borderRadius: 2,
+                  p: 1.5,
+                }}
+              >
+                {payerCandidateGroups.length === 0 && (
+                  <MDBox sx={{ py: 4, textAlign: "center", fontSize: 13, color: "#9ca3af" }}>
+                    선택할 수 있는 결재자가 없습니다
                   </MDBox>
-                </MDBox>
-
-                {/* 오른쪽: 트리(간단 구현) */}
-                <MDBox
-                  sx={{
-                    flex: 2,
-                    border: "1px solid #ddd",
-                    borderRadius: 2,
-                    p: 1,
-                    maxHeight: 360,
-                    overflowY: "auto",
-                  }}
-                >
-                  {(companyTree || []).map((dept, i) => {
-                    const deptName =
-                      dept.dept_name ||
-                      dept.department_name ||
-                      dept.name ||
-                      dept.department ||
-                      "부서";
-                    const users = dept.users || dept.user_list || [];
-                    const eligibleUsers = (users || []).filter((u) => {
-                      const positionValue = Number(u?.position ?? u?.pos ?? u?.rank);
-                      return Number.isFinite(positionValue) && positionValue <= 2;
-                    });
-                    if (eligibleUsers.length === 0) return null;
-                    return (
-                      <MDBox key={i} sx={{ mb: 1.5 }}>
-                        <MDBox sx={{ fontWeight: 800, color: "#1f4e79", mb: 0.5 }}>
-                          {deptName}
-                        </MDBox>
-                        <MDBox sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
-                          {eligibleUsers.map((u, idx) => {
-                            const uid = String(u.user_id ?? u.id ?? "");
-                            const uname = String(u.user_name ?? u.name ?? "");
-                            const posName = String(u.position_name ?? u.rank_name ?? "");
-                            if (!uid || !uname) return null;
-
-                            return (
-                              <MDBox
-                                key={idx}
-                                onClick={() =>
-                                  setSelectedPayer({
-                                    user_id: uid,
-                                    user_name: uname,
-                                    dept: deptName,
-                                  })
-                                }
-                                sx={{
-                                  cursor: "pointer",
-                                  p: "6px 8px",
-                                  borderRadius: 1.5,
-                                  border:
-                                    selectedPayer.user_id === uid
-                                      ? "1px solid #1f4e79"
-                                      : "1px solid transparent",
-                                  background: selectedPayer.user_id === uid ? "#e9f0fb" : "#f8f8f8",
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "center",
-                                }}
-                              >
-                                <span style={{ fontWeight: 700 }}>{uname}</span>
-                                <span style={{ color: "#666", fontSize: 12 }}>
-                                  {posName || ""} {posName ? "· " : ""}
-                                  {uid}
-                                </span>
-                              </MDBox>
-                            );
-                          })}
-                        </MDBox>
-                      </MDBox>
-                    );
-                  })}
-                </MDBox>
+                )}
+                {payerCandidateGroups.map((group) => (
+                  <MDBox key={group.deptName} sx={{ "&:not(:last-of-type)": { mb: 2 } }}>
+                    {/* 부서명 머리글 */}
+                    <MDBox sx={{ fontSize: 12, fontWeight: 700, color: "#6b7280", mb: 0.75, pl: 0.5 }}>
+                      {group.deptName}
+                    </MDBox>
+                    {/* 부서 소속 결재자 카드 목록 */}
+                    <MDBox
+                      sx={{
+                        display: "grid",
+                        gridTemplateColumns: isMobile ? "1fr" : "repeat(2, 1fr)",
+                        gap: 0.75,
+                      }}
+                    >
+                      {group.users.map((u) => {
+                        const isSelected = selectedPayer.user_id === u.user_id;
+                        return (
+                          <MDBox
+                            key={u.user_id}
+                            onClick={() =>
+                              setSelectedPayer({
+                                user_id: u.user_id,
+                                user_name: u.user_name,
+                                dept: group.deptName,
+                              })
+                            }
+                            sx={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              height: 44,
+                              px: 1.5,
+                              cursor: "pointer",
+                              borderRadius: 1.5,
+                              border: `1px solid ${isSelected ? "#1f4e79" : "#e5e7eb"}`,
+                              background: isSelected ? "#eef4fb" : "#fff",
+                              transition: "background 0.15s, border-color 0.15s",
+                              "&:hover": {
+                                background: isSelected ? "#eef4fb" : "#f7f9fc",
+                                borderColor: isSelected ? "#1f4e79" : "#c9d9ee",
+                              },
+                            }}
+                          >
+                            <MDBox sx={{ fontSize: 14, fontWeight: 700, color: "#1f2937" }}>
+                              {u.user_name}
+                            </MDBox>
+                            {u.position_text && (
+                              <MDBox sx={payerBadgeSx(isSelected)}>{u.position_text}</MDBox>
+                            )}
+                          </MDBox>
+                        );
+                      })}
+                    </MDBox>
+                  </MDBox>
+                ))}
               </MDBox>
 
               <MDBox sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 2 }}>
@@ -2318,11 +2356,27 @@ const modalSx = (isMobile) => ({
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
-  width: isMobile ? "92vw" : 900,
+  width: isMobile ? "92vw" : 640,
   backgroundColor: "#fff",
   borderRadius: 12,
   boxShadow: 24,
-  padding: 16,
+  padding: 24,
+});
+
+// 결재자 직책 배지 스타일 (선택된 결재자는 진한 남색)
+const payerBadgeSx = (active) => ({
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  height: 22,
+  px: 1,
+  borderRadius: 11,
+  fontSize: 12,
+  fontWeight: 700,
+  lineHeight: 1,
+  flexShrink: 0,
+  color: active ? "#fff" : "#4b5563",
+  background: active ? "#1f4e79" : "#f1f3f5",
 });
 
 const sheetWrapSx = (isMobile) => ({

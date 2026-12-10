@@ -38,6 +38,34 @@ body {
   padding-right: 0 !important;
 }
 
+/* 기본 <select> 셀렉트 박스 공통 모양: MUI 셀렉트와 같은 아래 삼각형(오른쪽 가운데)과 13px 글자 */
+select:not([multiple]) {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 5' fill='%237b809a' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h10L5 5z'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 10px 5px !important;
+  padding-right: 28px !important;
+  font-size: 13px !important;
+}
+
+/* 기본 <select> 목록이 열려 있으면 위 삼각형으로 바꿈 */
+select:not([multiple]):open {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 5' fill='%237b809a' shape-rendering='crispEdges'%3E%3Cpath d='M0 5h10L5 0z'/%3E%3C/svg%3E") !important;
+}
+
+/* MUI 셀렉트 native 모드(SelectProps native)는 진짜 <select>라 위 삼각형이 이미 붙으므로 MUI 아이콘은 숨김 */
+.MuiNativeSelect-icon {
+  display: none !important;
+}
+
+/* MUI 셀렉트를 펼쳤을 때 나오는 목록 글자 크기 (셀렉트 박스와 같은 13px, 일반 메뉴는 role="menu"라 제외) */
+.MuiMenu-list[role="listbox"] .MuiMenuItem-root {
+  font-size: 13px !important;
+}
+
 /* iOS Safari는 포커스되는 input/select/textarea의 글자 크기가 16px 미만이면
    자동으로 화면을 확대하고, SPA 특성상 다른 화면으로 이동해도 그 확대 상태가
    풀리지 않는다(대시보드가 확대되어 보이는 원인). 모바일 폭에서는 16px 미만

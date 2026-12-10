@@ -28,6 +28,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Coffee,
+  Download,
   Gauge,
   Plus,
   Settings,
@@ -36,6 +37,7 @@ import {
   X,
 } from "lucide-react";
 import api from "api/api";
+import SelectArrowIcon from "components/SelectArrowIcon";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -45,9 +47,11 @@ import "dayjs/locale/ko";
 import { LockedSwal as Swal } from "utils/swalLoading";
 import { PhotoThumb, compressImageFile } from "utils/HygieneCardBoard";
 import PreviewOverlay from "utils/PreviewOverlay";
+import { downloadDriveLogExcel } from "utils/sharedDriveLogExcel";
 import { API_BASE_URL } from "config";
 import {
   SHARED_CATEGORY_LABEL,
+  buildDriveLogRows,
   buildResources,
   canManageShared,
   driveKm,
@@ -95,7 +99,12 @@ const PRIMARY_SX = {
   boxShadow: "none",
   "&:hover": { backgroundColor: "#1765cc", boxShadow: "0 2px 6px rgba(26,115,232,0.3)" },
 };
-const SELECT_SX = { height: 37, fontSize: 13, backgroundColor: "#fff", borderRadius: "8px" };
+const SELECT_SX = {
+  height: 37,
+  fontSize: 13,
+  backgroundColor: "#fff",
+  borderRadius: "8px",
+};
 // 운행일지 km 입력칸 이름
 const KM_FIELDS = ["before_km", "after_km", "commute_km", "business_km"];
 // 운행일지 비용(원) 입력칸 이름: 유류비·통행료·기타비용
@@ -255,6 +264,8 @@ function SharedReservationTab() {
   const [lastKm, setLastKm] = useState(null);
   // 계기판 사진 크게 보기 창에 띄울 사진 (null이면 닫힘)
   const [previewPhoto, setPreviewPhoto] = useState(null);
+  // 차량운행일지 다운로드 창의 차량·기간 입력 (null이면 닫힘, loading은 엑셀 만드는 동안)
+  const [driveLog, setDriveLog] = useState(null);
 
   const days = useMemo(() => weekDays(baseDate), [baseDate]);
   const today = dayjs().format("YYYY-MM-DD");
@@ -516,6 +527,62 @@ function SharedReservationTab() {
       textColor: CATEGORY_STYLE[r.resource_type]?.main,
       extendedProps: { row: r },
     }));
+
+  // 차량운행일지 창을 여는 함수: 차량은 비워 두고 기간은 지금 보고 있는 기간으로 채운다
+  const openDriveLog = () =>
+    setDriveLog({
+      car: "",
+      from: range?.from || today,
+      to: range?.to || today,
+      order: "desc",
+      loading: false,
+    });
+
+  // 선택한 차량·기간의 운행일지를 조회해 운행기록부 엑셀(.xlsx)로 내려받는 함수
+  const downloadDriveLog = async () => {
+    if (!driveLog.car) return Swal.fire("차량운행일지", "차량을 선택해 주세요.", "info");
+    if (!driveLog.from || !driveLog.to || driveLog.from > driveLog.to)
+      return Swal.fire("차량운행일지", "기간을 확인해 주세요.", "info");
+    setDriveLog((d) => ({ ...d, loading: true }));
+    try {
+      const res = await api.get("/HeadOffice/SharedReservationList", {
+        params: { from_dt: driveLog.from, to_dt: driveLog.to },
+      });
+      const list = Array.isArray(res.data) ? res.data : [];
+      const { rows, totals } = buildDriveLogRows(
+        list,
+        driveLog.car,
+        driveLog.from,
+        driveLog.to,
+        driveLog.order
+      );
+      if (rows.length === 0)
+        return Swal.fire(
+          "차량운행일지",
+          "해당 기간에 주행 후 km가 입력된 운행일지가 없습니다.",
+          "info"
+        );
+      // 차종은 법인차량 목록 이름에서 차량번호를 뺀 나머지 문구
+      const car = cars.find((c) => c.car_number === driveLog.car);
+      const carType = car
+        ? String(car.full_name || "")
+            .replace(driveLog.car, "")
+            .trim()
+        : "";
+      await downloadDriveLogExcel({
+        rows,
+        totals,
+        carNumber: driveLog.car,
+        carType,
+        from: driveLog.from,
+        to: driveLog.to,
+      });
+      setDriveLog(null);
+    } catch (e) {
+      Swal.fire("차량운행일지", "엑셀 생성 중 오류가 발생했습니다.", "error");
+      setDriveLog((d) => (d ? { ...d, loading: false } : d));
+    }
+  };
 
   // 공유물 관리 모달을 여는 함수: 저장된 회의실·휴게실 목록을 다시 조회해 복사본으로 편집
   // (조회에 실패하면 빈 목록으로 열리지 않게 막는다. 빈 목록에서 다시 입력하면 같은 공유물이 새로 등록됨)
@@ -940,36 +1007,44 @@ function SharedReservationTab() {
           </Box>
 
           <Box sx={{ justifySelf: "end", display: "flex", alignItems: "center", gap: 1 }}>
-            {/* 분류 필터: 전체 / 법인차량 / 회의실 / 휴게실 */}
-            <ToggleButtonGroup
-              exclusive
+            {/* 분류 필터 셀렉트 박스: 전체 / 법인차량 / 회의실 / 휴게실 */}
+            <Select
               size="small"
+              IconComponent={SelectArrowIcon}
               value={category}
-              onChange={(_, v) => v && setCategory(v)}
+              onChange={(e) => setCategory(e.target.value)}
               sx={{
-                "& .MuiToggleButton-root": {
-                  height: 40,
-                  px: 1.5,
-                  gap: 0.75,
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: SUB_TEXT,
-                  borderColor: LINE,
-                },
-                "& .MuiToggleButton-root.Mui-selected": { color: TEXT, backgroundColor: HEAD_BG },
+                minWidth: 120,
+                height: 40,
+                fontSize: 13,
+                fontWeight: 700,
+                color: TEXT,
+                backgroundColor: "#fff",
               }}
             >
-              <ToggleButton value="ALL">전체</ToggleButton>
-              {Object.entries(CATEGORY_STYLE).map(([code, { main }]) => (
-                <ToggleButton key={code} value={code}>
-                  <Box
-                    component="span"
-                    sx={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: main }}
-                  />
+              <MenuItem value="ALL">전체</MenuItem>
+              {Object.keys(CATEGORY_STYLE).map((code) => (
+                <MenuItem key={code} value={code}>
                   {SHARED_CATEGORY_LABEL[code]}
-                </ToggleButton>
+                </MenuItem>
               ))}
-            </ToggleButtonGroup>
+            </Select>
+
+            {/* 차량운행일지 엑셀 다운로드 버튼 (공유물 관리 왼쪽) */}
+            <Button
+              variant="contained"
+              sx={{
+                ...BUTTON_SX,
+                gap: 0.75,
+                color: "#fff",
+                backgroundColor: ACCENT,
+                "&:hover": { backgroundColor: "#1765cc" },
+              }}
+              onClick={openDriveLog}
+            >
+              <Download size={16} />
+              차량운행일지
+            </Button>
 
             {/* 공유물 관리 버튼 (개발팀·팀장급 이상) */}
             {canManage && (
@@ -1217,6 +1292,91 @@ function SharedReservationTab() {
           </Box>
         )}
 
+        {/* 차량운행일지 창: 차량과 기간을 골라 운행기록부 엑셀 파일을 내려받는다 */}
+        <Dialog
+          open={Boolean(driveLog)}
+          onClose={() => setDriveLog(null)}
+          maxWidth="sm"
+          fullWidth
+          PaperProps={{ sx: { borderRadius: "14px" } }}
+        >
+          {driveLog && (
+            <>
+              <DialogHeader title="차량운행일지" onClose={() => setDriveLog(null)} />
+              <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+                {/* 차량 선택 칸: 날짜 칸과 같은 높이(40px) */}
+                <FormRow label="차량">
+                  <Select
+                    size="small"
+                    fullWidth
+                    IconComponent={SelectArrowIcon}
+                    value={driveLog.car}
+                    onChange={(e) => setDriveLog((d) => ({ ...d, car: e.target.value }))}
+                    displayEmpty
+                    sx={{ height: 40 }}
+                  >
+                    <MenuItem value="">차량 선택</MenuItem>
+                    {cars.map((c) => (
+                      <MenuItem key={c.car_number} value={c.car_number}>
+                        {c.full_name || c.car_number}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormRow>
+                {/* 기간 칸: 시작일 ~ 종료일을 같은 너비·높이로 나란히 배치 */}
+                {/* 정렬 칸: 기본 내림차순(최근 운행이 위), 오름차순으로 바꿀 수 있음 */}
+                <FormRow label="정렬">
+                  <Select
+                    size="small"
+                    fullWidth
+                    IconComponent={SelectArrowIcon}
+                    value={driveLog.order}
+                    onChange={(e) => setDriveLog((d) => ({ ...d, order: e.target.value }))}
+                    sx={{ height: 40 }}
+                  >
+                    <MenuItem value="desc">내림차순 (최근 날짜 위)</MenuItem>
+                    <MenuItem value="asc">오름차순 (오래된 날짜 위)</MenuItem>
+                  </Select>
+                </FormRow>
+                <FormRow label="기간">
+                  <Box sx={{ flex: 1, display: "flex", alignItems: "center", gap: 1 }}>
+                    <TextField
+                      type="date"
+                      size="small"
+                      fullWidth
+                      value={driveLog.from}
+                      onChange={(e) => setDriveLog((d) => ({ ...d, from: e.target.value }))}
+                      sx={{ "& .MuiInputBase-root": { height: 40, fontSize: 14 } }}
+                    />
+                    <Typography sx={{ fontSize: 13, color: SUB_TEXT, flexShrink: 0 }}>~</Typography>
+                    <TextField
+                      type="date"
+                      size="small"
+                      fullWidth
+                      value={driveLog.to}
+                      onChange={(e) => setDriveLog((d) => ({ ...d, to: e.target.value }))}
+                      sx={{ "& .MuiInputBase-root": { height: 40, fontSize: 14 } }}
+                    />
+                  </Box>
+                </FormRow>
+              </DialogContent>
+              <DialogActions sx={{ px: 2, py: 1.5, gap: 1 }}>
+                <Button variant="outlined" sx={BUTTON_SX} onClick={() => setDriveLog(null)}>
+                  취소
+                </Button>
+                <Button
+                  variant="contained"
+                  sx={PRIMARY_SX}
+                  disabled={driveLog.loading}
+                  onClick={downloadDriveLog}
+                >
+                  {driveLog.loading ? "만드는 중..." : "엑셀 다운로드"}
+                </Button>
+              </DialogActions>
+            </>
+          )}
+        </Dialog>
+
         {/* 공유물 관리 모달: 회의실·휴게실 이름·분류 수정, 추가, 삭제 (위에서부터 표시 순서) */}
         <Dialog
           open={Boolean(placeRows)}
@@ -1241,6 +1401,7 @@ function SharedReservationTab() {
                         sx={{ display: "flex", alignItems: "center", gap: 1 }}
                       >
                         <Select
+                          IconComponent={SelectArrowIcon}
                           value={row.resource_type}
                           onChange={setPlaceField(idx, "resource_type")}
                           sx={{ ...SELECT_SX, width: 110 }}
@@ -1314,6 +1475,7 @@ function SharedReservationTab() {
                     </Typography>
                   ) : (
                     <Select
+                      IconComponent={SelectArrowIcon}
                       value={form.resource_key ? `${form.resource_type}|${form.resource_key}` : ""}
                       displayEmpty
                       onChange={(e) => {
@@ -1516,14 +1678,25 @@ function SharedReservationTab() {
                     />
                   </FormRow>
                 </FormPair>
-                <FormRow label="방문지">
-                  <TextField
-                    {...inputProps}
-                    value={logForm.visit_place || ""}
-                    onChange={setLogField("visit_place")}
-                    disabled={!logCanEdit}
-                  />
-                </FormRow>
+                {/* 출발지·도착지: 운행일지 양식의 출발·도착 칸과 같은 순서 */}
+                <FormPair>
+                  <FormRow label="출발지">
+                    <TextField
+                      {...inputProps}
+                      value={logForm.origin_place || ""}
+                      onChange={setLogField("origin_place")}
+                      disabled={!logCanEdit}
+                    />
+                  </FormRow>
+                  <FormRow label="도착지">
+                    <TextField
+                      {...inputProps}
+                      value={logForm.dest_place || ""}
+                      onChange={setLogField("dest_place")}
+                      disabled={!logCanEdit}
+                    />
+                  </FormRow>
+                </FormPair>
                 <FormPair>
                   <FormRow label="출퇴근용">{kmInput("commute_km")}</FormRow>
                   <FormRow label="일반 업무용">{kmInput("business_km")}</FormRow>

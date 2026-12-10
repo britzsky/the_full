@@ -12,6 +12,7 @@ import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import MDButton from "components/MDButton";
 import { API_BASE_URL } from "config";
 import { KoreanDateField } from "components/KoreanDateInput";
+import allDoneImage from "assets/images/hygiene-all-done.png";
 
 // 상태 필터 탭 목록
 const FILTER_TABS = ["전체", "조치필요", "조치완료", "점검완료", "미점검"];
@@ -93,6 +94,13 @@ export function getHygienePendingSummary(rows, today = new Date()) {
   }
   return { count, months: [...byMonth].sort(([a], [b]) => a.localeCompare(b)) };
 }
+
+// 위생점검 연·월 셀렉트 목록 (테마의 목록 항목 최소 폭 160px을 풀어 셀렉트 박스 폭에 맞춤)
+export const HYGIENE_SELECT_MENU_PROPS = { PaperProps: { sx: { "& .MuiMenuItem-root": { minWidth: "auto" } } } };
+
+// 화면에 조치 안 된 항목(점검 기록 행 제외)이 하나라도 있는지 여부 (현장 화면 상단 버튼 위치 판단에 사용)
+export const hasUndoneHygieneItem = (rows) =>
+  (rows || []).some((row) => row.inspection_yn !== "Y" && !isItemDone(row));
 
 // 조치 항목이 없으면 본사의 월별 점검 기록으로 상태를 판정합니다.
 const getStatus = (items, inspected) => {
@@ -427,7 +435,12 @@ function HygieneCardBoard({
   isFieldMode = false,
   // 마지막 조회·저장 상태 행 (rows와 같은 인덱스, 현장 상세 정렬의 조치 여부 판단 기준)
   savedRows = [],
+  // 조치할 항목이 없을 때 안내 카드 대신 보여줄 누적 미조치 버튼 (현장 화면 전용)
+  pendingAction = null,
 }) {
+  // 조치할 항목이 없을 때 접어 둔 요약 카드 목록 펼침 여부
+  const [cardsExpanded, setCardsExpanded] = useState(false);
+
   // 카테고리별 항목 목록과 화면 표시 카테고리
   const { itemsByKey, categories, inspectedKeys } = useMemo(() => groupRowsByCategory(rows, categoryList), [rows, categoryList]);
 
@@ -700,6 +713,14 @@ function HygieneCardBoard({
     })
     .sort((a, b) => (STATUS_ORDER[statusMap[a.category_key]] ?? 9) - (STATUS_ORDER[statusMap[b.category_key]] ?? 9));
 
+  // 전체 보기에서 조치 필요 카테고리가 하나도 없으면 안내 카드를 보여주고 요약 카드는 접어 둠
+  const noActionNeeded = statusFilter === "전체" && !visibleCategories.some((c) => statusMap[c.category_key] === "조치필요");
+  const allClear = noActionNeeded && visibleCategories.length > 0;
+  // 이번 화면엔 조치할 게 없지만 다른 달 누적 미조치가 있으면 안내 카드 자리에 누적 미조치 버튼 표시
+  const showPendingAction = noActionNeeded && Boolean(pendingAction);
+  const uninspectedCount = visibleCategories.filter((c) => statusMap[c.category_key] === "미점검").length;
+  const inspectedCount = visibleCategories.length - uninspectedCount;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingBottom: 24 }}>
       {/* 상태 필터 탭, 점검 항목 개수, 카테고리 편집 버튼 영역 */}
@@ -727,8 +748,75 @@ function HygieneCardBoard({
         </div>
       </div>
 
+      {/* 누적 미조치 안내 카드 (이번 화면엔 조치할 게 없지만 다른 달 미조치가 남았을 때) */}
+      {showPendingAction && (
+        <div
+          style={{
+            ...cardStyle,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 10,
+            padding: "20px",
+          }}
+        >
+          <div style={{ fontSize: 14, color: "#586675" }}>선택한 기간에는 조치할 항목이 없지만, 다른 달에 미조치 사항이 남아 있어요.</div>
+          {/* 버튼이 카드 폭만큼 늘어나지 않도록 가로 배치 영역으로 감쌈 */}
+          <div style={{ display: "flex" }}>{pendingAction}</div>
+        </div>
+      )}
+
+      {/* 조치할 항목 없음 안내 카드 (전체 보기에서 조치 필요 카테고리가 없을 때) */}
+      {allClear && !showPendingAction && (
+        <div
+          style={{
+            ...cardStyle,
+            backgroundColor: "#f7faf6",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 16,
+            padding: "16px 20px",
+          }}
+        >
+          <img src={allDoneImage} alt="조치할 항목 없음" style={{ width: isMobile ? 110 : 150, height: "auto" }} />
+          <div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: "#1f3a2b" }}>조치할 항목이 없어요!</div>
+            <div style={{ marginTop: 6, fontSize: 12, color: "#586675" }}>
+              {uninspectedCount > 0 ? `점검 완료가 필요한 항목 ${uninspectedCount}개` : "모든 항목 점검 완료"}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 요약 카드 목록 펼치기·접기 바 (점검 항목·점검 완료·미점검 개수) */}
+      {allClear && (
+        <div
+          style={{
+            ...cardStyle,
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "8px 12px",
+            fontSize: 13,
+            color: "#344767",
+          }}
+        >
+          <span>
+            점검 항목 <b>{visibleCategories.length}</b>개
+          </span>
+          <Badge label={`점검 완료 ${inspectedCount}`} {...STATUS_TONE["조치완료"]} />
+          <Badge label={`미점검 ${uninspectedCount}`} {...STATUS_TONE["미점검"]} />
+          <span style={{ flex: 1 }} />
+          <MDButton variant="outlined" color="dark" size="small" onClick={() => setCardsExpanded((v) => !v)} sx={buttonSx}>
+            {cardsExpanded ? "접기 ▴" : "펼치기 ▾"}
+          </MDButton>
+        </div>
+      )}
+
       {/* 카테고리별 요약 카드 목록 (클릭 시 상세 화면 이동) */}
-      {visibleCategories.length === 0 ? (
+      {allClear && !cardsExpanded ? null : visibleCategories.length === 0 ? (
         <div style={{ ...cardStyle, padding: 20, textAlign: "center", fontSize: 13, color: "#7b809a" }}>
           {statusFilter} 항목이 없습니다.
         </div>
@@ -736,7 +824,11 @@ function HygieneCardBoard({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fill, minmax(300px, 1fr))",
+            // 전체 보기는 화면 폭에 맞춰 왼쪽부터 채우고, 상태 필터로 일부만 볼 때는 카드를 가운데로 모음
+            gridTemplateColumns: isMobile
+              ? "repeat(2, minmax(0, 1fr))"
+              : statusFilter === "전체" ? "repeat(auto-fill, minmax(300px, 1fr))" : "repeat(auto-fit, minmax(300px, 340px))",
+            justifyContent: !isMobile && statusFilter !== "전체" ? "center" : undefined,
             gap: 10,
           }}
         >

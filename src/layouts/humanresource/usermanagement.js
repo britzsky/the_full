@@ -23,7 +23,7 @@ const POSITION_LABELS = {
   1: "팀장",
   2: "파트장",
   3: "매니저",
-  // 4: "매니저",
+  4: "실장",
   // 5: "매니저",
   // 6: "매니저",
   // 7: "매니저",
@@ -41,7 +41,7 @@ const DEPT_LABELS = {
   6: "개발팀",
   7: "현장",
   8: "급식사업부",
-  9: "기획팀",
+  9: "경영지원부",
   10: "콘텐츠전략팀",
 };
 
@@ -50,10 +50,10 @@ const HQ_DEPARTMENT_OPTIONS = Object.entries(DEPT_LABELS)
   .map(([value, label]) => ({ value: String(value), label }));
 
 const POSITION_OPTIONS = [
+  { value: "4", label: "실장" },
   { value: "1", label: "팀장" },
   { value: "2", label: "파트장" },
   { value: "3", label: "매니저" },
-  // { value: "4", label: "매니저" },
   // { value: "5", label: "매니저" },
   // { value: "6", label: "매니저" },
   // { value: "7", label: "매니저" },
@@ -61,7 +61,7 @@ const POSITION_OPTIONS = [
 ];
 
 const HQ_POSITION_OPTIONS = POSITION_OPTIONS.filter((option) =>
-  ["1", "2", "3"].includes(option.value)
+  ["4", "1", "2", "3"].includes(option.value)
 );
 const ACCOUNT_POSITION_OPTIONS = POSITION_OPTIONS.filter((option) => option.value === "8");
 
@@ -669,9 +669,6 @@ function UserManagement({ embedded = false }) {
       alignItems: "center",
       justifyContent: "center",
       margin: 0,
-    },
-    "& .MuiSelect-icon": {
-      display: "none",
     },
   };
 

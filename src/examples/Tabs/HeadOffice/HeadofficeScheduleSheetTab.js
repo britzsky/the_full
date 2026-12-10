@@ -98,7 +98,7 @@ const TYPE_OPTIONS_DEVELOPMENT = [
   { value: "13", label: "오후반차" },
 ];
 
-// 기획팀 일정 구분 옵션
+// 경영지원부 일정 구분 옵션
 const TYPE_OPTIONS_PLANNING = [
   { value: "1", label: "행사" },
   { value: "2", label: "위생" },
@@ -115,7 +115,7 @@ const TYPE_OPTIONS_PLANNING = [
   { value: "13", label: "오후반차" },
 ];
 
-// 팀 구분 옵션 (ceo / accounting / hr / operate / business / catering / development / planning)
+// 팀 구분 옵션 (ceo / accounting / hr / operate / business / catering / development / planning / content)
 // hidden: true 인 팀은 신규 등록 셀렉트에서 숨김 (기존 일정 라벨 표시는 유지, 다시 쓰려면 hidden만 제거)
 const DEPARTMENT_OPTIONS = [
   { value: "ceo", label: "대표이사실" },
@@ -123,9 +123,10 @@ const DEPARTMENT_OPTIONS = [
   { value: "hr", label: "인사팀" },
   { value: "business", label: "영업팀" },
   { value: "operate", label: "운영팀" },
-  { value: "catering", label: "급식사업부", hidden: true },
+  { value: "catering", label: "급식사업부" },
   { value: "development", label: "개발팀" },
-  { value: "planning", label: "기획팀" },
+  { value: "planning", label: "경영지원부" },
+  { value: "content", label: "콘텐츠전략팀" },
 ];
 
 // 담당자 검색에 묶어 보여줄 부서 (department 코드 순, hidden: true 는 이미 선택된 경우에만 표시)
@@ -136,8 +137,9 @@ const MEMBER_DEPARTMENTS = [
   { department: 4, label: "영업팀" },
   { department: 5, label: "운영팀" },
   { department: 6, label: "개발팀" },
-  { department: 8, label: "급식사업부", hidden: true },
-  { department: 9, label: "기획팀" },
+  { department: 8, label: "급식사업부" },
+  { department: 9, label: "경영지원부" },
+  { department: 10, label: "콘텐츠전략팀" },
 ];
 
 // dept_type에 따른 구분 옵션 반환
@@ -153,8 +155,8 @@ const getTypeOptions = (deptType) => {
 const getTypeColor = (type, deptType) => {
   const t = String(type);
 
-  // 회계팀·인사팀 — 회색 계열 (구분 옵션은 운영팀과 동일)
-  if (deptType === "accounting" || deptType === "hr") {
+  // 회계팀·인사팀 — 회색 계열, 콘텐츠전략팀 — 청록색 (구분 옵션은 운영팀과 동일)
+  if (deptType === "accounting" || deptType === "hr" || deptType === "content") {
     switch (t) {
       case "11":
         return "#1A0841"; // 연차
@@ -163,6 +165,7 @@ const getTypeColor = (type, deptType) => {
       case "13":
         return "#1A0841"; // 오후반차
       default:
+        if (deptType === "content") return "#00897B";
         return deptType === "accounting" ? "#546E7A" : "#78909C";
     }
   }
@@ -279,7 +282,7 @@ const getTypeColor = (type, deptType) => {
     }
   }
 
-  // 기획팀 — 보라색 계열
+  // 경영지원부 — 보라색 계열
   if (deptType === "planning") {
     switch (t) {
       case "1":
@@ -384,8 +387,10 @@ const resolveAccountName = (item, accounts) => {
 };
 
 // 직책 코드 → 라벨
-const POSITION_LABEL = { 0: "대표", 1: "팀장", 2: "파트장", 3: "매니저" };
+const POSITION_LABEL = { 0: "대표", 4: "실장", 1: "팀장", 2: "파트장", 3: "매니저" };
 const getPositionLabel = (pos) => POSITION_LABEL[Number(pos)] ?? "직급없음";
+// 직책 정렬 순서 (대표 → 실장 → 팀장 → 파트장 → 매니저)
+const getPositionRank = (pos) => (Number(pos) === 4 ? 0.5 : Number(pos));
 
 // 날짜 값을 YYYY-MM-DD 문자열로 정규화
 const normalizeYmd = (value) => {
@@ -452,7 +457,7 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
       // department 순 → 같은 부서 안에서는 직책 순
       grouped.sort(
         (a, b) =>
-          Number(a.department) - Number(b.department) || Number(a.position) - Number(b.position)
+          Number(a.department) - Number(b.department) || getPositionRank(a.position) - getPositionRank(b.position)
       );
       setMemberById(byId);
       setMemberList(grouped);

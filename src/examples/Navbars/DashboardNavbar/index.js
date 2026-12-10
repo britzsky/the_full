@@ -212,6 +212,8 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
     5: "운영팀",
     6: "개발팀",
     7: "현장",
+    8: "급식사업부",
+    9: "경영지원부",
     10: "콘텐츠전략팀",
   };
 
@@ -236,6 +238,7 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
     if (p === 0) return "대표";
     if (p === 1) return "팀장";
     if (p === 2) return "파트장";
+    if (p === 4) return "실장";
     if (p >= 3 && p <= 7) return "매니저";
     if (p === 8) return "영양사";
     return String(v ?? "");
@@ -720,7 +723,6 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
                     size="small"
                     value={String(row.use_yn ?? "N").trim().toUpperCase()}
                     onChange={(e) => changeUseYn(row.user_id, e.target.value)}
-                    IconComponent={() => null}
                     displayEmpty
                     sx={{
                       height: 30,
@@ -740,7 +742,7 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
                         fontWeight: 700,
                         minHeight: "25px !important",
                         height: "25px",
-                        padding: "0 10px !important",
+                        padding: "0 26px 0 10px !important",
                         boxSizing: "border-box",
                         display: "flex !important",
                         alignItems: "center",

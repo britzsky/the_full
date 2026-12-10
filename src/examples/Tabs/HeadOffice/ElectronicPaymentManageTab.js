@@ -66,6 +66,7 @@ function toPositionText(positionCode) {
   if (p === 0) return "대표";
   if (p === 1) return "팀장";
   if (p === 2) return "파트장";
+  if (p === 4) return "실장";
   if (p >= 3 && p <= 7) return "매니저";
   if (p === 8) return "영양사";
   return "";
@@ -114,7 +115,7 @@ const DEPARTMENT_NAME_BY_CODE = {
   6: "개발팀",
   // "7": "현장",
   8: "급식사업부",
-  9: "기획팀",
+  9: "경영지원부",
   10: "콘텐츠전략팀",
 };
 
@@ -255,7 +256,8 @@ function getRowRequiredRoleFlags(row, docTypeList) {
   const hasRowTMUser = !!asText(row?.tm_user);
   const hasRowPayerUser = !!asText(row?.payer_user);
   const hasRowCeoUser = !!asText(row?.ceo_user);
-  const needTM = hasRowRoleMapping ? rowRequiredRoles.includes("tm") || hasRowTMUser : hasRowTMUser;
+  // 팀장 단계는 팀장이 지정된 문서만 (실장이 올린 문서는 팀장 없이 대표로 간다)
+  const needTM = hasRowTMUser;
   const needPayer = hasRowRoleMapping
     ? rowRequiredRoles.includes("payer") || hasRowPayerUser
     : hasRowPayerUser;
@@ -785,9 +787,8 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
   const hasDetailTMUser = !!asText(detailMain?.tm_user);
   const hasDetailPayerUser = !!asText(detailMain?.payer_user);
   const hasDetailCeoUser = !!asText(detailMain?.ceo_user);
-  const needTM = hasDetailRoleMapping
-    ? detailRequiredRoles.includes("tm") || hasDetailTMUser
-    : hasDetailTMUser;
+  // 팀장 단계는 팀장이 지정된 문서만 (실장이 올린 문서는 팀장 없이 대표로 간다)
+  const needTM = hasDetailTMUser;
   const needPayer = hasDetailRoleMapping
     ? detailRequiredRoles.includes("payer") || hasDetailPayerUser
     : hasDetailPayerUser;
@@ -863,8 +864,6 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
   const canAction = canSignTM || canSignCEO || canSignPayer;
   // 팀장이 없고 결재자만 있으면 결재자를 팀장 칸으로 이동
   const movePayerToTmSlot = !needTM && needPayer;
-  // 결재자가 없고 대표만 있으면 대표를 결재자 칸으로 이동
-  const moveCeoToPayerSlot = !needPayer && needCeo;
   // 결재 액션 코드 정규화
   const selectedActionSign = actionStatus === "4" || actionStatus === "3" ? actionStatus : "";
   // 현장 구매요청서(FP) 상세 여부 판정
@@ -917,6 +916,29 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
     if (sign === "2") return <StatusBadge text="검토" />;
     return <StatusBadge text="대기" />;
   };
+
+  // 결재 도장 칸: 필요한 단계만 팀장 -> 결재자 -> 대표 순으로 왼쪽부터 채운다
+  // (예: 실장이 올린 문서는 담당 옆에 바로 최종 결재)
+  const approvalSlots = detailMain
+    ? [
+        needTM && {
+          label: "1차 결재",
+          userName: getUserName(detailMain.tm_user, detailMain.tm_user_name || "1차 결재자"),
+          signValue: tmSignForDisplay,
+        },
+        needPayer && {
+          label: needTM ? "2차 결재" : "1차 결재",
+          userName: getUserName(detailMain.payer_user, detailMain.payer_user_name || "2차 결재자"),
+          signValue: payerSignForDisplay,
+        },
+        needCeo && {
+          label: "최종 결재",
+          userName: getUserName(detailMain.ceo_user, "대표"),
+          signValue: ceoSignForDisplay,
+        },
+      ].filter(Boolean)
+    : [];
+  const approvalSlotList = [0, 1, 2].map((i) => approvalSlots[i] || null);
 
   // 결재 칸 도장 셀 렌더
   const renderRoleStampCell = ({ need, userName, signValue, width, hideWhenNotNeed }) => {
@@ -1699,35 +1721,19 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                           </td>
 
                           <td style={{ ...thCell, width: "23%" }}>담당</td>
-                          <td
-                            style={{
-                              ...thCell,
-                              width: "23%",
-                              ...(needTM || movePayerToTmSlot ? {} : { visibility: "hidden" }),
-                            }}
-                          >
-                            {"1차 결재"}
-                          </td>
-                          <td
-                            style={{
-                              ...thCell,
-                              width: "23%",
-                              ...((needPayer && !movePayerToTmSlot) || moveCeoToPayerSlot
-                                ? {}
-                                : { visibility: "hidden" }),
-                            }}
-                          >
-                            {moveCeoToPayerSlot ? "최종 결재" : "2차 결재"}
-                          </td>
-                          <td
-                            style={{
-                              ...thCell,
-                              width: "23%",
-                              ...(needCeo && !moveCeoToPayerSlot ? {} : { visibility: "hidden" }),
-                            }}
-                          >
-                            최종 결재
-                          </td>
+                          {/* 결재 단계 제목 (필요 없는 칸은 자리만 유지) */}
+                          {approvalSlotList.map((slot, i) => (
+                            <td
+                              key={`approval-head-${i}`}
+                              style={{
+                                ...thCell,
+                                width: "23%",
+                                ...(slot ? {} : { visibility: "hidden" }),
+                              }}
+                            >
+                              {slot ? slot.label : "-"}
+                            </td>
+                          ))}
                         </tr>
 
                         <tr>
@@ -1741,42 +1747,18 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
                             />
                           </td>
 
-                          {renderRoleStampCell({
-                            need: needTM || movePayerToTmSlot,
-                            userName: movePayerToTmSlot
-                              ? getUserName(
-                                  detailMain.payer_user,
-                                  detailMain.payer_user_name || "2차 결재자"
-                                )
-                              : getUserName(
-                                  detailMain.tm_user,
-                                  detailMain.tm_user_name || "1차 결재자"
-                                ),
-                            signValue: movePayerToTmSlot ? payerSignForDisplay : tmSignForDisplay,
-                            width: "23%",
-                            hideWhenNotNeed: true,
-                          })}
-
-                          {renderRoleStampCell({
-                            need: (needPayer && !movePayerToTmSlot) || moveCeoToPayerSlot,
-                            userName: moveCeoToPayerSlot
-                              ? getUserName(detailMain.ceo_user, "대표")
-                              : getUserName(
-                                  detailMain.payer_user,
-                                  detailMain.payer_user_name || "2차 결재자"
-                                ),
-                            signValue: moveCeoToPayerSlot ? ceoSignForDisplay : payerSignForDisplay,
-                            width: "23%",
-                            hideWhenNotNeed: true,
-                          })}
-
-                          {renderRoleStampCell({
-                            need: needCeo && !moveCeoToPayerSlot,
-                            userName: getUserName(detailMain.ceo_user, "대표"),
-                            signValue: ceoSignForDisplay,
-                            width: "23%",
-                            hideWhenNotNeed: true,
-                          })}
+                          {/* 결재 단계 도장 */}
+                          {approvalSlotList.map((slot, i) => (
+                            <React.Fragment key={`approval-cell-${i}`}>
+                              {renderRoleStampCell({
+                                need: !!slot,
+                                userName: slot?.userName,
+                                signValue: slot?.signValue,
+                                width: "23%",
+                                hideWhenNotNeed: true,
+                              })}
+                            </React.Fragment>
+                          ))}
                         </tr>
                       </tbody>
                     </table>

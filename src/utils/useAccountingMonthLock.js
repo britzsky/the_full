@@ -38,7 +38,11 @@ const OVERRIDE_USERS = ["hh2", "mh3", "ww1", "britzsky", "ceo"];
  */
 export default function useAccountingMonthLock({ accountId, year, month, type }) {
   const userId = useMemo(() => localStorage.getItem("user_id") || "", []);
-  const canOverride = useMemo(() => OVERRIDE_USERS.includes(userId), [userId]);
+  // 지정 사용자 또는 실장(직책 4, 대표급)만 마감 잠금 해제 가능
+  const canOverride = useMemo(
+    () => OVERRIDE_USERS.includes(userId) || localStorage.getItem("position") === "4",
+    [userId]
+  );
 
   // 자동 마감: 현재 날짜가 선택 연월의 말일을 지났는가
   // ⚠️ [잠금 임시 해제] 아래 블록 주석을 해제하면 다음 달 4일부터 자동 잠금 재활성화됨

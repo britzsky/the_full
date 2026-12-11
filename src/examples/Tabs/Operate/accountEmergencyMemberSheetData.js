@@ -68,6 +68,8 @@ export default function useAccountEmergencyMemberSheetData() {
   // 화면 편집 행과 변경 여부 비교용 조회 직후 원본 행의 분리 보관
   const [activeRows, setActiveRows] = useState([]);
   const [originalRows, setOriginalRows] = useState([]);
+  // 인력번호별 실제 파출 근무일 목록 (시트에서 인력 한 명 아래 날짜 행으로 펼침, 조회 전용)
+  const [workDays, setWorkDays] = useState(new Map());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   // 연속 이름 검색 시 이전 조회 응답의 목록 덮어쓰기 방지용 요청 순번
@@ -79,18 +81,31 @@ export default function useAccountEmergencyMemberSheetData() {
     setLoading(true);
     setError("");
     try {
-      const res = await api.get("/Operate/DispatchPeople", {
-        params: {
-          name: String(name ?? ""),
-        },
-      });
+      const [res, dayRes] = await Promise.all([
+        api.get("/Operate/DispatchPeople", {
+          params: {
+            name: String(name ?? ""),
+          },
+        }),
+        api.get("/Operate/DispatchPeople/WorkDays"),
+      ]);
 
       if (Number(res.data?.code) !== 200)
         throw new Error(res.data?.message || "인력 조회에 실패했습니다.");
+      if (Number(dayRes.data?.code) !== 200)
+        throw new Error(dayRes.data?.message || "근무일 조회에 실패했습니다.");
       const raw = res?.data?.list ?? res?.data?.data ?? res?.data ?? [];
       const rows = Array.isArray(raw) ? raw.map((item, index) => normalizeRow(item, index)) : [];
+      // 근무일을 인력번호별로 묶음 (서버에서 인력번호·날짜 오름차순으로 옴)
+      const dayMap = new Map();
+      (Array.isArray(dayRes.data?.list) ? dayRes.data.list : []).forEach((day) => {
+        const key = String(day.member_id);
+        if (!dayMap.has(key)) dayMap.set(key, []);
+        dayMap.get(key).push(day);
+      });
 
       if (request !== sequence.current) return rows;
+      setWorkDays(dayMap);
       setActiveRows(rows);
       setOriginalRows(rows.map((row) => ({ ...row })));
       return rows;
@@ -142,6 +157,7 @@ export default function useAccountEmergencyMemberSheetData() {
     setActiveRows,
     originalRows,
     setOriginalRows,
+    workDays,
     loading,
     error,
     fetchAccountMembersAllList,

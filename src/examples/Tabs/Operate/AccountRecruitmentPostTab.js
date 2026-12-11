@@ -96,6 +96,12 @@ const postingMonth = (row) =>
   /^\d{4}-\d{2}-\d{2}$/.test(row.posted_date || "")
     ? row.posted_date.slice(0, 7)
     : row.posting_month || "";
+// 마감일이 오늘(한국 시간)보다 지난 공고인지 (마감일은 글자로 저장돼 시간대 보정 없음)
+const isClosedPast = (row) => {
+  const closed = formatDate(row.closed_date);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(closed)) return false;
+  return closed < new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+};
 // 게시한 플랫폼 이름 목록
 const postedPlatforms = (row) =>
   platforms.filter(([key]) => Number(row[key]) === 1).map(([, label]) => label);
@@ -164,7 +170,7 @@ const PostRow = React.memo(function PostRow({ row, number, ctx }) {
     );
   };
   return (
-    <tr data-row={row._rid || row.id}>
+    <tr data-row={row._rid || row.id} className={isClosedPast(row) ? "closed-past" : undefined}>
       <td>{row._isNew ? "신규" : number}</td>
       {/* 업장 (평소엔 이름, 누르면 거래처 검색칸. 고르면 거래처에 연결, 직접 입력한 이름도 거래처 이름과 같으면 연결) */}
       <SheetCell
@@ -453,7 +459,12 @@ export default function AccountRecruitmentPostTab() {
         onScroll={onScroll}
         {...activeCellHandlers}
         data-management-table
-        sx={{ ...sheetTableSx, ...activeCellSx }}
+        sx={{
+          ...sheetTableSx,
+          ...activeCellSx,
+          // 마감일이 지난 공고의 마감일 칸은 연한 빨강 배경 (마우스 오버·선택 강조보다 우선)
+          '& tbody tr.closed-past > td[aria-label="마감일"]': { backgroundColor: "#ffe3e3" },
+        }}
       >
         <table
           style={{ width: customTableWidth ?? "100%", minWidth: customTableWidth ?? tableWidth }}

@@ -82,35 +82,17 @@ export default function ProfitLossTableTab() {
       account_id: a.account_id,
       account_name: a.account_name,
       account_type: accountTypeById.get(String(a.account_id)) ?? a.account_type ?? "",
+      daycare_id: a.daycare_id ?? null,
     }));
 
     return [allOption, ...normalized];
   }, [accountList, accountTypeById]);
 
-  // 도소매업장
-  const DOSOMAE_ACCOUNT_IDS = new Set([
-    "20260126093618", // 남동효
-    "20260126093730", // 계양효
-    "20260126093808", // 효은
-    "20260127025350", // 초도
-    "20260127025437", // 해피
-    "20260127025657", // 더힐
-    "20260831171325", // 부평휴실버케어
-  ]);
-
+  // 라디오(요양원/산업체/도소매) 선택에 맞는 거래처 목록: tb_account.account_type 이름값으로 구분
   const filteredAccountOptions = useMemo(() => {
     if (radioFilter === "전체") return accountOptions;
-    if (radioFilter === "도소매") {
-      return accountOptions.filter(
-        (a) => a.account_id === "ALL" || DOSOMAE_ACCOUNT_IDS.has(String(a.account_id))
-      );
-    }
-    // 요양원/산업체: 해당 타입이면서 도소매 업장은 제외
     return accountOptions.filter(
-      (a) =>
-        a.account_id === "ALL" ||
-        (String(a.account_type ?? "").trim() === radioFilter &&
-          !DOSOMAE_ACCOUNT_IDS.has(String(a.account_id)))
+      (a) => a.account_id === "ALL" || String(a.account_type ?? "").trim() === radioFilter
     );
   }, [accountOptions, radioFilter]);
 
@@ -271,21 +253,9 @@ export default function ProfitLossTableTab() {
   // ✅ 숨길 컬럼
   const hiddenCols = ["주간일반", "주간직원"];
 
-  // ✅ 특정 거래처들(주간일반/주간직원 컬럼까지 보여줄 거래처)
-  const HANGYEOL_ACCOUNT_IDS = new Set([
-    "20250819193455",
-    "20250819193504",
-    "20250819193603",
-    "20250919162439",
-    "20250819193620",
-    "20250819193632",
-    "20250819193622",
-    "20250819193615",
-    "20260831133722",
-    "ALL",
-  ]);
-
-  const isHangyeol = HANGYEOL_ACCOUNT_IDS.has(String(selectedAccountId));
+  // ✅ 주간일반/주간직원 컬럼까지 보여줄 거래처: 전체 조회이거나 주간보호 매핑(tb_account_daycare_mapping)된 요양원
+  const isHangyeol =
+    String(selectedAccountId) === "ALL" || Boolean(selectedAccount?.daycare_id);
 
   // ✅ 특정 거래처에서만 추가 컬럼 표시
   const SPECIAL_ACCOUNT_ID = "20250819193630";

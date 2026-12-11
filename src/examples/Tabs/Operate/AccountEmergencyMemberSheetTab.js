@@ -46,6 +46,7 @@ import {
 // 인력 목록 열 이름·최소 너비(px)·필터 기준 필드·머리글 설명 (필드가 없는 열은 필터 없음)
 const TABLE_COLUMNS = [
   ["순번", 40],
+  ["날짜", 66, "work_date", "실제 파출 근무일 (여러 날 근무하면 날짜마다 한 줄)"],
   ["출근 업장", 116, "work_accounts"],
   ["지역", 86, "work_regions"],
   ["이름", 64, "name"],
@@ -64,8 +65,56 @@ const TABLE_COLUMNS = [
 ];
 // 열 너비 합계 (이보다 좁은 화면에서 글자를 자르지 않고 가로 스크롤)
 const TABLE_MIN_WIDTH = TABLE_COLUMNS.reduce((sum, [, width]) => sum + width, 0);
+// 근무일 표시 형식 (26.01.05)
+const formatWorkDate = (day) =>
+  [String(day.record_year).slice(2), day.record_month, day.record_date]
+    .map((value) => String(value ?? "").padStart(2, "0"))
+    .join(".");
+
+// 표 한 줄 높이(px) (보이는 행 계산과 병합 상자 높이에 같이 씀)
+const ROW_HEIGHT = 24;
+// 병합 묶음(같은 인력, 또는 같은 값이 이어지는 줄) 칸의 이름
+// 묶음 안쪽 줄은 아래 선을 숨기고, 묶음 첫 줄 칸은 묶음 높이만큼 내려오는 상자를 띄움 (한 줄 묶음은 일반 칸)
+const mergeClass = ({ offset, size }) =>
+  size > 1
+    ? `merged${offset < size - 1 ? " merged-inner" : ""}${offset === 0 ? " merged-host" : ""}`
+    : undefined;
+
+// 병합 묶음 첫 줄 칸에 띄워 묶음 줄 수만큼 아래로 덮는 상자
+// 칸마다 같은 개수의 td를 두므로 행·열 강조 위치가 어긋나지 않고, 글자는 스크롤 때 머리글 아래로 따라 내려옴
+function MergedBlock({ size, children }) {
+  return (
+    <div className="merged-block" style={{ height: size * ROW_HEIGHT - 1 }}>
+      <div className="merged-sticky">{children}</div>
+    </div>
+  );
+}
+
+MergedBlock.propTypes = {
+  size: PropTypes.number.isRequired,
+  children: PropTypes.node,
+};
+
+MergedBlock.defaultProps = { children: null };
+
+// 병합 묶음 안 줄 위치와 묶음 줄 수
+const runShape = PropTypes.shape({ offset: PropTypes.number, size: PropTypes.number });
+const SINGLE_RUN = { offset: 0, size: 1 };
+
 // 인력 표 한 행 (행 값이 바뀐 행만 다시 그려 셀 입력·검색 때 나머지 행은 그대로 둠)
-const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowContext }) {
+// 근무일이 여러 날이면 인력 한 명이 날짜 수만큼 줄을 차지
+// 순번·이름·직책·연락처·급여·차량여부·출생연도는 인력 묶음(person)으로, 출근 업장·지역은 같은 값이 이어지는 묶음으로 병합
+const MemberSheetRow = React.memo(function MemberSheetRow({
+  row,
+  rowNumber,
+  day,
+  person,
+  account,
+  region,
+  dispatch,
+  dayNote,
+  rowContext,
+}) {
   const {
     updateRow,
     getTextColor,
@@ -99,27 +148,50 @@ const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowC
   };
   // 비고 한 줄 표시 (줄바꿈은 한 칸 띄움)
   const noteLine = String(row.note ?? "").replace(/\s*\n\s*/g, " ");
+  // 묶음 첫 줄이면 내용(병합 묶음이면 상자에 담아), 묶음 안쪽 줄이면 빈 칸
+  const mergedContent = (run, content) => {
+    if (run.offset > 0) return null;
+    return run.size > 1 ? <MergedBlock size={run.size}>{content}</MergedBlock> : content;
+  };
+  // 인력 묶음 안쪽 줄의 병합 칸 자리 (위 줄 상자가 덮는 빈 칸)
+  const coveredCell = <td className={mergeClass(person)} />;
   return (
-    // 행 우클릭 시 행삭제 메뉴 열기
-    <tr data-row={row._rid} onContextMenu={(event) => openRowMenu(event, row)}>
+    // 행 우클릭 시 행삭제 메뉴 열기, 행 강조는 날짜 줄 단위(같은 인력이라도 누른 줄만)
+    <tr data-row={`${row._rid}-${person.offset}`} onContextMenu={(event) => openRowMenu(event, row)}>
       <td
+        className={mergeClass(person)}
         style={{
           color: row._isNew ? "#d32f2f" : "#344767",
           fontWeight: row._isNew ? 600 : 400,
         }}
       >
-        {rowNumber}
+        {mergedContent(person, rowNumber)}
       </td>
 
-      {/* 근무 업장·지역의 한 줄 표시 및 긴 목록의 마우스 오버 전체 표시 */}
-      <td title={row.work_accounts} style={{ textAlign: "left" }}>
-        {row.work_accounts || "—"}
+      {/* 근무일 (근무일 없는 인력은 빈값 안내) */}
+      <td>{day ? formatWorkDate(day) : "—"}</td>
+      {/* 그 날의 업장·지역 (근무일 없으면 등록 업장 목록), 같은 값이 이어지는 날짜는 병합 */}
+      {/* 긴 목록은 마우스 오버로 전체 표시 */}
+      <td
+        className={mergeClass(account)}
+        title={day ? day.account_name : row.work_accounts}
+        style={{ textAlign: "left" }}
+      >
+        {mergedContent(account, (day ? day.account_name : row.work_accounts) || "—")}
       </td>
-      <td title={row.work_regions} style={{ textAlign: "left" }}>
-        {row.work_regions || "—"}
+      <td
+        className={mergeClass(region)}
+        title={day ? day.region : row.work_regions}
+        style={{ textAlign: "left" }}
+      >
+        {mergedContent(region, (day ? day.region : row.work_regions) || "—")}
       </td>
       {/* 이름 (평소엔 글자, 누르면 입력칸) */}
+      {person.offset > 0 ? (
+        coveredCell
+      ) : (
       <SheetCell
+        className={mergeClass(person)}
         title={row.name || ""}
         style={textStyle("name", { textAlign: "left" })}
         editor={(editorProps) => (
@@ -137,11 +209,16 @@ const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowC
           />
         )}
       >
-        {row.name ?? ""}
+        {mergedContent(person, row.name ?? "")}
       </SheetCell>
+      )}
 
       {/* 직책 (평소엔 글자, 누르면 드롭다운 목록) */}
+      {person.offset > 0 ? (
+        coveredCell
+      ) : (
       <SheetCell
+        className={mergeClass(person)}
         style={textStyle("position_type")}
         editor={(editorProps) => (
           <select
@@ -162,11 +239,16 @@ const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowC
           </select>
         )}
       >
-        {optionLabel(positionOptions, row.position_type ?? "4")}
+        {mergedContent(person, optionLabel(positionOptions, row.position_type ?? "4"))}
       </SheetCell>
+      )}
 
       {/* 응급 인력 연락처 입력 칸 */}
+      {person.offset > 0 ? (
+        coveredCell
+      ) : (
       <SheetCell
+        className={mergeClass(person)}
         style={textStyle("phone")}
         editor={(editorProps) => (
           <input
@@ -183,14 +265,19 @@ const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowC
           />
         )}
       >
-        {formatPhone(row.phone) || hintText("000-0000-0000")}
+        {mergedContent(person, formatPhone(row.phone) || hintText("000-0000-0000"))}
       </SheetCell>
+      )}
 
-      {/* 동일인 최신 실제 근무 1건의 출퇴근 시간 표시 및 기록 없는 인력의 빈값 안내 */}
-      <td>{showTime(row.latest_start_time) || "—"}</td>
-      <td>{showTime(row.latest_end_time) || "—"}</td>
+      {/* 그 날의 출퇴근 시간 (근무일 없는 인력은 최근 실제 근무 기록, 그것도 없으면 빈값 안내) */}
+      <td>{showTime(day ? day.start_time : row.latest_start_time) || "—"}</td>
+      <td>{showTime(day ? day.end_time : row.latest_end_time) || "—"}</td>
       {/* 급여 (평소엔 천 단위 쉼표 글자, 누르면 입력칸) */}
+      {person.offset > 0 ? (
+        coveredCell
+      ) : (
       <SheetCell
+        className={mergeClass(person)}
         style={textStyle("salary", { textAlign: "right" })}
         editor={(editorProps) => (
           <input
@@ -208,17 +295,25 @@ const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowC
         )}
       >
         {/* 인력관리 급여가 0·빈값이고 출근부 급여가 있으면 최근 출근부 급여를 회색으로 표시 */}
-        {!Number(row.salary) && row.latest_salary ? (
-          <span style={{ color: "#9aa3af" }} title="인력관리 급여 미입력 · 최근 출근부 급여">
-            {formatNumber(row.latest_salary)}
-          </span>
-        ) : (
-          formatNumber(row.salary)
+        {mergedContent(
+          person,
+          !Number(row.salary) && row.latest_salary ? (
+            <span style={{ color: "#9aa3af" }} title="인력관리 급여 미입력 · 최근 출근부 급여">
+              {formatNumber(row.latest_salary)}
+            </span>
+          ) : (
+            formatNumber(row.salary)
+          )
         )}
       </SheetCell>
+      )}
 
       {/* 차량여부 (평소엔 글자, 누르면 드롭다운 목록) */}
+      {person.offset > 0 ? (
+        coveredCell
+      ) : (
       <SheetCell
+        className={mergeClass(person)}
         style={textStyle("car_yn")}
         editor={(editorProps) => (
           <select
@@ -239,8 +334,9 @@ const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowC
           </select>
         )}
       >
-        {optionLabel(carYnOptions, row.car_yn ?? "N")}
+        {mergedContent(person, optionLabel(carYnOptions, row.car_yn ?? "N"))}
       </SheetCell>
+      )}
 
       {/* 상태 (상태별 배경색 글자, 누르면 드롭다운 목록) */}
       <SheetCell
@@ -262,8 +358,12 @@ const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowC
         <div style={statusStyle}>{optionLabel(statusOptions, row.status ?? "1")}</div>
       </SheetCell>
 
-      {/* 인력구분 (평소엔 글자, 누르면 드롭다운 목록) */}
+      {/* 인력구분 (인력 단위 병합, 평소엔 글자, 누르면 드롭다운 목록) */}
+      {person.offset > 0 ? (
+        coveredCell
+      ) : (
       <SheetCell
+        className={mergeClass(person)}
         style={textStyle("manpower_type")}
         editor={(editorProps) => (
           <select
@@ -284,10 +384,16 @@ const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowC
           </select>
         )}
       >
-        {optionLabel(manpowerTypeOptions, row.manpower_type ?? "1")}
+        {mergedContent(person, optionLabel(manpowerTypeOptions, row.manpower_type ?? "1"))}
       </SheetCell>
+      )}
 
+      {/* 출생연도 (평소엔 글자, 누르면 입력칸) */}
+      {person.offset > 0 ? (
+        coveredCell
+      ) : (
       <SheetCell
+        className={mergeClass(person)}
         style={{ color: getTextColor(row, "birth_year") }}
         editor={(editorProps) => (
           <input
@@ -299,8 +405,16 @@ const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowC
           />
         )}
       >
-        {row.birth_year || ""}
+        {mergedContent(person, row.birth_year || "")}
       </SheetCell>
+      )}
+      {/* 구인처·파출업체와 비고: 근무일 줄은 그달 파출등록의 파출업체·그날 출근부 비고 (조회 전용, 같은 값이 이어지면 병합) */}
+      {/* 근무일 없는 인력은 인력관리 저장값을 칸에서 바로 수정 */}
+      {day ? (
+        <td className={mergeClass(dispatch)} title={day.dispatch_account || ""}>
+          {mergedContent(dispatch, day.dispatch_account || "")}
+        </td>
+      ) : (
       <SheetCell
         style={{ color: getTextColor(row, "dispatch_account") }}
         editor={(editorProps) => (
@@ -315,8 +429,14 @@ const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowC
       >
         {row.dispatch_account || ""}
       </SheetCell>
+      )}
 
-      {/* 비고 (평소엔 글자, 누르면 입력칸, 줄바꿈은 한 칸 띄어 한 줄로 표시) */}
+      {/* 비고 (줄바꿈은 한 칸 띄어 한 줄로 표시, 인력관리 비고는 평소엔 글자, 누르면 입력칸) */}
+      {day ? (
+        <td className={mergeClass(dayNote)} title={day.note || ""} style={{ textAlign: "left" }}>
+          {mergedContent(dayNote, String(day.note ?? "").replace(/\s*\n\s*/g, " "))}
+        </td>
+      ) : (
       <SheetCell
         title={row.note || ""}
         style={textStyle("note", { textAlign: "left" })}
@@ -336,6 +456,7 @@ const MemberSheetRow = React.memo(function MemberSheetRow({ row, rowNumber, rowC
       >
         {noteLine}
       </SheetCell>
+      )}
       {/* 파출이력 보기 (행마다 그리므로 MUI 버튼 대신 가벼운 기본 버튼, 모양은 history-button 스타일) */}
       <td>
         <button
@@ -373,6 +494,24 @@ MemberSheetRow.propTypes = {
     note: PropTypes.string,
   }).isRequired,
   rowNumber: PropTypes.number.isRequired,
+  // 이 줄의 근무일 (근무일 없는 인력은 null)
+  day: PropTypes.shape({
+    record_year: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    record_month: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    record_date: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    account_name: PropTypes.string,
+    region: PropTypes.string,
+    start_time: PropTypes.string,
+    end_time: PropTypes.string,
+    dispatch_account: PropTypes.string,
+    note: PropTypes.string,
+  }),
+  // 인력·출근 업장·지역·구인처·그날 비고 묶음 안에서 이 줄의 위치와 묶음 줄 수
+  person: runShape,
+  account: runShape,
+  region: runShape,
+  dispatch: runShape,
+  dayNote: runShape,
   rowContext: PropTypes.shape({
     updateRow: PropTypes.func,
     getTextColor: PropTypes.func,
@@ -396,6 +535,15 @@ MemberSheetRow.propTypes = {
   }).isRequired,
 };
 
+MemberSheetRow.defaultProps = {
+  day: null,
+  person: SINGLE_RUN,
+  account: SINGLE_RUN,
+  region: SINGLE_RUN,
+  dispatch: SINGLE_RUN,
+  dayNote: SINGLE_RUN,
+};
+
 function AccountEmergencyMemberSheet() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -405,6 +553,7 @@ function AccountEmergencyMemberSheet() {
     setActiveRows,
     originalRows,
     setOriginalRows,
+    workDays,
     loading,
     error,
     fetchAccountMembersAllList,
@@ -415,6 +564,8 @@ function AccountEmergencyMemberSheet() {
   // 검색창에 입력 중인 글자와 검색 버튼·Enter로 목록에 적용한 검색어
   const [searchInput, setSearchInput] = useState("");
   const [searchName, setSearchName] = useState("");
+  // 근무일 연도 필터 (기본 올해, 빈값이면 전체)
+  const [workYear, setWorkYear] = useState(String(new Date().getFullYear()));
   const [saving, setSaving] = useState(false);
   const saveLock = useRef(false);
   // 파출이력 팝업 대상 인력 및 null 상태의 팝업 닫힘 구분
@@ -486,9 +637,37 @@ function AccountEmergencyMemberSheet() {
     []
   );
 
-  // 필터·정렬에 쓰는 열 값 (선택 칸은 화면에 보이는 이름, 급여는 천 단위 표시값)
+  // 연도 선택 목록 (근무일이 있는 연도 최신순, 올해는 항상 포함)
+  const yearOptions = useMemo(() => {
+    const years = new Set([String(new Date().getFullYear())]);
+    workDays.forEach((days) => days.forEach((day) => years.add(String(day.record_year))));
+    return [...years].sort((a, b) => Number(b) - Number(a));
+  }, [workDays]);
+
+  // 선택 연도의 인력번호별 근무일 (전체면 모든 근무일, 날짜 오름차순)
+  const yearDays = useMemo(() => {
+    if (!workYear) return workDays;
+    const map = new Map();
+    workDays.forEach((days, memberId) => {
+      const inYear = days.filter((day) => String(day.record_year) === workYear);
+      if (inYear.length) map.set(memberId, inYear);
+    });
+    return map;
+  }, [workDays, workYear]);
+
+  // 인력의 선택 연도 근무일 표시값 목록 (날짜 열 필터 후보·판정 기준, 근무일 없으면 빈 값 하나)
+  const workDateLabels = useCallback(
+    (row) => {
+      const days = yearDays.get(String(row.member_id)) || [];
+      return days.length ? days.map(formatWorkDate) : [""];
+    },
+    [yearDays]
+  );
+
+  // 필터·정렬에 쓰는 열 값 (선택 칸은 화면에 보이는 이름, 급여는 천 단위 표시값, 날짜는 첫 근무일)
   const getColumnValue = useCallback(
     (row, key) => {
+      if (key === "work_date") return workDateLabels(row)[0];
       const optionsByKey = {
         position_type: positionOptions,
         status: statusOptions,
@@ -503,27 +682,51 @@ function AccountEmergencyMemberSheet() {
       if (key === "salary") return formatNumber(value);
       return String(value ?? "").trim();
     },
-    [positionOptions, statusOptions, manpowerTypeOptions]
+    [positionOptions, statusOptions, manpowerTypeOptions, workDateLabels]
   );
 
-  // 지정한 열을 뺀 나머지 열 필터를 모두 통과하는지 확인
+  // 지정한 열을 뺀 나머지 열 필터를 모두 통과하는지 확인 (날짜는 고른 날짜에 근무한 날이 하나라도 있으면 통과)
   const matchesColumnFilters = useCallback(
     (row, filters) =>
-      Object.entries(filters).every(([key, values]) => values.has(getColumnValue(row, key))),
-    [getColumnValue]
+      Object.entries(filters).every(([key, values]) =>
+        key === "work_date"
+          ? workDateLabels(row).some((label) => values.has(label))
+          : values.has(getColumnValue(row, key))
+      ),
+    [getColumnValue, workDateLabels]
   );
 
-  // 검색어·열 필터·정렬을 적용한 화면 표시 인력 목록 (작성 중인 신규 행은 항상 맨 위에 표시)
+  // 검색어·연도·열 필터·정렬을 적용한 화면 표시 인력 목록 (작성 중인 신규 행은 항상 맨 위에 표시)
+  // 연도를 고르면 그해 근무한 인력만, 열 정렬이 없으면 첫 근무일이 빠른 인력부터 (근무일 없는 인력은 뒤)
   const visibleRows = useMemo(() => {
     const keyword = searchName.trim().toLowerCase();
     const matched = (activeRows || []).filter(
       (row) =>
         row._isNew ||
-        ((!keyword ||
-          `${row.name ?? ""} ${row.work_accounts ?? ""}`.toLowerCase().includes(keyword)) &&
+        ((!workYear || yearDays.has(String(row.member_id))) &&
+          (!keyword ||
+            `${row.name ?? ""} ${row.work_accounts ?? ""}`.toLowerCase().includes(keyword)) &&
           matchesColumnFilters(row, columnFilters))
     );
-    if (!columnSort) return matched;
+    if (!columnSort) {
+      // 인력의 첫 근무일 (연월일 숫자, 근무일 없으면 맨 뒤)
+      const firstDay = (row) => {
+        const day = !row._isNew && yearDays.get(String(row.member_id))?.[0];
+        if (!day) return Infinity;
+        return (
+          Number(day.record_year) * 10000 + Number(day.record_month) * 100 + Number(day.record_date)
+        );
+      };
+      return matched
+        .map((row, index) => ({ row, index, first: firstDay(row) }))
+        .sort(
+          (a, b) =>
+            Number(b.row._isNew) - Number(a.row._isNew) ||
+            (a.first === b.first ? 0 : a.first < b.first ? -1 : 1) ||
+            a.index - b.index
+        )
+        .map(({ row }) => row);
+    }
     const sign = columnSort.direction === "asc" ? 1 : -1;
     // 급여는 쉼표 표시값 대신 숫자 크기로 비교
     const compareRows =
@@ -540,23 +743,89 @@ function AccountEmergencyMemberSheet() {
           a.index - b.index
       )
       .map(({ row }) => row);
-  }, [activeRows, searchName, columnFilters, columnSort, matchesColumnFilters, getColumnValue]);
+  }, [
+    activeRows,
+    searchName,
+    workYear,
+    yearDays,
+    columnFilters,
+    columnSort,
+    matchesColumnFilters,
+    getColumnValue,
+  ]);
+
+  // 화면에 그리는 줄 목록: 인력마다 근무일 수만큼 줄을 펼침 (근무일 없는 인력·신규 행은 한 줄)
+  // 날짜 필터가 있으면 고른 날짜의 근무일 줄만 펼침
+  // 순번은 인력 단위, person·account·region은 병합 묶음 안 줄 위치(offset)와 묶음 줄 수(size)
+  // blockStart·blockEnd는 같은 인력 줄 범위
+  const sheetRows = useMemo(() => {
+    const list = [];
+    const dateFilter = columnFilters.work_date;
+    visibleRows.forEach((row, personIndex) => {
+      const allDays = (!row._isNew && yearDays.get(String(row.member_id))) || [];
+      const pickedDays = dateFilter
+        ? allDays.filter((day) => dateFilter.has(formatWorkDate(day)))
+        : allDays;
+      const days = pickedDays.length ? pickedDays : [null];
+      const blockStart = list.length;
+      // 같은 인력 안에서 위아래로 같은 값이 이어지는 줄 묶음 (줄마다 묶음 안 위치와 묶음 줄 수)
+      const runsOf = (field) => {
+        const runs = [];
+        days.forEach((day, index) => {
+          const value = day?.[field] ?? "";
+          const prev = runs[index - 1];
+          if (prev && (days[index - 1]?.[field] ?? "") === value) {
+            const run = { offset: prev.offset + 1, size: 0, head: prev.head };
+            runs.push(run);
+          } else {
+            runs.push({ offset: 0, size: 0, head: index });
+          }
+          runs[runs[index].head].size += 1;
+        });
+        // 묶음 줄 수를 같은 묶음 모든 줄에 채움
+        return runs.map((run) => ({ offset: run.offset, size: runs[run.head].size }));
+      };
+      const accountRuns = runsOf("account_name");
+      const regionRuns = runsOf("region");
+      const dispatchRuns = runsOf("dispatch_account");
+      const noteRuns = runsOf("note");
+      days.forEach((day, index) => {
+        list.push({
+          key: `${row._rid}-${index}`,
+          row,
+          number: personIndex + 1,
+          day,
+          person: { offset: index, size: days.length },
+          account: accountRuns[index],
+          region: regionRuns[index],
+          dispatch: dispatchRuns[index],
+          dayNote: noteRuns[index],
+          blockStart,
+          blockEnd: blockStart + days.length,
+        });
+      });
+    });
+    return list;
+  }, [visibleRows, yearDays, columnFilters]);
 
   // 스크롤 위치에서 실제로 그릴 행 범위 (행 높이 24px 기준)
   const {
     ref: scrollRef,
     element: scrollElement,
     onScroll,
-    start,
-    end,
-    padTop,
-    padBottom,
-  } = useRowWindow(visibleRows.length, 24);
+    start: windowStart,
+    end: windowEnd,
+  } = useRowWindow(sheetRows.length, ROW_HEIGHT);
+  // 병합 상자를 띄우는 묶음 첫 줄이 빠지지 않도록 그릴 범위를 걸친 인력의 첫 줄~마지막 줄까지 넓힘
+  const start = windowStart < sheetRows.length ? sheetRows[windowStart].blockStart : windowStart;
+  const end = windowEnd > 0 ? sheetRows[windowEnd - 1].blockEnd : 0;
+  const padTop = start * ROW_HEIGHT;
+  const padBottom = (sheetRows.length - end) * ROW_HEIGHT;
 
-  // 검색어·필터·정렬이 바뀌면 목록 맨 위로 이동
+  // 검색어·연도·필터·정렬이 바뀌면 목록 맨 위로 이동
   useEffect(() => {
     if (scrollElement) scrollElement.scrollTop = 0;
-  }, [searchName, columnFilters, columnSort, scrollElement]);
+  }, [searchName, workYear, columnFilters, columnSort, scrollElement]);
 
   // 열 필터 후보 계산용 최신 인력 목록 (머리글을 셀 입력마다 다시 그리지 않도록 참조로 읽음)
   const activeRowsRef = useRef(activeRows);
@@ -570,9 +839,13 @@ function AccountEmergencyMemberSheet() {
       const allOptions = new Set();
       (activeRowsRef.current || []).forEach((row) => {
         if (row._isNew) return;
-        const value = getColumnValue(row, key);
-        allOptions.add(value);
-        if (matchesColumnFilters(row, otherFilters)) options.add(value);
+        // 날짜 열은 인력의 근무일마다 후보 값 하나씩
+        const values = key === "work_date" ? workDateLabels(row) : [getColumnValue(row, key)];
+        const passes = matchesColumnFilters(row, otherFilters);
+        values.forEach((value) => {
+          allOptions.add(value);
+          if (passes) options.add(value);
+        });
       });
       setColumnMenu({
         anchor,
@@ -581,7 +854,7 @@ function AccountEmergencyMemberSheet() {
         allOptions: [...allOptions],
       });
     },
-    [columnFilters, getColumnValue, matchesColumnFilters]
+    [columnFilters, getColumnValue, matchesColumnFilters, workDateLabels]
   );
 
   // 열린 열의 필터 지정(null이면 해제) 후 팝업 닫기
@@ -873,6 +1146,32 @@ function AccountEmergencyMemberSheet() {
       "& tr > :first-of-type": { borderLeft: "1px solid #d0d5dd" },
       "& tbody tr:hover td": { backgroundColor: "#f5f8ff" },
 
+      // 병합 칸 모양 (파출업체 지역 병합과 같은 방식)
+      // 묶음 안쪽 줄은 아래 선을 숨기고, 묶음 첫 줄 칸에 묶음 높이만큼 내려오는 상자를 띄움
+      // 상자 배경은 투명해 아래 줄마다의 칸 색(마우스 오버·행열 강조)이 비치고, 글자는 위쪽에 붙어 스크롤 때 머리글 아래로 따라 내려옴
+      // 테마의 transparent 색 이름과 겹치지 않게 투명색을 값으로 지정
+      "& tbody td.merged-inner": { borderBottomColor: "rgba(0, 0, 0, 0)" },
+      "& tbody td.merged-host": { position: "relative", overflow: "visible", padding: 0 },
+      "& .merged-block": {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 1,
+        padding: "2px 4px 0",
+        boxSizing: "border-box",
+        overflow: "clip",
+        lineHeight: `${ROW_HEIGHT - 4}px`,
+        // 테마의 transparent 색 이름과 겹치지 않게 투명색을 값으로 지정
+        backgroundColor: "rgba(0, 0, 0, 0)",
+      },
+      "& .merged-sticky": {
+        position: "sticky",
+        top: ROW_HEIGHT + 4,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+      },
+
       "& th": {
         position: "sticky",
         top: 0,
@@ -1012,18 +1311,24 @@ function AccountEmergencyMemberSheet() {
           {/* 응급 인력별 상세 입력 행 목록 (스크롤 위치 주변 행) */}
           <tbody>
             <SpacerRow height={padTop} colSpan={TABLE_COLUMNS.length} />
-            {visibleRows.slice(start, end).map((row, index) => (
+            {sheetRows.slice(start, end).map((line) => (
               <MemberSheetRow
-                key={row._rid}
-                row={row}
-                rowNumber={start + index + 1}
+                key={line.key}
+                row={line.row}
+                rowNumber={line.number}
+                day={line.day}
+                person={line.person}
+                account={line.account}
+                region={line.region}
+                dispatch={line.dispatch}
+                dayNote={line.dayNote}
                 rowContext={rowContext}
               />
             ))}
             <SpacerRow height={padBottom} colSpan={TABLE_COLUMNS.length} />
             {!visibleRows.length && (
               <tr>
-                <td colSpan={16}>조회된 인력이 없습니다.</td>
+                <td colSpan={TABLE_COLUMNS.length}>조회된 인력이 없습니다.</td>
               </tr>
             )}
           </tbody>
@@ -1038,6 +1343,7 @@ function AccountEmergencyMemberSheet() {
       activeCellHandlers,
       activeCellSx,
       visibleRows,
+      sheetRows,
       start,
       end,
       padTop,
@@ -1067,6 +1373,42 @@ function AccountEmergencyMemberSheet() {
         <MDBox sx={{ fontSize: 12, color: "#6b7280", whiteSpace: "nowrap" }}>
           {visibleRows.length}명
         </MDBox>
+        {/* 근무일 연도 필터 (그해 근무한 인력과 그해 날짜만 표시, 빈 값이면 전체) */}
+        <TextField
+          select
+          size="small"
+          label="근무 연도"
+          value={workYear}
+          onChange={(event) => {
+            setWorkYear(event.target.value);
+            // 연도를 바꾸면 다른 연도 날짜로 고른 날짜 필터 해제
+            setColumnFilters((prev) => {
+              const next = { ...prev };
+              delete next.work_date;
+              return next;
+            });
+          }}
+          // 빈 값일 때도 "전체" 표시
+          SelectProps={{ displayEmpty: true }}
+          InputLabelProps={{ shrink: true }}
+          // 옆 검색칸과 같은 높이(37px)·글자 크기 (테마 셀렉트 여백이 !important라 같이 지정)
+          // 위 11px·아래 9px로 글자를 1px 내려 검색칸 글자와 세로 위치를 맞춤
+          sx={{
+            minWidth: 110,
+            "& .MuiSelect-select": {
+              padding: "11px 30px 9px 12px !important",
+              fontSize: "12px !important",
+              lineHeight: "1.4375em",
+            },
+          }}
+        >
+          <MenuItem value="">전체</MenuItem>
+          {yearOptions.map((item) => (
+            <MenuItem key={item} value={item}>
+              {item}년
+            </MenuItem>
+          ))}
+        </TextField>
         <TextField
           size="small"
           label="이름/출근 업장 검색"

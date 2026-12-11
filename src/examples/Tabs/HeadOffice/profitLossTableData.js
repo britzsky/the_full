@@ -70,6 +70,8 @@ export default function useProfitLossTableData(year, month, account_id, saleYn =
           account_type: item.account_type,
           contract_start: item.contract_start ?? null,
           contract_end: item.contract_end ?? null,
+          // 주간보호 매핑(tb_account_daycare_mapping)된 요양원이면 주간보호 거래처 ID
+          daycare_id: item.daycare_id ?? null,
         }));
         setAccountList(rows);
       })

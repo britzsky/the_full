@@ -227,7 +227,7 @@ const routes = [
         component: <Tables />,
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 4], // 🔹 직책권한
-        allowUserIds: ["ww1", "sy7", "sh8", "sy8", "sy9", "nr1", "dh3"], // ID 임시권한
+        allowUserIds: ["ww1", "sy7", "sh8", "sy9", "sy10", "nr1", "dh3"], // ID 임시권한
         accessMode: "AND",
       },
       {

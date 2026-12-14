@@ -25,12 +25,14 @@ import {
 } from "@mui/material";
 import {
   Car,
+  Camera,
   ChevronLeft,
   ChevronRight,
   Coffee,
   Download,
   Gauge,
   Plus,
+  RefreshCw,
   Settings,
   Trash2,
   Users,
@@ -750,25 +752,78 @@ function SharedReservationTab() {
     />
   );
 
+  // 계기판 사진 칸 높이: 운행일지 창의 사진 외 영역(약 650px)을 뺀 남는 화면 높이만큼 키우되 110~240px 안에서
+  // (남는 높이에 맞춰 줄어들어 창이 세로 스크롤 없이 한 화면에 들어오게)
+  const METER_PHOTO_HEIGHT = "clamp(110px, calc(100vh - 650px), 240px)";
+
   // 계기판 사진 첨부 칸 (운행일지 창)
   const meterPhoto = (field, label) => (
     <Box
       sx={{
         flex: 1,
         p: 1.5,
+        // 제목 줄 위 여백을 제목 줄과 사진 사이 여백(8px)과 같게
+        pt: 1,
         border: "1px solid #eef2f5",
         borderRadius: "10px",
         textAlign: "center",
         backgroundColor: "#f8fafb",
       }}
     >
-      <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 1, color: SUB_TEXT }}>
-        {label} 사진
-      </Typography>
+      {/* 사진 제목 줄: 제목은 가운데, 첨부 버튼은 같은 줄 오른쪽 */}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "1fr auto 1fr",
+          alignItems: "center",
+          minHeight: 32,
+          mb: 1,
+        }}
+      >
+        <Box sx={{ gridColumn: 2, fontSize: 13, fontWeight: 700, lineHeight: 1, color: SUB_TEXT }}>
+          {label} 사진
+        </Box>
+        {/* 첨부 전에는 파란 채움 [사진 첨부], 첨부 후에는 연한 파랑 바탕 [다시 첨부]로 구분 */}
+        {logCanEdit && (
+          <Button
+            component="label"
+            variant={logForm[field] ? "text" : "contained"}
+            startIcon={logForm[field] ? <RefreshCw size={14} /> : <Camera size={14} />}
+            sx={{
+              ...(logForm[field]
+                ? {
+                    ...BUTTON_SX,
+                    color: ACCENT,
+                    backgroundColor: "#eef4fd",
+                    "&:hover": { backgroundColor: "#dce9fb" },
+                  }
+                : PRIMARY_SX),
+              gridColumn: 3,
+              justifySelf: "end",
+              // 제목 줄 안에 들어가는 작은 버튼 (테마 기본 최소 높이 40px·아이콘 16px 고정을 덮어씀)
+              height: 32,
+              minHeight: 32,
+              py: 0,
+              px: 1.25,
+              fontSize: "13px !important",
+              "& .MuiButton-startIcon": { mr: 0.5 },
+              "& svg": { fontSize: "13px !important", width: 13, height: 13 },
+            }}
+          >
+            {logForm[field] ? "다시 첨부" : "사진 첨부"}
+            <input
+              hidden
+              type="file"
+              accept="image/*"
+              onChange={(e) => pickMeter(field, e.target.files?.[0])}
+            />
+          </Button>
+        )}
+      </Box>
       {logForm[field] ? (
         <PhotoThumb
           value={logForm[field]}
-          height={110}
+          height={METER_PHOTO_HEIGHT}
           onView={() =>
             setPreviewPhoto({
               // 아직 올리지 않은 사진은 고른 파일을 바로 보여 준다
@@ -784,7 +839,7 @@ function SharedReservationTab() {
       ) : (
         <Box
           sx={{
-            height: 110,
+            height: METER_PHOTO_HEIGHT,
             border: "1px dashed #d3dce3",
             borderRadius: "8px",
             display: "flex",
@@ -799,17 +854,6 @@ function SharedReservationTab() {
           <Gauge size={24} />
           사진 없음
         </Box>
-      )}
-      {logCanEdit && (
-        <Button component="label" variant="outlined" sx={{ ...BUTTON_SX, mt: 1 }}>
-          {logForm[field] ? "다시 첨부" : "사진 첨부"}
-          <input
-            hidden
-            type="file"
-            accept="image/*"
-            onChange={(e) => pickMeter(field, e.target.files?.[0])}
-          />
-        </Button>
       )}
     </Box>
   );

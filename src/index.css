@@ -51,6 +51,14 @@ select:not([multiple]) {
   font-size: 13px !important;
 }
 
+/* 출근부 근태 셀(근무유형·출근·퇴근) 셀렉트: 칸이 좁아 삼각형을 오른쪽 끝에 붙이고 그만큼 글자 칸을 넓힘 */
+select.attendance-select:not([multiple]) {
+  background-position: right 2px center !important;
+  background-size: 8px 4px !important;
+  padding-left: 4px !important;
+  padding-right: 11px !important;
+}
+
 /* 기본 <select> 목록이 열려 있으면 위 삼각형으로 바꿈 */
 select:not([multiple]):open {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 5' fill='%237b809a' shape-rendering='crispEdges'%3E%3Cpath d='M0 5h10L5 0z'/%3E%3C/svg%3E") !important;

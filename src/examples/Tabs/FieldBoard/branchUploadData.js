@@ -17,6 +17,12 @@ const FILE_KINDS = [
   { key: "menu", label: "식단표", hint: "주 1장 · 엑셀 · PDF · 사진 파일", accept: "image/*,application/pdf,.xlsx,.xls,.cell" },
   { key: "plate", label: "식판 사진", hint: "매일 1장 · 사진 파일", accept: "image/*" },
 ];
+// 식판 사진 코멘트 구분 (value: 저장 값이자 배지 글자, color: 배지 색)
+const COMMENT_TYPES = [
+  { value: "테마특식", color: "#ff9800" },
+  { value: "메뉴개발", color: "#2a9d6a" },
+  { value: "기타", color: "#7b809a" },
+];
 // 거래처 선택칸의 전체 거래처 값
 const ALL_ACCOUNTS = "ALL";
 // 다운로드 메뉴 항목 (kinds: ZIP에 담을 자료 종류)
@@ -245,6 +251,19 @@ export default function useBranchUploadData(isHeadOffice) {
     }
   };
 
+  // 영양사가 식판 사진에 남기는 코멘트(구분·내용)를 저장 (거래처·일자 1행 기준, 실패 시 예외)
+  const saveBranchComment = async ({ account_id, meal_date, plate_comment_type, plate_comment }) => {
+    const res = await api.post("/Operate/BranchUploadCommentSave", {
+      account_id,
+      meal_date,
+      meal_type: DAILY_MEAL_TYPE,
+      plate_comment_type,
+      plate_comment,
+      user_id: localStorage.getItem("user_id") || "",
+    });
+    if (res.data?.code !== 200) throw new Error(res.data?.message || "코멘트 저장 실패");
+  };
+
   return {
     accountList,
     rows,
@@ -254,12 +273,14 @@ export default function useBranchUploadData(isHeadOffice) {
     findWeekRows,
     saveBranchUpload,
     saveWeekUpload,
+    saveBranchComment,
   };
 }
 
 export {
   WEEK_DAY_LABELS,
   FILE_KINDS,
+  COMMENT_TYPES,
   ALL_ACCOUNTS,
   DOWNLOAD_OPTIONS,
   mondayOf,

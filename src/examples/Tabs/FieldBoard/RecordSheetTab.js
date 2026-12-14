@@ -472,9 +472,9 @@ const AttendanceCell = React.memo(function AttendanceCell({
         disabled={isJoinLocked}
         value={val.type}
         onChange={(e) => handleChange("type", e.target.value)}
+        className="attendance-select"
         style={{
           fontSize: "0.75rem",
-          textAlign: "center",
           width: "100%",
           minWidth: 0,
           maxWidth: "100%",
@@ -495,6 +495,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             disabled={isJoinLocked}
             value={val.start}
             onChange={(e) => handleChange("start", e.target.value)}
+            className="attendance-select"
             style={{
               fontSize: "0.725rem",
               width: "100%",
@@ -515,6 +516,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             disabled={isJoinLocked}
             value={val.end}
             onChange={(e) => handleChange("end", e.target.value)}
+            className="attendance-select"
             style={{
               fontSize: "0.725rem",
               width: "100%",
@@ -2696,7 +2698,7 @@ function RecordSheet() {
               typeOptions={getAttendanceTypeOptions(props.row.original, dayNum)}
             />
           ),
-          size: isMobile ? 52 : 80,
+          size: isMobile ? 52 : 90,
         };
       }),
     [

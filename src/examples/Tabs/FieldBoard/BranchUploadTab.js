@@ -22,6 +22,8 @@ import AddIcon from "@mui/icons-material/Add";
 import DownloadIcon from "@mui/icons-material/Download";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import PictureAsPdfOutlinedIcon from "@mui/icons-material/PictureAsPdfOutlined";
 import GridOnOutlinedIcon from "@mui/icons-material/GridOnOutlined";
@@ -42,6 +44,7 @@ import { LockedSwal, showSwalLoading as showBaseSwalLoading, updateSwalLoading }
 import useBranchUploadData, {
   WEEK_DAY_LABELS,
   FILE_KINDS,
+  COMMENT_TYPES,
   ALL_ACCOUNTS,
   DOWNLOAD_OPTIONS,
   mondayOf,
@@ -198,12 +201,48 @@ function FileThumb({ value, width, height, onView }) {
   );
 }
 
+// 식판 썸네일 오른쪽 위 코멘트 구분 배지 (테마특식·메뉴개발·기타, 시트와 등록·수정 모달 공통)
+// info: COMMENT_TYPES 항목 (없으면 표시 안 함), 감싸는 요소는 position: relative
+function CommentBadge({ info }) {
+  if (!info) return null;
+  return (
+    <span
+      title={`${info.value} 코멘트 있음`}
+      style={{
+        position: "absolute",
+        top: -6,
+        right: -8,
+        height: 16,
+        padding: "0 5px",
+        display: "inline-flex",
+        alignItems: "center",
+        borderRadius: 999,
+        backgroundColor: info.color,
+        color: "#ffffff",
+        fontSize: 10,
+        fontWeight: 700,
+        lineHeight: 1,
+        whiteSpace: "nowrap",
+        boxShadow: "0 0 0 2px #ffffff",
+        pointerEvents: "none",
+      }}
+    >
+      {info.value}
+    </span>
+  );
+}
+
 // 목록 표의 식단표/식판 사진 칸 (등록됨: 썸네일·등록 시각, 미등록: 점선 추가 버튼)
 // compact: 요일별 식판 사진 칸 (썸네일·작은 + 버튼만 표시)
-function FileCell({ file, onView, onAdd, compact }) {
+// commentType: 식판 코멘트 구분 값 (있으면 썸네일 오른쪽 위에 구분 배지 표시)
+function FileCell({ file, onView, onAdd, compact, commentType }) {
   if (compact) {
+    const comment = commentType ? COMMENT_TYPES.find((t) => t.value === commentType) || COMMENT_TYPES[2] : null;
     return file ? (
-      <FileThumb value={file.path} width={56} height={42} onView={onView} />
+      <div style={{ position: "relative" }}>
+        <FileThumb value={file.path} width={56} height={42} onView={onView} />
+        <CommentBadge info={comment} />
+      </div>
     ) : (
       <button
         type="button"
@@ -265,15 +304,31 @@ function FileCell({ file, onView, onAdd, compact }) {
 // 등록·수정 모달의 첨부자료 카드 (클릭 또는 파일 드래그로 선택, 기존 파일이 있으면 미리보기 후 교체)
 // compact: 요일별 식판 사진 카드 (작은 크기, 안내 문구 생략)
 // deleted: 기존 파일 삭제 예정 여부, onDelete(true|false): 기존 파일 삭제 표시·되돌리기 (수정 모달)
-function FileDropCard({ index, kind, file, existing, onSelect, onView, onDownload, onDelete, deleted, compact }) {
+// commentType: 식판 코멘트 구분 값 (있으면 사진 오른쪽 위 배지), onComment: 사진 + 코멘트 창 열기 (사진이 있을 때만 버튼 표시)
+function FileDropCard({
+  index,
+  kind,
+  file,
+  existing,
+  onSelect,
+  onView,
+  onDownload,
+  onDelete,
+  deleted,
+  compact,
+  commentType,
+  onComment,
+}) {
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef(null);
   const { label, hint, accept } = kind;
   const Icon = KIND_ICON[kind.key];
   // 화면에 보여줄 파일 (새로 고른 파일 → 삭제 예정이 아닌 기존 파일)
   const current = file || (!deleted && existing?.path);
-  // 카드 안 작은 버튼 스타일 (다운로드·삭제·되돌리기)
+  // 카드 안 작은 버튼 스타일 (다운로드·삭제·되돌리기·코멘트)
   const miniButton = { ...chipStyle(false), height: 24, padding: "0 8px", fontSize: 11 };
+  // 식판 코멘트 구분 정보 (배지 글자·색)
+  const commentInfo = commentType ? COMMENT_TYPES.find((t) => t.value === commentType) || COMMENT_TYPES[2] : null;
   // 고르거나 끌어다 놓은 파일이 이 칸의 허용 형식이면 선택, 아니면 안내
   const pick = (picked) => {
     if (matchesAccept(picked, accept)) onSelect(picked);
@@ -321,13 +376,20 @@ function FileDropCard({ index, kind, file, existing, onSelect, onView, onDownloa
               e.stopPropagation();
               onView();
             }}
+            style={{ position: "relative" }}
           >
             <FileThumb value={current} width={compact ? 96 : 120} height={compact ? 60 : 78} />
+            {/* 식판 코멘트 구분 배지 (시트 썸네일과 같은 모양) */}
+            <CommentBadge info={commentInfo} />
           </div>
           <div style={{ fontSize: 13, fontWeight: 700, color: TEXT }}>
             {index} {label}
           </div>
-          <div style={{ fontSize: 11, color: SUB, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {/* 파일명 (길면 말줄임, 마우스를 올리면 전체 이름 표시) */}
+          <div
+            title={file ? file.name : existing.name || existing.path.split("/").pop()}
+            style={{ fontSize: 11, color: SUB, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+          >
             {file ? file.name : existing.name || existing.path.split("/").pop()}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -344,6 +406,20 @@ function FileDropCard({ index, kind, file, existing, onSelect, onView, onDownloa
               >
                 <DownloadIcon sx={{ fontSize: 14, display: "block" }} />
                 {!compact && "다운로드"}
+              </button>
+            )}
+            {/* 사진 + 코멘트 창 열기 (코멘트가 있으면 파란 테두리) */}
+            {onComment && (
+              <button
+                type="button"
+                title={commentInfo ? "코멘트 보기" : "코멘트 작성"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onComment();
+                }}
+                style={commentInfo ? { ...miniButton, color: ACCENT, borderColor: ACCENT, backgroundColor: "#eef5ff" } : miniButton}
+              >
+                <ChatBubbleOutlineIcon sx={{ fontSize: 13, display: "block" }} />
               </button>
             )}
             {/* 기존 파일 삭제 표시 (저장할 때 삭제) */}
@@ -593,7 +669,13 @@ FileThumb.propTypes = {
   height: PropTypes.number,
   onView: PropTypes.func,
 };
-FileCell.propTypes = { file: fileShape, onView: PropTypes.func, onAdd: PropTypes.func, compact: PropTypes.bool };
+FileCell.propTypes = {
+  file: fileShape,
+  onView: PropTypes.func,
+  onAdd: PropTypes.func,
+  compact: PropTypes.bool,
+  commentType: PropTypes.string,
+};
 FileDropCard.propTypes = {
   index: PropTypes.string,
   kind: PropTypes.object.isRequired,
@@ -605,7 +687,10 @@ FileDropCard.propTypes = {
   onDelete: PropTypes.func,
   deleted: PropTypes.bool,
   compact: PropTypes.bool,
+  commentType: PropTypes.string,
+  onComment: PropTypes.func,
 };
+CommentBadge.propTypes = { info: PropTypes.shape({ value: PropTypes.string, color: PropTypes.string }) };
 UploadCalendar.propTypes = {
   summaryMode: PropTypes.bool,
   year: PropTypes.number.isRequired,
@@ -615,6 +700,293 @@ UploadCalendar.propTypes = {
   isMobile: PropTypes.bool,
   onSelectWeek: PropTypes.func.isRequired,
 };
+
+// 식판 사진 + 코멘트 창 (왼쪽: 사진 크게, 오른쪽: 영양사가 남긴 테마 특식·메뉴 개발 코멘트)
+// 목록 표와 등록·수정 모달에서 함께 사용
+// date: 보고 있는 날짜(YYYY-MM-DD, 비어 있으면 닫힘), photo: { value: 서버 경로 또는 새로 고른 File, name, regDt }
+// comment: 저장된(모달은 모달에 보관된) 코멘트 { type, text, author, dt }, readOnly: 본사 화면(코멘트 읽기만)
+// saveLabel: 저장 버튼 글자 (목록: 코멘트 저장, 등록·수정 모달: 모달 전체 저장)
+// onMove(-1|1): 같은 거래처의 이전·다음 식판 사진 날짜로 이동 (없으면 이동 버튼 숨김)
+// onSave({ type, text }): 코멘트 저장·적용, onZoom(url, name): 사진 확대 보기
+function PlateCommentDialog({
+  date,
+  accountName,
+  photo,
+  comment,
+  readOnly,
+  isMobile,
+  saveLabel,
+  canPrev,
+  canNext,
+  onMove,
+  onClose,
+  onSave,
+  onZoom,
+}) {
+  // 입력 중인 구분·코멘트 (날짜를 옮기거나 저장 후 다시 조회되면 그 날짜의 저장값으로 다시 채움)
+  const [draft, setDraft] = useState({ type: "", text: "" });
+  const [saving, setSaving] = useState(false);
+  const savedType = comment?.type || "";
+  const savedText = comment?.text || "";
+  useEffect(() => {
+    setDraft({ type: savedType, text: savedText });
+  }, [date, savedType, savedText]);
+
+  // 크게 보여줄 사진 주소 (새로 고른 File은 임시 주소를 만들고, 사진이 바뀌거나 창이 닫히면 해제)
+  const photoValue = photo?.value;
+  const [photoSrc, setPhotoSrc] = useState("");
+  useEffect(() => {
+    if (!photoValue) {
+      setPhotoSrc("");
+      return undefined;
+    }
+    if (typeof photoValue === "object") {
+      const url = URL.createObjectURL(photoValue);
+      setPhotoSrc(url);
+      return () => URL.revokeObjectURL(url);
+    }
+    setPhotoSrc(encodeURI(`${API_BASE_URL}${photoValue}`));
+    return undefined;
+  }, [photoValue]);
+
+  // 저장하지 않은 입력이 있는지 여부
+  const dirty = !readOnly && (draft.type !== savedType || draft.text !== savedText);
+
+  // 저장하지 않은 입력이 있으면 확인을 받은 뒤 이동·닫기를 실행하는 함수
+  const confirmLeave = async (action) => {
+    if (dirty) {
+      const res = await Swal.fire({
+        title: "저장하지 않은 코멘트가 있습니다.",
+        text: "저장하지 않고 넘어가면 입력한 내용이 사라집니다.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "저장 안 함",
+        cancelButtonText: "계속 작성",
+      });
+      if (!res.isConfirmed) return;
+    }
+    action();
+  };
+
+  // 구분·코멘트를 확인한 뒤 저장하는 함수 (둘 다 비우면 코멘트 삭제)
+  const handleSave = async () => {
+    const text = draft.text.trim();
+    if (text && !draft.type) {
+      Swal.fire("구분을 선택해 주세요.", "테마특식·메뉴개발·기타 중 하나를 선택해 주세요.", "warning");
+      return;
+    }
+    if (!text && draft.type) {
+      Swal.fire("코멘트를 입력해 주세요.", "", "warning");
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSave({ type: draft.type, text });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!date) return null;
+  const day = dayjs(date);
+  const dayLabel = WEEK_DAY_LABELS[(day.day() + 6) % 7];
+  const typeInfo = COMMENT_TYPES.find((t) => t.value === savedType);
+  const photoName = photo?.name || (typeof photoValue === "string" ? photoValue.split("/").pop() : "");
+
+  return (
+    <Dialog
+      open
+      onClose={() => confirmLeave(onClose)}
+      disableEnforceFocus
+      disableRestoreFocus
+      PaperProps={{ sx: { width: "100%", maxWidth: 1000, m: 2, borderRadius: "16px" } }}
+    >
+      {/* 창 상단: 날짜·거래처 제목, 이전·다음 날짜 이동, 닫기 */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "18px 20px 14px", borderBottom: "1px solid #eef2f5" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 19, fontWeight: 800, color: TEXT }}>
+            {day.format("YYYY.MM.DD")} ({dayLabel}) 식판 사진
+          </div>
+          <div style={{ fontSize: 13, color: SUB, marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {accountName}
+          </div>
+        </div>
+        {/* 이전·다음 식판 사진 날짜 이동 (목록에서 연 경우만) */}
+        {onMove && (
+          <>
+            <IconButton disabled={!canPrev} onClick={() => confirmLeave(() => onMove(-1))} sx={{ backgroundColor: "#f3f5f8" }} aria-label="이전 날짜" title="이전 날짜">
+              <ChevronLeftIcon fontSize="small" />
+            </IconButton>
+            <IconButton disabled={!canNext} onClick={() => confirmLeave(() => onMove(1))} sx={{ backgroundColor: "#f3f5f8" }} aria-label="다음 날짜" title="다음 날짜">
+              <ChevronRightIcon fontSize="small" />
+            </IconButton>
+          </>
+        )}
+        <IconButton onClick={() => confirmLeave(onClose)} sx={{ backgroundColor: "#f3f5f8", ml: 1 }} aria-label="닫기">
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </div>
+
+      <DialogContent sx={{ p: 2.5 }}>
+        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 1fr) 320px", gap: 20 }}>
+          {/* 왼쪽: 식판 사진 (누르면 확대 보기) */}
+          <div style={{ minWidth: 0 }}>
+            <div
+              onClick={() => photoSrc && onZoom(photoSrc, photoName)}
+              title="크게 보기"
+              style={{
+                height: isMobile ? 280 : 480,
+                borderRadius: 12,
+                backgroundColor: "#f3f5f8",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                overflow: "hidden",
+                cursor: "zoom-in",
+              }}
+            >
+              {photoSrc && (
+                <img
+                  src={photoSrc}
+                  alt={`${date} 식판 사진`}
+                  style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }}
+                />
+              )}
+            </div>
+            {/* 사진 파일명·등록 시각 (파일명이 길면 말줄임, 마우스를 올리면 전체 이름 표시, 새로 고른 사진은 저장 전 표시) */}
+            <div style={{ display: "flex", gap: 8, marginTop: 8, fontSize: 12, color: SUB }}>
+              <span title={photoName} style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {photoName}
+              </span>
+              <span style={{ flexShrink: 0 }}>{photo?.regDt ? `등록 ${photo.regDt}` : "저장 전"}</span>
+            </div>
+          </div>
+
+          {/* 오른쪽: 코멘트 영역 (현장: 구분 선택·입력·저장, 본사: 읽기 전용) */}
+          <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: TEXT, marginBottom: 8 }}>구분</div>
+            {readOnly ? (
+              <div>{typeInfo ? <Badge label={typeInfo.value} bg={typeInfo.color} fg="#ffffff" /> : <span style={{ fontSize: 13, color: "#9aa6b1" }}>-</span>}</div>
+            ) : (
+              // 구분 선택 칩 (테마특식·메뉴개발·기타, 다시 누르면 선택 해제)
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {COMMENT_TYPES.map((t) => (
+                  <button
+                    key={t.value}
+                    type="button"
+                    onClick={() => setDraft((d) => ({ ...d, type: d.type === t.value ? "" : t.value }))}
+                    style={chipStyle(draft.type === t.value, t.color)}
+                  >
+                    {t.value}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div style={{ fontSize: 13, fontWeight: 700, color: TEXT, margin: "18px 0 8px" }}>코멘트</div>
+            {readOnly ? (
+              // 본사 화면: 영양사가 남긴 코멘트 본문
+              <div
+                style={{
+                  flex: 1,
+                  minHeight: 160,
+                  padding: "12px 14px",
+                  borderRadius: 8,
+                  backgroundColor: "#f8fafb",
+                  border: `1px solid ${BORDER}`,
+                  fontSize: 13,
+                  lineHeight: 1.7,
+                  color: savedText ? TEXT : "#9aa6b1",
+                  whiteSpace: "pre-wrap",
+                  wordBreak: "break-all",
+                  overflowY: "auto",
+                }}
+              >
+                {savedText || "작성된 코멘트가 없습니다."}
+              </div>
+            ) : (
+              // 현장 화면: 코멘트 입력칸 (최대 1000자)
+              <>
+                <TextField
+                  multiline
+                  minRows={isMobile ? 5 : 11}
+                  maxRows={16}
+                  value={draft.text}
+                  onChange={(e) => setDraft((d) => ({ ...d, text: e.target.value }))}
+                  placeholder={"테마 특식이나 메뉴 개발 내용을 남겨 주세요.\n예) 메뉴 구성, 기획 의도, 어르신 반응, 잔반량 등"}
+                  inputProps={{ maxLength: 1000 }}
+                  sx={{ "& .MuiInputBase-root": { fontSize: 13, lineHeight: 1.7, alignItems: "flex-start" } }}
+                />
+                <div style={{ fontSize: 11, color: "#9aa6b1", textAlign: "right", marginTop: 4 }}>{draft.text.length} / 1000</div>
+              </>
+            )}
+
+            {/* 작성자·작성 시각 */}
+            {/* 작성자·등록일시 (고친 적이 있으면 수정일시도 표시) */}
+            {comment?.dt && (
+              <div style={{ fontSize: 12, color: SUB, marginTop: 10 }}>
+                작성 {comment.author} · 등록 {comment.dt}
+                {comment.updateDt && comment.updateDt !== comment.dt && ` (수정 ${comment.updateDt})`}
+              </div>
+            )}
+
+            {/* 코멘트 저장 버튼 (현장 화면만) */}
+            {!readOnly && (
+              <MDButton
+                variant="gradient"
+                color="info"
+                disabled={saving || !dirty}
+                onClick={handleSave}
+                sx={{ mt: 2, height: 40 }}
+              >
+                {saving ? "저장 중..." : saveLabel}
+              </MDButton>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+PlateCommentDialog.propTypes = {
+  date: PropTypes.string,
+  accountName: PropTypes.string,
+  photo: PropTypes.shape({
+    value: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+    name: PropTypes.string,
+    regDt: PropTypes.string,
+  }),
+  comment: PropTypes.shape({
+    type: PropTypes.string,
+    text: PropTypes.string,
+    author: PropTypes.string,
+    dt: PropTypes.string,
+    updateDt: PropTypes.string,
+  }),
+  readOnly: PropTypes.bool,
+  isMobile: PropTypes.bool,
+  saveLabel: PropTypes.string,
+  canPrev: PropTypes.bool,
+  canNext: PropTypes.bool,
+  onMove: PropTypes.func,
+  onClose: PropTypes.func.isRequired,
+  onSave: PropTypes.func.isRequired,
+  onZoom: PropTypes.func.isRequired,
+};
+PlateCommentDialog.defaultProps = { saveLabel: "코멘트 저장" };
+
+// 서버 행에 저장된 식판 코멘트 (없으면 null)
+const savedCommentOf = (row) =>
+  row?.plate_comment
+    ? {
+        type: row.plate_comment_type || "기타",
+        text: row.plate_comment,
+        author: row.comment_user_name || row.comment_user_id || "",
+        dt: row.comment_reg_dt || "",
+        updateDt: row.comment_update_dt || "",
+      }
+    : null;
 
 // isHeadOffice: 본사 메뉴 화면 여부 (전체 거래처 조회, 거래처 고정 없음, 다운로드 시 거래처 범위 선택)
 function BranchUploadTab({ isHeadOffice }) {
@@ -639,6 +1011,7 @@ function BranchUploadTab({ isHeadOffice }) {
     findWeekRows,
     saveBranchUpload,
     saveWeekUpload,
+    saveBranchComment,
   } = useBranchUploadData(isHeadOffice);
 
   // 조회 조건: 거래처(전체/단일), 연도, 월
@@ -667,6 +1040,10 @@ function BranchUploadTab({ isHeadOffice }) {
   const scopeResolveRef = useRef(null);
   // 사진 확대 미리보기 대상
   const [previewFiles, setPreviewFiles] = useState(null);
+  // 식판 사진 + 코멘트 창에서 보고 있는 거래처·날짜 (null: 닫힘)
+  const [commentKey, setCommentKey] = useState(null);
+  // 등록·수정 모달에서 코멘트 창을 연 날짜 ("": 닫힘)
+  const [modalCommentDate, setModalCommentDate] = useState("");
 
   // 등록·수정 모달 (mode: register | edit, item: 수정 대상 거래처·주차 묶음)
   // form: 거래처, 주 시작 월요일, 새로 고른 식단표 파일, 날짜별 새로 고른 식판 사진 { 날짜: File }
@@ -792,6 +1169,7 @@ function BranchUploadTab({ isHeadOffice }) {
         week_start: selectedWeek || todayWeek?.start || weeks[0].start,
         menu: null,
         plates: {},
+        comments: {},
       },
     });
   };
@@ -802,17 +1180,20 @@ function BranchUploadTab({ isHeadOffice }) {
       open: true,
       mode: "edit",
       item,
-      form: { account_id: String(item.account_id), year, month, week_start: item.week.start, menu: null, plates: {} },
+      form: { account_id: String(item.account_id), year, month, week_start: item.week.start, menu: null, plates: {}, comments: {} },
     });
 
   // 등록 모달 연·월 변경 (주차는 바뀐 달의 첫 주차로, 고른 식판 사진은 날짜가 달라지므로 비움)
   const setFormYearMonth = (key, value) =>
     setModal((m) => {
       const next = { ...m.form, [key]: value };
-      return { ...m, form: { ...next, week_start: monthWeeks(next.year, next.month)[0].start, plates: {} } };
+      return { ...m, form: { ...next, week_start: monthWeeks(next.year, next.month)[0].start, plates: {}, comments: {} } };
     });
 
-  const closeModal = () => setModal((m) => ({ ...m, open: false }));
+  const closeModal = () => {
+    setModal((m) => ({ ...m, open: false }));
+    setModalCommentDate("");
+  };
   const setFormValue = (key, value) => setModal((m) => ({ ...m, form: { ...m.form, [key]: value } }));
   // 요일 식판 사진 선택 (새 파일을 고르면 그 날짜 삭제 표시는 해제)
   const setPlateFile = (date, file) =>
@@ -828,13 +1209,37 @@ function BranchUploadTab({ isHeadOffice }) {
   const setPlateDelete = (date, on) =>
     setModal((m) => ({ ...m, form: { ...m.form, deletePlates: { ...m.form.deletePlates, [date]: on } } }));
 
-  // 거래처·주차 1개의 자료를 일자별로 저장한 뒤 목록 다시 조회
-  const saveWeek = async (form) => {
+  // 등록·수정 모달에서 날짜별로 보여줄 식판 코멘트 (모달에서 적용한 값 → 서버에 저장된 값 순, 비워서 적용했으면 null)
+  const modalCommentOf = (date) => {
+    const saved = savedCommentOf(modal.item?.dayRows?.[date]);
+    const draft = modal.form.comments?.[date];
+    if (!draft) return saved;
+    return draft.text ? { type: draft.type, text: draft.text, author: "", dt: "" } : null;
+  };
+
+  // 모달에서 적용한 코멘트 중 서버 저장값과 달라진 날짜 목록 (같은 저장에서 식판 사진을 삭제하는 날은 제외)
+  const commentChangesOf = (form, item) =>
+    Object.entries(form.comments || {})
+      .filter(([date, c]) => {
+        const saved = savedCommentOf(item?.dayRows?.[date]);
+        return c.type !== (saved?.type || "") || c.text !== (saved?.text || "");
+      })
+      .filter(([date]) => !(form.deletePlates?.[date] && !form.plates?.[date]))
+      .map(([meal_date, c]) => ({ meal_date, plate_comment_type: c.type, plate_comment: c.text }));
+
+  // 거래처·주차 1개의 자료를 일자별로 저장하고, 모달에서 적용한 코멘트를 이어서 저장한 뒤 목록 다시 조회
+  const saveWeek = async (form, commentChanges = []) => {
     showSwalLoading("업로드 중...");
     try {
       await saveWeekUpload(form);
+      // eslint-disable-next-line no-restricted-syntax
+      for (const change of commentChanges) {
+        // eslint-disable-next-line no-await-in-loop
+        await saveBranchComment({ account_id: form.account_id, ...change });
+      }
       await fetchList({ silent: true });
-      Swal.fire({ title: "저장 완료", icon: "success", timer: 900, showConfirmButton: false });
+      // 저장 완료 확인창 ([확인]을 누른 뒤 모달을 닫고 시트로 돌아감)
+      await Swal.fire("완료", "저장되었습니다.", "success");
       return true;
     } catch (err) {
       console.error("지점업로드 저장 실패:", err);
@@ -844,12 +1249,15 @@ function BranchUploadTab({ isHeadOffice }) {
   };
 
   // 등록·수정 모달 저장 (등록은 이미 자료가 있는 주차면 막고 수정으로 안내, 수정은 선택한 파일만 교체)
-  const handleModalSave = async () => {
-    const { form, mode } = modal;
+  // nextForm: 모달 코멘트 창에서 저장할 때 방금 입력한 코멘트까지 담은 입력값 (없으면 현재 모달 입력값)
+  const handleModalSave = async (nextForm) => {
+    const form = nextForm || modal.form;
+    const { mode } = modal;
     if (!form.account_id) return Swal.fire("거래처를 선택해 주세요.", "", "warning");
     if (!form.week_start) return Swal.fire("주차를 선택해 주세요.", "", "warning");
     const hasDelete = !!form.deleteMenu || Object.values(form.deletePlates || {}).some(Boolean);
-    if (!form.menu && !Object.values(form.plates).some(Boolean) && !hasDelete) {
+    const commentChanges = commentChangesOf(form, modal.item);
+    if (!form.menu && !Object.values(form.plates).some(Boolean) && !hasDelete && commentChanges.length === 0) {
       return Swal.fire(mode === "edit" ? "교체하거나 삭제할 파일을 선택해 주세요." : "식단표나 식판 사진 중 하나 이상 올려 주세요.", "", "warning");
     }
     // 삭제 표시가 있으면 한 번 더 확인
@@ -897,7 +1305,7 @@ function BranchUploadTab({ isHeadOffice }) {
 
     // 업로드 중에는 모달을 열어 둔 채 진행 창을 위에 띄우고, 저장이 끝나면 모달 닫기
     // (모달 닫힘과 진행 창이 동시에 화면 스크롤 잠금을 바꾸면 뒤쪽 화면이 들썩임)
-    const ok = await saveWeek(form);
+    const ok = await saveWeek(form, commentChanges);
     if (!ok) return null;
     closeModal();
     // 등록한 연월로 화면 조회 조건 이동
@@ -1017,6 +1425,55 @@ function BranchUploadTab({ isHeadOffice }) {
   const openPreview = (row, kind) => {
     const { path, name } = fileOf(row, kind);
     setPreviewFiles([{ url: `${API_BASE_URL}${path}`, name: name || path.split("/").pop(), kind: previewKindOf(path) }]);
+  };
+
+  // 코멘트 창의 이전·다음 이동 대상: 같은 거래처에서 식판 사진이 있는 날짜 행 (날짜순, 조회 기간 안)
+  const commentRows = useMemo(
+    () =>
+      commentKey
+        ? rows
+            .filter((row) => String(row.account_id) === commentKey.account_id && fileOf(row, "plate"))
+            .sort((a, b) => a.meal_date.localeCompare(b.meal_date))
+        : [],
+    [rows, commentKey]
+  );
+  const commentIndex = commentKey ? commentRows.findIndex((row) => row.meal_date === commentKey.meal_date) : -1;
+  const commentRow = commentIndex >= 0 ? commentRows[commentIndex] : null;
+  const commentPlate = fileOf(commentRow, "plate");
+
+  // 모달 코멘트 창에 보여줄 사진 (새로 고른 사진 → 기존에 등록된 사진 순)
+  const modalNewPlate = modalCommentDate ? modal.form.plates?.[modalCommentDate] : null;
+  const modalSavedPlate = modalCommentDate ? fileOf(modal.item?.dayRows?.[modalCommentDate], "plate") : null;
+  const modalCommentPhoto = modalNewPlate
+    ? { value: modalNewPlate, name: modalNewPlate.name, regDt: "" }
+    : modalSavedPlate && { value: modalSavedPlate.path, name: modalSavedPlate.name, regDt: modalSavedPlate.regDt };
+
+  // 식판 사진 썸네일을 눌러 사진 + 코멘트 창을 여는 함수
+  const openPlateComment = (row) => setCommentKey({ account_id: String(row.account_id), meal_date: row.meal_date });
+
+  // 코멘트 창에서 같은 거래처의 이전(-1)·다음(1) 식판 사진 날짜로 이동하는 함수
+  const moveComment = (step) => {
+    const next = commentRows[commentIndex + step];
+    if (next) setCommentKey((k) => ({ ...k, meal_date: next.meal_date }));
+  };
+
+  // 영양사 코멘트를 저장하고 표를 그대로 둔 채 다시 조회하는 함수
+  const handleSaveComment = async ({ type, text }) => {
+    try {
+      await saveBranchComment({
+        account_id: commentRow.account_id,
+        meal_date: commentRow.meal_date,
+        plate_comment_type: type,
+        plate_comment: text,
+      });
+      await fetchList({ silent: true });
+      // 저장 완료 확인창 ([확인]을 누르면 코멘트 창을 닫고 시트로 돌아감)
+      await Swal.fire("완료", "저장되었습니다.", "success");
+      setCommentKey(null);
+    } catch (err) {
+      console.error("식판 코멘트 저장 실패:", err);
+      Swal.fire("저장 실패", err?.message || "코멘트를 저장하지 못했습니다.", "error");
+    }
   };
 
   // 달력에서 날짜·주차를 고르면 그 주차 목록으로 이동
@@ -1357,7 +1814,8 @@ function BranchUploadTab({ isHeadOffice }) {
                                 <FileCell
                                   compact
                                   file={fileOf(row, "plate")}
-                                  onView={() => openPreview(row, "plate")}
+                                  commentType={savedCommentOf(row)?.type || ""}
+                                  onView={() => openPlateComment(row)}
                                   onAdd={() => pickFile({ account_id: item.account_id, meal_date: date }, "plate")}
                                 />
                                 <span style={{ fontSize: 11, lineHeight: 1, color: SUB }}>{dayjs(date).format("MM.DD")}</span>
@@ -1406,7 +1864,7 @@ function BranchUploadTab({ isHeadOffice }) {
         onClose={closeModal}
         disableEnforceFocus
         disableRestoreFocus
-        PaperProps={{ sx: { width: "100%", maxWidth: 760, m: 2, borderRadius: "16px" } }}
+        PaperProps={{ sx: { width: "100%", maxWidth: 880, m: 2, borderRadius: "16px" } }}
       >
         {/* 모달 상단 제목·설명·닫기 영역 */}
         <div style={{ display: "flex", alignItems: "flex-start", padding: "22px 24px 16px", borderBottom: "1px solid #eef2f5" }}>
@@ -1502,7 +1960,7 @@ function BranchUploadTab({ isHeadOffice }) {
                   size="small"
                   fullWidth
                   value={form.week_start || ""}
-                  onChange={(e) => setModal((m) => ({ ...m, form: { ...m.form, week_start: e.target.value, plates: {} } }))}
+                  onChange={(e) => setModal((m) => ({ ...m, form: { ...m.form, week_start: e.target.value, plates: {}, comments: {} } }))}
                   SelectProps={{ native: true }}
                   sx={inputBoxSx}
                 >
@@ -1537,11 +1995,17 @@ function BranchUploadTab({ isHeadOffice }) {
             <span style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>식판 사진</span>
             <span style={{ fontSize: 12, color: "#9aa6b1" }}>· 하루 1장, 필요한 요일만 선택하셔도 됩니다.</span>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: 10 }}>
             {(modalWeek?.dates || []).map((date, i) => {
               const row = isEdit ? modal.item.dayRows[date] : null;
+              // 이 날짜에 보여줄 사진이 있는지 (새로 고른 사진 또는 삭제 예정이 아닌 기존 사진)와 코멘트
+              const hasPhoto = !!form.plates[date] || (!!fileOf(row, "plate") && !form.deletePlates?.[date]);
+              const dayComment = hasPhoto ? modalCommentOf(date) : null;
               return (
                 <FileDropCard
+                  commentType={dayComment?.type || ""}
+                  // 코멘트 창 열기 (현장: 사진이 있으면 작성 가능, 본사: 코멘트가 있을 때만 보기)
+                  onComment={hasPhoto && (!isHeadOffice || dayComment) ? () => setModalCommentDate(date) : undefined}
                   key={date}
                   compact
                   index={WEEK_DAY_LABELS[i]}
@@ -1585,7 +2049,7 @@ function BranchUploadTab({ isHeadOffice }) {
           <MDButton variant="outlined" color="secondary" onClick={closeModal}>
             취소
           </MDButton>
-          <MDButton variant="gradient" color="info" startIcon={<CloudUploadOutlinedIcon />} onClick={handleModalSave}>
+          <MDButton variant="gradient" color="info" startIcon={<CloudUploadOutlinedIcon />} onClick={() => handleModalSave()}>
             자료 저장
           </MDButton>
         </DialogActions>
@@ -1675,6 +2139,43 @@ function BranchUploadTab({ isHeadOffice }) {
 
       {/* 표 미등록 칸 추가 버튼용 숨김 파일 입력 */}
       <input ref={fileInputRef} hidden type="file" onChange={handlePickedFile} />
+
+      {/* 식판 사진 + 영양사 코멘트 창 (현장: 입력·저장, 본사: 읽기 전용) */}
+      <PlateCommentDialog
+        date={commentRow?.meal_date || ""}
+        accountName={commentRow?.account_name || ""}
+        photo={commentPlate ? { value: commentPlate.path, name: commentPlate.name, regDt: commentPlate.regDt } : null}
+        comment={savedCommentOf(commentRow)}
+        readOnly={isHeadOffice}
+        isMobile={isMobile}
+        canPrev={commentIndex > 0}
+        canNext={commentIndex >= 0 && commentIndex < commentRows.length - 1}
+        onMove={moveComment}
+        onClose={() => setCommentKey(null)}
+        onSave={handleSaveComment}
+        onZoom={(url, name) => setPreviewFiles([{ url, name, kind: "image" }])}
+      />
+
+      {/* 등록·수정 모달의 식판 사진 + 코멘트 창 */}
+      {/* 저장: 입력한 코멘트를 모달 입력값에 담아 모달 전체(고른 사진 포함)를 바로 저장, 완료 확인 후 모달까지 닫고 시트로 이동 */}
+      <PlateCommentDialog
+        date={modal.open ? modalCommentDate : ""}
+        accountName={
+          modal.item?.account_name || accountOptions.find((o) => o.value === String(modal.form.account_id))?.label || ""
+        }
+        photo={modalCommentPhoto}
+        comment={modalCommentDate ? modalCommentOf(modalCommentDate) : null}
+        readOnly={isHeadOffice}
+        isMobile={isMobile}
+        saveLabel="저장"
+        onClose={() => setModalCommentDate("")}
+        onSave={async ({ type, text }) => {
+          const nextForm = { ...modal.form, comments: { ...modal.form.comments, [modalCommentDate]: { type, text } } };
+          setModal((m) => ({ ...m, form: nextForm }));
+          await handleModalSave(nextForm);
+        }}
+        onZoom={(url, name) => setPreviewFiles([{ url, name, kind: "image" }])}
+      />
 
       {/* 자료 확대 미리보기 */}
       <PreviewOverlay

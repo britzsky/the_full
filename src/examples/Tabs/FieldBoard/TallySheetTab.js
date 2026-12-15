@@ -39,7 +39,14 @@ import DownloadIcon from "@mui/icons-material/Download";
 import PreviewOverlay from "utils/PreviewOverlay";
 import DailyBudgetChart from "utils/DailyBudgetChart";
 import TallyWeekOverPanel from "utils/TallyWeekOverPanel";
-import { filterTallyRowsByVisibility, isFoodBudgetRow } from "utils/tallyBudgetWeeks";
+import {
+  filterTallyRowsByVisibility,
+  getFoodAmount,
+  getSupplyAmount,
+  hasSupplyAmount,
+  isFoodBudgetRow,
+  SUPPLY_ROW_LABELS,
+} from "utils/tallyBudgetWeeks";
 import accountLabelSx from "utils/accountLabelSx";
 
 // 읽기 전용 메모 칸: 클릭(포커스)해도 기본 테두리 유지, 입력 커서(깜빡이는 막대·I빔) 미표시
@@ -2424,7 +2431,7 @@ function TallySheet() {
       .filter((r) => isFoodBudgetRow(r, year, month, selectedAccountId))
       .reduce((sum, r) => {
         return sum + Array.from({ length: daysInMonthNow }, (_, i) =>
-          parseNumber(r[`day_${i + 1}`])
+          getFoodAmount(r, `day_${i + 1}`)
         ).reduce((a, b) => a + b, 0);
       }, 0);
   }, [dataRows, daysInMonthNow, selectedAccountId, year, month]);
@@ -2434,7 +2441,7 @@ function TallySheet() {
       .filter((r) => isFoodBudgetRow(r, prevYear, prevMonth, selectedAccountId))
       .reduce((sum, r) => {
         return sum + Array.from({ length: daysInMonthPrev }, (_, i) =>
-          parseNumber(r[`day_${i + 1}`])
+          getFoodAmount(r, `day_${i + 1}`)
         ).reduce((a, b) => a + b, 0);
       }, 0);
   }, [data2Rows, daysInMonthPrev, selectedAccountId, prevYear, prevMonth]);
@@ -2453,7 +2460,7 @@ function TallySheet() {
         .filter((r) => isFoodBudgetRow(r, year, month, selectedAccountId));
     const days = tabValue === 1 ? daysInMonthPrev : daysInMonthNow;
     return Array.from({ length: days }, (_, i) =>
-      rows.reduce((sum, r) => sum + parseNumber(r[`day_${i + 1}`]), 0)
+      rows.reduce((sum, r) => sum + getFoodAmount(r, `day_${i + 1}`), 0)
     );
   }, [tabValue, dataRows, data2Rows, daysInMonthNow, daysInMonthPrev, selectedAccountId, year, month, prevYear, prevMonth]);
 
@@ -3579,7 +3586,8 @@ function TallySheet() {
 
         <tbody>
           {tableInstance.getRowModel().rows.map((row, rIdx) => (
-            <tr key={row.id} className={row.original.name === "총합" ? "total-row" : ""}>
+            <React.Fragment key={row.id}>
+            <tr className={row.original.name === "총합" ? "total-row" : ""}>
               {row.getVisibleCells().map((cell) => {
                 const colKey = cell.column.columnDef.accessorKey;
 
@@ -3704,11 +3712,37 @@ function TallySheet() {
                         : undefined
                     }
                   >
-                    {colKey === "name" ? row.original[colKey] : formatNumber(row.original[colKey])}
+                    {colKey === "name"
+                      ? row.original[colKey]
+                      : SUPPLY_ROW_LABELS[rowType] && !isTotalRow
+                        ? // 웰스토리·아워홈 식자재 행은 집계표 값에서 소모품 금액을 뺀 값만 화면에 표시 (원본 행 데이터는 그대로)
+                          formatNumber(getFoodAmount(row.original, colKey))
+                        : formatNumber(row.original[colKey])}
                   </td>
                 );
               })}
             </tr>
+            {/* 웰스토리·아워홈 소모품 조회 행 (식자재 행에서 뺀 소모품 금액, 저장 대상 아님, 부모 행과 같은 잠금색) */}
+            {SUPPLY_ROW_LABELS[String(row.original.type ?? "")] &&
+              row.original.name !== "총합" &&
+              hasSupplyAmount(row.original) && (
+                <tr>
+                  {row.getVisibleCells().map((cell) => {
+                    const colKey = cell.column.columnDef.accessorKey;
+                    return (
+                      <td
+                        key={cell.id}
+                        style={{ color: "black", width: "80px", cursor: "default", background: "#E4E4E4" }}
+                      >
+                        {colKey === "name"
+                          ? SUPPLY_ROW_LABELS[String(row.original.type ?? "")]
+                          : formatNumber(getSupplyAmount(row.original, colKey))}
+                      </td>
+                    );
+                  })}
+                </tr>
+              )}
+            </React.Fragment>
           ))}
         </tbody>
       </table>

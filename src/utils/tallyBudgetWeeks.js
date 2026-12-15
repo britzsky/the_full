@@ -61,6 +61,33 @@ export const isFoodBudgetRow = (row, year, month, accountId) => {
   return true;
 };
 
+// 소모품 조회 행 첫 칸에 표시하는 이름 (웰스토리 type 1~4, 아워홈 type 1042)
+export const SUPPLY_ROW_LABELS = {
+  1: "└ 웰스토리 소모품",
+  2: "└ 웰스토리 소모품",
+  3: "└ 웰스토리 소모품",
+  4: "└ 웰스토리 소모품",
+  1042: "└ 아워홈 소모품",
+};
+
+// 집계표 행에서 해당 칸(day_N 또는 total)의 소모품 금액을 가져오는 함수 (백엔드가 내려주는 supply_day_N 기준)
+export const getSupplyAmount = (row, colKey) => {
+  if (colKey === "total") {
+    let sum = 0;
+    for (let i = 1; i <= 31; i++) sum += toNumber(row?.[`supply_day_${i}`]);
+    return sum;
+  }
+  const m = /^day_(\d+)$/.exec(String(colKey));
+  return m ? toNumber(row?.[`supply_day_${m[1]}`]) : 0;
+};
+
+// 집계표 행에서 해당 칸의 식자재 금액(집계표 값 - 소모품)을 계산하는 함수 (집계표 값이 더 작으면 음수 그대로)
+export const getFoodAmount = (row, colKey) => toNumber(row?.[colKey]) - getSupplyAmount(row, colKey);
+
+// 집계표 행에 소모품 금액이 하나라도 있는지 판정하는 함수 (소모품 조회 행 표시 여부 기준)
+export const hasSupplyAmount = (row) =>
+  Object.entries(row || {}).some(([key, value]) => key.startsWith("supply_day_") && toNumber(value) !== 0);
+
 // 일자별 식자재 사용금액 배열(소모품 제외, isFoodBudgetRow 기준)을 만드는 함수
 export const buildDailyFoodUsed = (rows, year, month, accountId) => {
   const days = dayjs(`${year}-${String(month).padStart(2, "0")}-01`).daysInMonth();
@@ -68,7 +95,7 @@ export const buildDailyFoodUsed = (rows, year, month, accountId) => {
     isFoodBudgetRow(r, year, month, accountId)
   );
   return Array.from({ length: days }, (_, i) =>
-    foodRows.reduce((sum, r) => sum + toNumber(r[`day_${i + 1}`]), 0)
+    foodRows.reduce((sum, r) => sum + getFoodAmount(r, `day_${i + 1}`), 0)
   );
 };
 

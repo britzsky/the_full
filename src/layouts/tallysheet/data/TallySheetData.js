@@ -162,6 +162,8 @@ export default function useTallysheetData(account_id, year, month, costYn) {
             };
             for (let i = 1; i <= 31; i++) {
               row[`day_${i}`] = parseNumber(item[`day_${i}`]);
+              // 웰스토리·아워홈 일자별 소모품 금액 (식자재 행 아래 조회용 소모품 행 표시용, 저장 대상 아님)
+              row[`supply_day_${i}`] = parseNumber(item[`supply_day_${i}`]);
             }
             return row;
           });
@@ -222,6 +224,8 @@ export default function useTallysheetData(account_id, year, month, costYn) {
             };
             for (let i = 1; i <= 31; i++) {
               row[`day_${i}`] = parseNumber(item[`day_${i}`]);
+              // 웰스토리·아워홈 일자별 소모품 금액 (식자재 행 아래 조회용 소모품 행 표시용, 저장 대상 아님)
+              row[`supply_day_${i}`] = parseNumber(item[`supply_day_${i}`]);
             }
             return row;
           });
@@ -256,7 +260,8 @@ export default function useTallysheetData(account_id, year, month, costYn) {
 
         try {
           const res = await api.get("/Operate/BudgetManageMentList", {
-            params: { account_id: a, year: y, month: m },
+            // 이익률 제외 금액으로 보기일 때만 원가 기준으로 조회(해제 시 소모품 사용액이 판가 기준)
+            params: { account_id: a, year: y, month: m, ...(costYn === "Y" ? { cost_yn: "Y" } : {}) },
           });
 
           const grant = pickBudgetGrant(res.data);
@@ -277,7 +282,7 @@ export default function useTallysheetData(account_id, year, month, costYn) {
         }
       });
     },
-    [account_id, year, month, runWithMinLoading]
+    [account_id, year, month, costYn, runWithMinLoading]
   );
 
   // ✅ 예산(전월) 조회
@@ -297,7 +302,8 @@ export default function useTallysheetData(account_id, year, month, costYn) {
 
         try {
           const res = await api.get("/Operate/BudgetManageMentList", {
-            params: { account_id: a, year: prevYear, month: prevMonth },
+            // 이익률 제외 금액으로 보기일 때만 원가 기준으로 조회
+            params: { account_id: a, year: prevYear, month: prevMonth, ...(costYn === "Y" ? { cost_yn: "Y" } : {}) },
           });
 
           const grant = pickBudgetGrant(res.data);
@@ -318,7 +324,7 @@ export default function useTallysheetData(account_id, year, month, costYn) {
         }
       });
     },
-    [account_id, year, month, runWithMinLoading]
+    [account_id, year, month, costYn, runWithMinLoading]
   );
 
   // ✅ 포인트(현재월 + 전월) 조회: /Operate/TallySheetPointList?account_id&year&month

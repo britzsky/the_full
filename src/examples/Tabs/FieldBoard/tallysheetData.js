@@ -169,6 +169,8 @@ export default function useTallysheetData(account_id, year, month) {
             };
             for (let i = 1; i <= 31; i++) {
               row[`day_${i}`] = parseNumber(item[`day_${i}`]);
+              // 웰스토리·아워홈 일자별 소모품 금액 (식자재 행 아래 조회용 소모품 행 표시용, 저장 대상 아님)
+              row[`supply_day_${i}`] = parseNumber(item[`supply_day_${i}`]);
             }
             return row;
           });
@@ -227,6 +229,8 @@ export default function useTallysheetData(account_id, year, month) {
             };
             for (let i = 1; i <= 31; i++) {
               row[`day_${i}`] = parseNumber(item[`day_${i}`]);
+              // 웰스토리·아워홈 일자별 소모품 금액 (식자재 행 아래 조회용 소모품 행 표시용, 저장 대상 아님)
+              row[`supply_day_${i}`] = parseNumber(item[`supply_day_${i}`]);
             }
             return row;
           });

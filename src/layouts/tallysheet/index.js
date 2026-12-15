@@ -48,8 +48,12 @@ import {
   evaluateBudgetWeeks,
   fetchWeekOverList,
   filterTallyRowsByVisibility,
+  getFoodAmount,
+  getSupplyAmount,
+  hasSupplyAmount,
   hasTallyDayAmount,
   isFoodBudgetRow,
+  SUPPLY_ROW_LABELS,
 } from "utils/tallyBudgetWeeks";
 
 // 본사 집계표의 표시 순서를 구성하고 셀 동작에 필요한 조회 원본 행 번호를 연결합니다.
@@ -2787,7 +2791,7 @@ function TallySheet() {
       .filter((r) => isFoodBudgetRow(r, year, month, selectedAccountId))
       .reduce((sum, r) => {
         return sum + Array.from({ length: daysInMonthNow }, (_, i) =>
-          parseNumber(r[`day_${i + 1}`])
+          getFoodAmount(r, `day_${i + 1}`)
         ).reduce((a, b) => a + b, 0);
       }, 0);
   }, [dataRows, daysInMonthNow, selectedAccountId, year, month]);
@@ -2797,7 +2801,7 @@ function TallySheet() {
       .filter((r) => isFoodBudgetRow(r, prevYear, prevMonth, selectedAccountId))
       .reduce((sum, r) => {
         return sum + Array.from({ length: daysInMonthPrev }, (_, i) =>
-          parseNumber(r[`day_${i + 1}`])
+          getFoodAmount(r, `day_${i + 1}`)
         ).reduce((a, b) => a + b, 0);
       }, 0);
   }, [data2Rows, daysInMonthPrev, selectedAccountId, prevYear, prevMonth]);
@@ -2816,7 +2820,7 @@ function TallySheet() {
         .filter((r) => isFoodBudgetRow(r, year, month, selectedAccountId));
     const days = tabValue === 1 ? daysInMonthPrev : daysInMonthNow;
     return Array.from({ length: days }, (_, i) =>
-      rows.reduce((sum, r) => sum + parseNumber(r[`day_${i + 1}`]), 0)
+      rows.reduce((sum, r) => sum + getFoodAmount(r, `day_${i + 1}`), 0)
     );
   }, [tabValue, dataRows, data2Rows, daysInMonthNow, daysInMonthPrev, selectedAccountId, year, month, prevYear, prevMonth]);
 
@@ -3361,7 +3365,11 @@ function TallySheet() {
         rows.map((item) => {
           // account_type: 주차·누적 금액 시트의 식자재 사용금액 계산 시 소모품 제외 기준
           const row = { account_id: item.account_id, name: item.name, type: item.type, account_type: item.account_type };
-          for (let i = 1; i <= 31; i++) row[`day_${i}`] = parseNumber(item[`day_${i}`]);
+          // 일자별 금액과 일자별 소모품 금액(supply_day_N)을 함께 옮김 (주차 예산 판정에서 식자재 금액 = day_N - supply_day_N)
+          for (let i = 1; i <= 31; i++) {
+            row[`day_${i}`] = parseNumber(item[`day_${i}`]);
+            row[`supply_day_${i}`] = parseNumber(item[`supply_day_${i}`]);
+          }
           return row;
         });
 
@@ -4385,7 +4393,8 @@ function TallySheet() {
             groupOtherRows,
             showOtherRows: isOtherRowsShown(isSecond),
           }).map(({ row, sourceIndex: rIdx }) => (
-            <tr key={row.id} className={row.original.name === "총합" ? "total-row" : ""}>
+            <React.Fragment key={row.id}>
+            <tr className={row.original.name === "총합" ? "total-row" : ""}>
               {row.getVisibleCells().map((cell) => {
                 const colKey = cell.column.columnDef.accessorKey;
 
@@ -4525,11 +4534,49 @@ function TallySheet() {
                         : undefined
                     }
                   >
-                    {colKey === "name" ? row.original[colKey] : formatNumber(row.original[colKey])}
+                    {colKey === "name"
+                      ? row.original[colKey]
+                      : SUPPLY_ROW_LABELS[rowType] && !isTotalRow
+                        ? // 웰스토리·아워홈 식자재 행은 집계표 값에서 소모품 금액을 뺀 값만 화면에 표시 (원본 행 데이터는 그대로)
+                          formatNumber(getFoodAmount(row.original, colKey))
+                        : formatNumber(row.original[colKey])}
                   </td>
                 );
               })}
             </tr>
+            {/* 웰스토리·아워홈 소모품 조회 행 (식자재 행에서 뺀 소모품 금액, 저장 대상 아님) */}
+            {SUPPLY_ROW_LABELS[String(row.original.type ?? "")] &&
+              row.original.name !== "총합" &&
+              hasSupplyAmount(row.original) && (
+                <tr>
+                  {row.getVisibleCells().map((cell) => {
+                    const colKey = cell.column.columnDef.accessorKey;
+                    return (
+                      <td
+                        key={cell.id}
+                        style={{
+                          color: "black",
+                          width: "80px",
+                          cursor: "default",
+                          // 부모 식자재 행이 입력불가 달이면 같은 잠금 배경
+                          background: isTypeLocked(
+                            isSecond ? prevYear : year,
+                            isSecond ? prevMonth : month,
+                            String(row.original.type ?? "")
+                          )
+                            ? "#E4E4E4"
+                            : "",
+                        }}
+                      >
+                        {colKey === "name"
+                          ? SUPPLY_ROW_LABELS[String(row.original.type ?? "")]
+                          : formatNumber(getSupplyAmount(row.original, colKey))}
+                      </td>
+                    );
+                  })}
+                </tr>
+              )}
+            </React.Fragment>
           ))}
         </tbody>
       </table>

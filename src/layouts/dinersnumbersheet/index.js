@@ -17,6 +17,7 @@ import "./dinersnumbersheet.css";
 import HeaderWithLogout from "components/Common/HeaderWithLogout";
 import { useParams } from "react-router-dom";
 import ExcelJS from "exceljs";
+import { addDinersSheet, addAllAccountsDinersSheets, downloadWorkbook } from "utils/dinersNumberExcel";
 import DownloadIcon from "@mui/icons-material/Download";
 import { isEmployeeMealColumnPeriod, calculateTotal } from "utils/dinerTotalCalc";
 
@@ -1431,12 +1432,86 @@ function DinersNumberSheet() {
     }
   };
 
+  // 엑셀다운로드 버튼: 해당 거래처만 받을지 전체 거래처를 받을지 고른 뒤 엑셀을 만드는 함수
   const handleExcelDownload = async () => {
     if (!selectedAccountId) {
       Swal.fire("안내", "거래처를 먼저 선택하세요.", "info");
       return;
     }
 
+    const accountName = String(selectedAccount?.account_name || selectedAccountId || "거래처");
+    const reportDateLabel = `${year}-${String(month).padStart(2, "0")}`;
+
+    // 다운로드 범위 선택 모달 (집계표·손익표와 같은 방식)
+    let mode = "current";
+    const { value } = await Swal.fire({
+      title: "전체 다운로드 옵션",
+      text: "다운로드 방식을 선택하세요.",
+      input: "radio",
+      inputOptions: {
+        all: "거래처 전체",
+        current: accountName,
+      },
+      inputValue: "current",
+      inputValidator: (v) => (!v ? "옵션을 선택해주세요." : undefined),
+      confirmButtonText: "다운로드",
+      showCancelButton: true,
+      cancelButtonText: "취소",
+    });
+    if (!value) return;
+    mode = value;
+
+    // 전체 거래처: 서버에 저장된 식수를 한 시트에 거래처별 표로 이어 붙여 다운로드
+    if (mode === "all") {
+      Swal.fire({
+        title: "다운로드 중...",
+        text: "전체 거래처 식수 데이터를 불러오는 중입니다.",
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      try {
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = "dinersnumbersheet";
+        workbook.created = new Date();
+
+        const accounts = [...(accountList || [])].sort((a, b) =>
+          String(a.account_name ?? "").localeCompare(String(b.account_name ?? ""), "ko")
+        );
+
+        await addAllAccountsDinersSheets(workbook, {
+          accounts,
+          year,
+          month,
+          holidayDays,
+          numericCols,
+          getStructure: (accountId, accountType, cols) =>
+            getTableStructure(
+              accountId,
+              DAYCARE_ACCOUNT_IDS.includes(accountId) && !SPECIAL_LAYOUT_IDS.includes(accountId),
+              cols,
+              accountType,
+              year,
+              month
+            ),
+        });
+        Swal.close();
+
+        if (accounts.length === 0) {
+          Swal.fire("안내", "다운로드할 데이터가 없습니다.", "info");
+          return;
+        }
+
+        await downloadWorkbook(workbook, `식수관리_전체_${reportDateLabel}.xlsx`);
+      } catch (err) {
+        Swal.close();
+        Swal.fire("엑셀 다운로드 실패", err?.message || "오류가 발생했습니다.", "error");
+      }
+      return;
+    }
+
+    // 해당 거래처: 화면에 보이는 값(저장 전 수정 포함)으로 다운로드
     if (!Array.isArray(activeRows) || activeRows.length === 0) {
       Swal.fire("안내", "다운로드할 데이터가 없습니다.", "info");
       return;
@@ -1447,168 +1522,22 @@ function DinersNumberSheet() {
       workbook.creator = "dinersnumbersheet";
       workbook.created = new Date();
 
-      const ws = workbook.addWorksheet("식수관리");
-      const totalCols = 1 + visibleColumns.length;
-      const accountName = String(selectedAccount?.account_name || selectedAccountId || "거래처");
-      const reportDateLabel = `${year}-${String(month).padStart(2, "0")}`;
       const workingDayNumber = parseNumber(workingDay ?? 0) || 0;
       const workingDayText = isWorkingDayVisible ? ` / 근무일수 ${workingDayNumber}` : "";
 
-      const borderThin = {
-        top: { style: "thin", color: { argb: "FF686D76" } },
-        left: { style: "thin", color: { argb: "FF686D76" } },
-        bottom: { style: "thin", color: { argb: "FF686D76" } },
-        right: { style: "thin", color: { argb: "FF686D76" } },
-      };
-
-      // ✅ 제목: ■ {거래처명} / {년-월}
-      ws.getCell(1, 1).value = `■ ${accountName} / ${reportDateLabel}${workingDayText}`;
-      ws.mergeCells(1, 1, 1, totalCols);
-      ws.getCell(1, 1).font = { bold: true, size: 12 };
-      ws.getCell(1, 1).alignment = { vertical: "middle", horizontal: "left" };
-      ws.getRow(1).height = 24;
-
-      // ✅ 헤더(rowSpan/colSpan) 구조를 화면과 동일하게 생성
-      const headerStartRow = 2;
-      const occupied = new Set();
-
-      headerRows.forEach((row, rowIdx) => {
-        const rowNo = headerStartRow + rowIdx;
-        let colCursor = 1;
-
-        row.forEach((cell) => {
-          while (occupied.has(`${rowNo}:${colCursor}`)) colCursor += 1;
-
-          const rowSpan = Number(cell?.rowSpan) || 1;
-          const colSpan = Number(cell?.colSpan) || 1;
-          const endRow = rowNo + rowSpan - 1;
-          const endCol = colCursor + colSpan - 1;
-
-          ws.getCell(rowNo, colCursor).value = cell?.label ?? "";
-          if (rowSpan > 1 || colSpan > 1) {
-            ws.mergeCells(rowNo, colCursor, endRow, endCol);
-          }
-
-          for (let r = rowNo; r <= endRow; r += 1) {
-            for (let c = colCursor; c <= endCol; c += 1) {
-              occupied.add(`${r}:${c}`);
-              const hCell = ws.getCell(r, c);
-              hCell.border = borderThin;
-              hCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF0F0F0" } };
-              hCell.font = { bold: true };
-              hCell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
-            }
-          }
-
-          colCursor = endCol + 1;
-        });
+      addDinersSheet(workbook, "식수관리", {
+        accountName,
+        reportDateLabel,
+        workingDayText,
+        headerRows,
+        visibleColumns,
+        rows: activeRows,
+        holidayDays,
+        numericCols,
       });
 
-      // ✅ 본문 데이터
-      const dataStartRow = headerStartRow + headerRows.length;
-      activeRows.forEach((row, rowIdx) => {
-        const excelRow = dataStartRow + rowIdx;
-
-        const dinerDayOfWeek = dayjs(row?.diner_date).day();
-        const dinerIsHoliday = holidayDays.has(dayjs(row?.diner_date).date());
-        const dinerCellBgArgb =
-          dinerDayOfWeek === 0 || dinerIsHoliday
-            ? "FFFFE5E5"
-            : dinerDayOfWeek === 6
-            ? "FFDDF0FF"
-            : null;
-
-        ws.getCell(excelRow, 1).value = formatDinerDateLabel(row?.diner_date);
-        ws.getCell(excelRow, 1).border = borderThin;
-        ws.getCell(excelRow, 1).alignment = { vertical: "middle", horizontal: "center" };
-        if (dinerCellBgArgb) {
-          ws.getCell(excelRow, 1).fill = {
-            type: "pattern",
-            pattern: "solid",
-            fgColor: { argb: dinerCellBgArgb },
-          };
-        }
-
-        visibleColumns.forEach((key, colIdx) => {
-          const colNo = colIdx + 2;
-          const cell = ws.getCell(excelRow, colNo);
-
-          if (numericCols.includes(key)) {
-            cell.value = parseNumber(row?.[key]);
-            cell.numFmt = "#,##0";
-          } else {
-            cell.value = row?.[key] ?? "";
-          }
-
-          cell.border = borderThin;
-          cell.alignment = { vertical: "middle", horizontal: "center" };
-        });
-      });
-
-      // ✅ 합계/평균 행(화면 테이블과 동일)
-      const sumRowNo = dataStartRow + activeRows.length;
-      ws.getCell(sumRowNo, 1).value = "합계";
-      ws.getCell(sumRowNo, 1).alignment = { vertical: "middle", horizontal: "center" };
-      ws.getCell(sumRowNo, 1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFEB3B" } };
-      ws.getCell(sumRowNo, 1).font = { bold: true };
-      ws.getCell(sumRowNo, 1).border = borderThin;
-
-      visibleColumns.forEach((key, colIdx) => {
-        const colNo = colIdx + 2;
-        const cell = ws.getCell(sumRowNo, colNo);
-        if (numericCols.includes(key) && key !== "total") {
-          cell.value = parseNumber(summaryRows.totals[key]);
-          cell.numFmt = "#,##0";
-        } else {
-          cell.value = "";
-        }
-        cell.alignment = { vertical: "middle", horizontal: "center" };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFEB3B" } };
-        cell.font = { bold: true };
-        cell.border = borderThin;
-      });
-
-      const avgRowNo = sumRowNo + 1;
-      ws.getCell(avgRowNo, 1).value = "평균";
-      ws.getCell(avgRowNo, 1).alignment = { vertical: "middle", horizontal: "center" };
-      ws.getCell(avgRowNo, 1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFB2EBF2" } };
-      ws.getCell(avgRowNo, 1).font = { bold: true };
-      ws.getCell(avgRowNo, 1).border = borderThin;
-
-      visibleColumns.forEach((key, colIdx) => {
-        const colNo = colIdx + 2;
-        const cell = ws.getCell(avgRowNo, colNo);
-        if (numericCols.includes(key) && key !== "total") {
-          cell.value = parseNumber(summaryRows.avgs[key]);
-          cell.numFmt = "#,##0";
-        } else {
-          cell.value = "";
-        }
-        cell.alignment = { vertical: "middle", horizontal: "center" };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFB2EBF2" } };
-        cell.font = { bold: true };
-        cell.border = borderThin;
-      });
-
-      ws.getColumn(1).width = 14;
-      visibleColumns.forEach((key, colIdx) => {
-        const colNo = colIdx + 2;
-        ws.getColumn(colNo).width = key === "note" ? 70 : 11;
-      });
-
-      const buffer = await workbook.xlsx.writeBuffer();
-      const blob = new Blob([buffer], {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
       const safeAccountName = accountName.replace(/[\\/:*?"<>|]/g, "_");
-      a.href = url;
-      a.download = `식수관리_${safeAccountName}_${reportDateLabel}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+      await downloadWorkbook(workbook, `식수관리_${safeAccountName}_${reportDateLabel}.xlsx`);
     } catch (err) {
       Swal.fire("엑셀 다운로드 실패", err?.message || "오류가 발생했습니다.", "error");
     }

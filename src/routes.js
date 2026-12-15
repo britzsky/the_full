@@ -193,6 +193,9 @@ const routes = [
         allowedDepartments: [0, 2, 3, 4, 5, 6, 8, 9, 10], // 🔹 부서권한
         allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
+        allowUserIds: [
+          "nr1", // 지나리 매니저 (현장 구매요청서 조회)
+        ],
       },
     ],
   },

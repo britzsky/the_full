@@ -458,6 +458,8 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
       })
       .catch(() => setIsFpBuyYnUser(false));
   }, [loginUserId]);
+  // 목록 구매여부(구매/미구매) 필터 노출 대상 - 운영팀 + 구매 체크 담당자(운영팀 외 예외 지정자 포함)
+  const canFilterBuyYn = isOperationsTeam || isFpBuyYnUser;
 
   // 목록 행 클릭/딥링크 진입 시 상세 모달 오픈
   // 모달 열 때 결재 선택값은 기본 "결재(4)"로 초기화
@@ -545,7 +547,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
         : byStatus.filter((row) => toDocTypeKey(row?.doc_type) === docTypeFilter);
 
     const byPurchaseStatus =
-      !isOperationsTeam || purchaseStatusFilter === "all"
+      !canFilterBuyYn || purchaseStatusFilter === "all"
         ? byDocType
         : byDocType.filter(
             (row) => toDocTypeKey(row?.doc_type) === "FP" && row?.buy_yn === purchaseStatusFilter
@@ -576,7 +578,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
     monthFilter,
     listStatusFilter,
     docTypeFilter,
-    isOperationsTeam,
+    canFilterBuyYn,
     purchaseStatusFilter,
     searchKeyword,
     docTypeList,
@@ -996,7 +998,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
         return;
       }
 
-      if (isOperationsTeam && isFieldPurchaseRequestDetail) {
+      if (canFilterBuyYn && isFieldPurchaseRequestDetail) {
         await fetchManageList(loginUserId, { showLoading: false });
       }
     },
@@ -1005,7 +1007,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
       detailMain?.payment_id,
       fetchManageList,
       isFieldPurchaseRequestDetail,
-      isOperationsTeam,
+      canFilterBuyYn,
       loginUserId,
       saveItemBuyYn,
     ]
@@ -1226,7 +1228,7 @@ export default function ElectronicPaymentManageTab({ initialPaymentId, initialOp
             <option value="approved">승인완료</option>
             <option value="rejected">반려</option>
           </TextField>
-          {isOperationsTeam && (
+          {canFilterBuyYn && (
             <TextField
               id="payment-manage-purchase-status"
               label="구매여부"

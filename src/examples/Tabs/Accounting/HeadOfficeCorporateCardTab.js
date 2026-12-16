@@ -484,7 +484,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
   const [tallyCompareOpen, setTallyCompareOpen] = useState(false);
 
   const {
-    isLocked,
+    isLocked: isMonthLocked,
     isAutoLocked,
     isOverride,
     canOverride,
@@ -495,6 +495,8 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
 
   // 상품구분 필터 상태
   const [itemTypeFilter, setItemTypeFilter] = useState("0");
+  // 편집 잠금: 월 마감 잠금이거나 상품구분 필터 조회 중(일부 품목만 보여 저장하면 상단 합계가 부분 금액으로 덮임)
+  const isLocked = isMonthLocked || itemTypeFilter !== "0";
   // 상품구분 필터 조회 로딩 상태
   const [masterFilterLoading, setMasterFilterLoading] = useState(false);
   // 거래처 입력 텍스트 ref
@@ -1848,6 +1850,8 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
         sale_id: nextSaleId,
         account_id: row.account_id,
         payment_dt: row.payment_dt,
+        // 상품구분 필터 중이면 그 구분 품목만 조회
+        itemType: itemTypeFilter,
       })
         .then((res) => {
           if (detailFetchSeqRef.current !== fetchSeq) return;
@@ -1881,6 +1885,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
       pendingDetailMap,
       fetchHeadOfficeCorporateCardPaymentDetailRaw,
       saveMasterScroll,
+      itemTypeFilter,
     ]
   );
 
@@ -2672,7 +2677,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
           <MDButton
             variant="gradient"
             color="info"
-            disabled={isLocked}
+            disabled={isMonthLocked}
             onClick={openCardModal}
             sx={{ minWidth: 120 }}
           >
@@ -3764,7 +3769,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
             <Box
               sx={{ display: "flex", justifyContent: "space-between", alignItems: "right", gap: 1 }}
             >
-              <MDButton color="info" size="small" onClick={addCardRow} disabled={isLocked}>
+              <MDButton color="info" size="small" onClick={addCardRow} disabled={isMonthLocked}>
                 행추가
               </MDButton>
             </Box>
@@ -3879,7 +3884,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
             </Button>
             <Button
               variant="contained"
-              disabled={isLocked}
+              disabled={isMonthLocked}
               onClick={saveCardModal}
               sx={{ color: "#ffffff" }}
             >

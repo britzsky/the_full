@@ -103,6 +103,14 @@ const DETAIL_ITEM_TYPES = [
   { value: "3", label: "경관식" },
 ];
 
+// 상단 상품구분 필터 옵션 (0 전체, 1 식재료, 2 소모품, 3 경관식)
+const ITEM_TYPE_FILTER_OPTIONS = [
+  { value: "0", label: "상품구분 전체" },
+  { value: "1", label: "식재료" },
+  { value: "2", label: "소모품" },
+  { value: "3", label: "경관식" },
+];
+
 // 영수증 업로드 버튼 너비 (px)
 const RECEIPT_UPLOAD_BTN_WIDTH = 78;
 // 상단 영수증은 최대 3장까지 저장한다.
@@ -212,16 +220,19 @@ function AccountPurchaseDeadlineTab() {
     month: String(now.getMonth() + 1),
     account_id: "", // 거래처 (account_id)
     payType: "0", // 조회구분
+    itemType: "0", // 상품구분 필터 (0 전체, 1 식재료, 2 소모품, 3 경관식)
   });
   const latestFiltersRef = useRef(filters);
 
-  const { isLocked, isAutoLocked, isOverride, canOverride, toggleOverride, overrideLoading, revokeOverride } =
+  const { isLocked: isMonthLocked, isAutoLocked, isOverride, canOverride, toggleOverride, overrideLoading, revokeOverride } =
     useAccountingMonthLock({
       accountId: filters.account_id,
       year: Number(filters.year),
       month: Number(filters.month),
       type: 1, // 1: 거래처 자료 입력
     });
+  // 편집 잠금: 월 마감 잠금이거나 상품구분 필터 조회 중(일부 품목만 보여 저장하면 상단 합계가 부분 금액으로 덮임)
+  const isLocked = isMonthLocked || String(filters.itemType ?? "0") !== "0";
 
   useEffect(() => {
     latestFiltersRef.current = filters;
@@ -473,7 +484,7 @@ function AccountPurchaseDeadlineTab() {
   // ✅ 조회조건 변경 (기본 TextField용)
   const handleFilterChange = async (e) => {
     const { name, value } = e.target;
-    if (name === "type" || name === "payType") {
+    if (name === "type" || name === "payType" || name === "itemType") {
       if (hasDirtyRowsEarly()) {
         const result = await Swal.fire({
           title: "미저장 변경사항이 있습니다.",
@@ -495,7 +506,9 @@ function AccountPurchaseDeadlineTab() {
     const next = { ...latestFiltersRef.current, [name]: value };
     latestFiltersRef.current = next;
     setFilters(next);
-    if (name === "account_id" || name === "type" || name === "payType") {
+    if (name === "account_id" || name === "type" || name === "payType" || name === "itemType") {
+      // 상품구분이 바뀌면 보관해 둔 전체 품목 상세가 필터 화면에 되살아나지 않게 비운다
+      if (name === "itemType") setPendingDetailMap(new Map());
       setSelectedSaleId("");
       setSelectedMasterIndex(-1);
       setDetailRows([]);
@@ -1457,6 +1470,8 @@ function AccountPurchaseDeadlineTab() {
     fetchPurchaseDetailList({
       sale_id: selectedSaleId,
       account_id: master?.account_id || filters.account_id,
+      // 상품구분 필터 중이면 그 구분 품목만 조회 (effect가 selectedSaleId만 보므로 최신 조건은 ref로 읽는다)
+      itemType: latestFiltersRef.current.itemType,
     });
   }, [selectedSaleId]); // rows 변화로는 재조회 안 함
 
@@ -1511,6 +1526,7 @@ function AccountPurchaseDeadlineTab() {
             fetchPurchaseDetailList({
               sale_id: String(saleId),
               account_id: row?.account_id || filters.account_id,
+              itemType: latestFiltersRef.current.itemType,
             });
           }
         }
@@ -2313,7 +2329,8 @@ function AccountPurchaseDeadlineTab() {
           const saleId = String(row.sale_id ?? "").trim();
           if (!saleId) return;
           try {
-            const res = await fetchPurchaseDetailRawList({ sale_id: saleId });
+            // 상품구분 필터 중이면 상세 시트도 그 구분 품목만 (마스터 시트 금액과 같은 품목 기준)
+            const res = await fetchPurchaseDetailRawList({ sale_id: saleId, itemType: filters.itemType });
             const list = Array.isArray(res.data)
               ? res.data
               : res.data?.rows || res.data?.data || [];
@@ -2876,6 +2893,21 @@ function AccountPurchaseDeadlineTab() {
                   </option>
                 ))}
             </TextField>
+
+            {/* 상품구분 필터: 전체가 아니면 그 구분 품목만 합산해 조회 전용으로 보여준다 */}
+            <Select
+              size="small"
+              name="itemType"
+              value={filters.itemType}
+              onChange={handleFilterChange}
+              sx={{ minWidth: 140 }}
+            >
+              {ITEM_TYPE_FILTER_OPTIONS.map((opt) => (
+                <MenuItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </MenuItem>
+              ))}
+            </Select>
 
             {/* 조회구분 필터 (임시 비활성화)
           <TextField

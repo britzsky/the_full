@@ -134,6 +134,8 @@ export default function useAccountPurchaseDeadlineData() {
         year:       toParam(filters?.year),
         month:      toParam(filters?.month),
         payType:    toParam(filters?.payType),
+        // 상품구분 필터(1 식재료, 2 소모품, 3 경관식): 그 구분 품목이 있는 전표만, 그 품목 금액으로 조회
+        itemType:   toParam(filters?.itemType),
         // 회계 화면은 이익률을 뺀 원가(_cost) 매입을 본다
         cost_yn:    "Y",
       };

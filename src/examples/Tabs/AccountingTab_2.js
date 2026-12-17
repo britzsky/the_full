@@ -10,21 +10,26 @@ import CorpCardReceiptArchiveTab from "./Accounting/CorpCardReceiptArchiveTab";
 import SiteCorpCardReceiptArchiveTab from "./Accounting/SiteCorpCardReceiptArchiveTab";
 import PersonPurchaseReceiptArchiveTab from "./Accounting/PersonPurchaseReceiptArchiveTab";
 
-// 로그인 유저의 부서/직책 코드를 localStorage에서 가져오는 함수
+// 로그인 유저의 부서/직책 코드와 아이디를 localStorage에서 가져오는 함수
 const getUserCodes = () => {
   const dept = localStorage.getItem("department");
   const pos = localStorage.getItem("position");
+  const userId = String(localStorage.getItem("user_id") || "").trim();
 
   return {
     // 실장(직책 4)은 대표급이므로 부서 권한도 대표(0) 기준으로 판단
     deptCode: Number(pos) === 4 ? 0 : dept != null ? Number(dept) : null,
     posCode: pos != null ? Number(pos) : null,
+    userId,
   };
 };
 
-// 탭별 부서/직책 조건으로 접근 가능 여부를 판단하는 함수 (route 권한 체크와 동일 방식)
-const hasAccess = (tab, deptCode, posCode) => {
-  const { allowedDepartments, allowedPositions, accessMode = "AND" } = tab;
+// 탭별 부서/직책/예외 유저 조건으로 접근 가능 여부를 판단하는 함수 (route 권한 체크와 동일 방식)
+const hasAccess = (tab, deptCode, posCode, userId) => {
+  const { allowedDepartments, allowedPositions, allowUserIds, accessMode = "AND" } = tab;
+
+  // 예외 허용 유저는 부서/직책 조건과 상관없이 통과
+  if (Array.isArray(allowUserIds) && userId && allowUserIds.includes(userId)) return true;
 
   const hasDeptCond =
     Array.isArray(allowedDepartments) && allowedDepartments.length > 0;
@@ -63,7 +68,7 @@ function AccountingTab_2() {
 
   const numberIcons = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣"];
 
-  const { deptCode, posCode } = getUserCodes();
+  const { deptCode, posCode, userId } = getUserCodes();
 
   // 직책 -> (0: 대표, 1: 팀장, 2: 파트장, 3: 매니저, 4: 실장)
   // 부서 -> (0: 대표, 1: 신사업팀, 2: 회계팀, 3: 인사팀, 4: 영업팀, 5: 운영팀, 6: 개발팀, 7: 현장, 8: 급식사업부, 9: 경영지원부, 10: 콘텐츠전략팀)
@@ -77,6 +82,9 @@ function AccountingTab_2() {
       allowedDepartments: [0, 2, 5, 6, 9], // 부서권한
       allowedPositions: [0, 1, 2, 3, 4], // 직책권한
       accessMode: "AND",
+      allowUserIds: [
+        "nr1", // 지나리 매니저
+      ],
     },
     {
       key: "coupang",
@@ -85,6 +93,9 @@ function AccountingTab_2() {
       allowedDepartments: [0, 2, 6, 5, 9], // 부서권한
       allowedPositions: [0, 1, 2, 3, 4], // 직책권한
       accessMode: "AND",
+      allowUserIds: [
+        "nr1", // 지나리 매니저
+      ],
     },
     {
       key: "corpcard-archive",
@@ -93,6 +104,9 @@ function AccountingTab_2() {
       allowedDepartments: [0, 2, 6, 9], // 부서권한
       allowedPositions: [0, 1, 2, 3, 4], // 직책권한
       accessMode: "AND",
+      allowUserIds: [
+        "nr1", // 지나리 매니저
+      ],
     },
     {
       key: "site-corpcard-archive",
@@ -101,6 +115,9 @@ function AccountingTab_2() {
       allowedDepartments: [0, 2, 6, 9], // 부서권한
       allowedPositions: [0, 1, 2, 3, 4], // 직책권한
       accessMode: "AND",
+      allowUserIds: [
+        "nr1", // 지나리 매니저
+      ],
     },
     {
       key: "person-purchase-archive",
@@ -109,11 +126,14 @@ function AccountingTab_2() {
       allowedDepartments: [0, 2, 6, 9], // 부서권한
       allowedPositions: [0, 1, 2, 3, 4], // 직책권한
       accessMode: "AND",
+      allowUserIds: [
+        "nr1", // 지나리 매니저
+      ],
     },
   ];
 
   // 현재 유저 권한으로 볼 수 있는 탭 목록
-  const visibleTabs = tabConfig.filter((tab) => hasAccess(tab, deptCode, posCode));
+  const visibleTabs = tabConfig.filter((tab) => hasAccess(tab, deptCode, posCode, userId));
 
   // 보이는 탭 수가 줄어 선택 인덱스가 범위를 벗어나면 첫 탭으로 보정
   useEffect(() => {

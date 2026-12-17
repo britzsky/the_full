@@ -2900,7 +2900,7 @@ function AccountPurchaseDeadlineTab() {
               name="itemType"
               value={filters.itemType}
               onChange={handleFilterChange}
-              sx={{ minWidth: 140 }}
+              sx={{ minWidth: 140, height: 40 }}
             >
               {ITEM_TYPE_FILTER_OPTIONS.map((opt) => (
                 <MenuItem key={opt.value} value={opt.value}>

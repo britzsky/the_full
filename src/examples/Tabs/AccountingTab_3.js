@@ -88,6 +88,7 @@ function AccountingTab_3() {
       allowedDepartments: [0, 2, 4, 5, 6, 9], // 부서권한
       allowUserIds: [
         "sy9", // 전수연 매니저
+        "nr1", // 지나리 매니저
       ],
       accessMode: "OR",
     },
@@ -97,6 +98,9 @@ function AccountingTab_3() {
       component: <AccountCorporateCardTab />,
       allowedDepartments: [0, 2, 6, 9], // 부서권한
       accessMode: "OR",
+      allowUserIds: [
+        "nr1", // 지나리 매니저
+      ],
     },
     {
       key: "account-personpurchase",
@@ -104,6 +108,10 @@ function AccountingTab_3() {
       component: <AccountPersonPurchaseTab />,
       allowedDepartments: [0, 2, 6, 9], // 부서권한
       accessMode: "OR",
+      allowUserIds: [
+        "sy9", // 전수연 매니저
+        "nr1", // 지나리 매니저
+      ],
     },
   ];
 
@@ -196,12 +204,12 @@ function AccountingTab_3() {
   const tabPanelSx = isMobileTablet
     ? {}
     : {
-        height:
-          tabBodyHeight != null
-            ? Math.max(tabBodyHeight, MIN_TAB_BODY_HEIGHT)
-            : "calc(100vh - 143px)",
-        "& .loading-container": { height: "100%" },
-      };
+      height:
+        tabBodyHeight != null
+          ? Math.max(tabBodyHeight, MIN_TAB_BODY_HEIGHT)
+          : "calc(100vh - 143px)",
+      "& .loading-container": { height: "100%" },
+    };
 
   // 권한 있는 탭이 하나도 없을 때 안내 화면
   if (visibleTabs.length === 0) {

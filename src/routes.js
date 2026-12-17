@@ -368,7 +368,7 @@ const routes = [
     key: "accounting",
     icon: <Icon fontSize="small">table_view</Icon>,
     allowedDepartments: [0, 2, 6, 9], // 🔹 부서권한
-    // allowUserIds: [""],
+    allowUserIds: ["nr1"],
     accessMode: "OR",
     collapse: [
       {
@@ -397,6 +397,7 @@ const routes = [
         allowedDepartments: [0, 2, 4, 5, 6, 9], // 🔹 부서권한
         allowUserIds: [
           "sy9", // 전수연 매니저
+          "nr1", // 지나리 매니저
         ],
         accessMode: "OR",
       },
@@ -409,7 +410,9 @@ const routes = [
         route: "/purchaseTally/purchasetally",
         component: <PurchaseTally />,
         allowedDepartments: [0, 2, 6, 9], // 🔹 부서권한
-        // allowUserIds: [""],
+        allowUserIds: [
+          "nr1", // 지나리 매니저
+        ],
         accessMode: "OR",
       },
       {

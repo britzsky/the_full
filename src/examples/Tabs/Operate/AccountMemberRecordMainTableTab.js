@@ -691,7 +691,7 @@ function AccountMemberRecordMainTableTab() {
           },
           "& .edited-cell": { color: "#d32f2f", fontWeight: 500 },
           "& select": {
-            fontSize: "13px",
+            fontSize: "11px",
             padding: "4px",
             minWidth: "40px",
             border: "none",
@@ -703,7 +703,7 @@ function AccountMemberRecordMainTableTab() {
 
           "& input.day-num": {
             width: "100%",
-            fontSize: "13px",
+            fontSize: "11px",
             padding: "0px",
             border: "none",
             outline: "none",

@@ -16,6 +16,7 @@ import DashboardLayout from "examples/LayoutContainers/DashboardLayout";
 import DashboardNavbar from "examples/Navbars/DashboardNavbar";
 import api from "api/api";
 import Swal from "sweetalert2";
+import SelectArrowIcon from "components/SelectArrowIcon";
 
 // 직책 코드 → 라벨
 const POSITION_LABELS = {
@@ -392,7 +393,10 @@ function UserManagement({ embedded = false }) {
       loadingOpenedAt = Date.now();
 
       const res = await api.get("/User/UserManageList");
-      const list = Array.isArray(res.data) ? res.data : [];
+      // 대표(직책 코드 0) 계정은 사용자 관리 목록에 보이지 않게 제외
+      const list = (Array.isArray(res.data) ? res.data : []).filter(
+        (item) => normalizeCode(item.position) !== "0"
+      );
       const mapped = list.map((item, idx) => mapUserRow(item, idx));
       const originals = {};
       mapped.forEach((row) => {
@@ -622,6 +626,17 @@ function UserManagement({ embedded = false }) {
     return {};
   };
 
+  // 거래처 칸 삼각형 위치·색상: 셀렉트 화살표(theme select icon)와 같은 오른쪽 10px 가운데
+  const accountArrowStyle = {
+    position: "absolute",
+    right: 10,
+    top: "50%",
+    transform: "translateY(-50%)",
+    display: "flex",
+    color: "#7b809a",
+    pointerEvents: "none",
+  };
+
   // 드롭다운 화살표/텍스트 간격을 모든 셀에서 동일하게 강제
   const compactSelectSx = {
     minWidth: 72,
@@ -644,6 +659,7 @@ function UserManagement({ embedded = false }) {
       paddingBottom: "0 !important",
       paddingLeft: "8px !important",
       paddingRight: "8px !important",
+      fontSize: TABLE_FONT_SIZE,
       fontFamily: TABLE_FONT_FAMILY,
       fontWeight: 400,
       minHeight: `${CELL_INNER_HEIGHT}px !important`,
@@ -1352,6 +1368,7 @@ function UserManagement({ embedded = false }) {
                   boxSizing: "border-box",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
+                  position: "relative",
                 }),
               }}
               onClick={() => {
@@ -1367,6 +1384,10 @@ function UserManagement({ embedded = false }) {
               }}
             >
               {asText(selected?.account_name || selected?.account_id || "-")}
+              {/* 옆 부서 셀렉트와 같은 자리의 아래 삼각형 */}
+              <span style={accountArrowStyle}>
+                <SelectArrowIcon />
+              </span>
             </span>
           </div>
         );
@@ -1401,6 +1422,15 @@ function UserManagement({ embedded = false }) {
                 placeholder="거래처 검색"
                 size="small"
                 autoFocus
+                InputProps={{
+                  ...params.InputProps,
+                  // 편집 중에는 목록이 펼쳐진 상태라 셀렉트와 같은 위 삼각형을 표시
+                  endAdornment: (
+                    <span style={accountArrowStyle}>
+                      <SelectArrowIcon className="MuiSelect-iconOpen" />
+                    </span>
+                  ),
+                }}
               />
             )}
             sx={{
@@ -1428,6 +1458,7 @@ function UserManagement({ embedded = false }) {
                 alignItems: "center !important",
               },
               "& .MuiInputBase-input": {
+                fontSize: TABLE_FONT_SIZE,
                 fontFamily: TABLE_FONT_FAMILY,
                 lineHeight: `${CELL_INNER_HEIGHT}px !important`,
                 height: `${CELL_INNER_HEIGHT}px !important`,

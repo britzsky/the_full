@@ -557,6 +557,7 @@ export default function Tables() {
           "& .MuiOutlinedInput-input": {
             py: 0.25,
             px: 0.75,
+            fontSize: "0.75rem",
             textAlign: "center",
             color: isDirtyCell ? "#d32f2f" : "inherit",
             fontWeight: isDirtyCell ? 800 : 400,
@@ -585,6 +586,7 @@ export default function Tables() {
         sx={{
           width: 80,
           height: 28,
+          fontSize: "0.75rem",
           "& .MuiSelect-select": {
             py: 0.25,
             px: 1,

@@ -1016,7 +1016,7 @@ function PropertySheetTab() {
       zIndex: 10,
     },
     "& input[type='date'], & input[type='text']": {
-      fontSize: isMobile ? "10px" : "13px",
+      fontSize: isMobile ? "10px" : "12px",
       padding: isMobile ? "2px 3px" : "4px",
       minWidth: isMobile ? "70px" : "80px",
       border: "none",
@@ -1134,7 +1134,7 @@ function PropertySheetTab() {
                             width: "100%",
                             border: "none",
                             background: "transparent",
-                            fontSize: isMobile ? "10px" : "13px",
+                            fontSize: isMobile ? "10px" : "12px",
                           }}
                         >
                           <option value="0">신규</option>

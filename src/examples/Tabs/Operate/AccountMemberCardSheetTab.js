@@ -1157,7 +1157,7 @@ function AccountMemberSheet() {
           },
           "& td[contenteditable]::-webkit-scrollbar": { display: "none" },
           "& select": {
-            fontSize: "13px",
+            fontSize: "12px",
             padding: "4px",
             minWidth: "80px",
             border: "none",
@@ -1167,7 +1167,7 @@ function AccountMemberSheet() {
           },
           "& select.edited-cell": { color: "#d32f2f", fontWeight: 500 },
           "& input[type='date']": {
-            fontSize: "13px",
+            fontSize: "12px",
             padding: "4px",
             minWidth: "80px",
             border: "none",
@@ -1597,6 +1597,7 @@ function AccountMemberSheet() {
                                 inputProps={{
                                   ...params.inputProps,
                                   style: {
+                                    fontSize: "12px",
                                     padding: 0,
                                     color: isChanged ? "#d32f2f" : "inherit",
                                     fontWeight: isChanged ? 600 : 400,
@@ -1608,6 +1609,7 @@ function AccountMemberSheet() {
                               width: "100%",
                               "& .MuiInputBase-root": { minHeight: 24 },
                               "& .MuiAutocomplete-input": {
+                                fontSize: "12px",
                                 padding: "0px !important",
                                 color: isChanged ? "#d32f2f" : "inherit",
                                 fontWeight: isChanged ? 600 : 400,
@@ -1649,6 +1651,7 @@ function AccountMemberSheet() {
                                     inputProps={{
                                       ...params.inputProps,
                                       style: {
+                                        fontSize: "12px",
                                         padding: 0,
                                         color: isAccountChanged ? "#d32f2f" : "inherit",
                                         fontWeight: isAccountChanged ? 600 : 400,
@@ -1660,6 +1663,7 @@ function AccountMemberSheet() {
                                   minWidth: 180,
                                   "& .MuiInputBase-root": { minHeight: 24 },
                                   "& .MuiAutocomplete-input": {
+                                    fontSize: "12px",
                                     padding: "0px !important",
                                     color: isAccountChanged ? "#d32f2f" : "inherit",
                                     fontWeight: isAccountChanged ? 600 : 400,
@@ -1994,7 +1998,7 @@ function AccountMemberSheet() {
                 },
                 "& input, & select": {
                   width: "100%",
-                  fontSize: "13px",
+                  fontSize: "12px",
                   padding: "6px",
                   border: "none",
                   outline: "none",

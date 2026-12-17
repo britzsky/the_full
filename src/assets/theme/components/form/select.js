@@ -36,8 +36,8 @@ const select = {
       // 오른쪽은 화살표 아이콘 자리만큼 비워 둠
       // 위 1px은 한글이 박스 가운데보다 0.5px 위로 떠 보여 글자를 반 픽셀 내리는 여백
       padding: `${pxToRem(1)} ${pxToRem(30)} 0 ${pxToRem(12)} !important`,
-      // 셀렉트 박스 글자 크기 앱 전체 13px 고정
-      fontSize: "13px !important",
+      // 글자 크기는 지정하지 않고 입력칸 루트(13px)를 물려받음
+      // 여기서 지정하면 화면 sx와 구체성이 같아 로딩 순서에 따라 표 칸 글자 크기가 바뀜
 
       "& .Mui-selected": {
         backgroundColor: transparent.main,

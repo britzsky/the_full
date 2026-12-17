@@ -1327,6 +1327,7 @@ function HeadofficeNotice() {
                             setFormMiddleType(0);
                           }}
                           SelectProps={{ native: true }}
+                          inputProps={{ style: { fontSize: isMobile ? 11 : 13 } }}
                           sx={formTextFieldSx}
                         >
                           <option value="">선택</option>
@@ -1349,6 +1350,7 @@ function HeadofficeNotice() {
                           onChange={(e) => setFormMiddleType(Number(e.target.value))}
                           SelectProps={{ native: true }}
                           disabled={boardConf.useCategory && !formLargeType}
+                          inputProps={{ style: { fontSize: isMobile ? 11 : 13 } }}
                           sx={formTextFieldSx}
                         >
                           <option value="">선택</option>
@@ -1371,6 +1373,7 @@ function HeadofficeNotice() {
                         placeholder={isHumor ? "제목 없이 게시할 수 있습니다" : "제목을 입력하세요"}
                         value={formTitle}
                         onChange={(e) => setFormTitle(e.target.value)}
+                        inputProps={{ style: { fontSize: isMobile ? 11 : 13 } }}
                         sx={formTextFieldSx}
                       />
                     </td>
@@ -1385,6 +1388,7 @@ function HeadofficeNotice() {
                             size="small"
                             value={formExpireDt}
                             onChange={(e) => setFormExpireDt(e.target.value)}
+                            inputProps={{ style: { fontSize: isMobile ? 11 : 13 } }}
                             sx={{ ...formTextFieldSx, width: isMobile ? 150 : 170 }}
                           />
                           {!formExpireDt && (

@@ -138,7 +138,7 @@ const TABLE_WRAP_SX = {
     scrollbarWidth: "none",
   },
   "& td[contenteditable]::-webkit-scrollbar": { display: "none" },
-  "& td .MuiInputBase-root": { height: 28 },
+  "& td .MuiInputBase-root": { height: 28, fontSize: 12 },
   "& td .MuiInputBase-input": { padding: "4px 6px" },
 };
 
@@ -813,6 +813,7 @@ function EmployeeCorporateCardTab({ active, sharedFilter, onFilterChange }) {
                         onChange={(e) => updateRow(index, { card_idx: e.target.value })}
                         onClick={(ev) => ev.stopPropagation()}
                         sx={{
+                          fontSize: 12,
                           height: 25,
                           "& .MuiSelect-select": { color: changed ? "red" : "black" },
                           "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -1116,7 +1117,7 @@ function EmployeeCorporateCardTab({ active, sharedFilter, onFilterChange }) {
                 zIndex: 1,
               },
               // 카드사·카드번호·소지 직원·삭제여부 입력 칸 높이를 36px로 통일
-              "& .MuiOutlinedInput-root": { height: 36 },
+              "& .MuiOutlinedInput-root": { height: 36, fontSize: 12 },
               "& .MuiSelect-select": { display: "flex", alignItems: "center", py: 0 },
               "& .MuiAutocomplete-inputRoot": { py: "0 !important" },
             }}

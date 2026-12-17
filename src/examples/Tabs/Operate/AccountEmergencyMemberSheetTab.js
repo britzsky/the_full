@@ -1,5 +1,5 @@
 /* eslint-disable react/function-component-definition */
-import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
+import React, { useMemo, useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
 import PropTypes from "prop-types";
 import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
@@ -98,6 +98,55 @@ MergedBlock.propTypes = {
 };
 
 MergedBlock.defaultProps = { children: null };
+
+// 글자 폭을 재는 캔버스 (오른쪽 붙임 숫자 입력칸에서 사용)
+const textMeasureContext =
+  typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
+
+// 숫자를 오른쪽 끝에 붙여 보여주는 입력칸 (급여 칸 편집용)
+// 크롬은 오른쪽 정렬 입력칸의 끝 커서를 마지막 글자 위로 1px 당겨 그려 숫자를 뚫고 지나가므로
+// 왼쪽 정렬로 두고 글자 폭만큼 들여써서, 마지막 글자가 오른쪽 끝에서 1px 이상 안쪽에 오게 함
+// 크롬은 글자는 소수점 위치 그대로, 커서는 화면 픽셀 단위로 맞춰 그리므로
+// 글자 끝을 화면 픽셀 안 일정 위치(배율 1.4 미만은 0.5, 이상은 0.05 지점)에 둬 커서가 마지막 획 위에 오지 않게 함
+// (배율 1~2, 끝 숫자가 다른 값들로 측정해 정한 위치)
+// 값·굵기가 바뀔 때마다(그리기 직전) 들여쓰기를 다시 계산하고, 칸보다 긴 값은 들여쓰기 없이 보통 입력칸처럼 둠
+function RightAlignedNumberInput({ inputRef, style, ...inputProps }) {
+  const elementRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = elementRef.current;
+    if (!el || !textMeasureContext) return;
+    const cs = window.getComputedStyle(el);
+    textMeasureContext.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const textWidth = textMeasureContext.measureText(el.value).width;
+    const paddingLeft = parseFloat(cs.paddingLeft || 0);
+    const contentWidth = el.clientWidth - paddingLeft - parseFloat(cs.paddingRight || 0);
+    // 글자 시작 위치(화면 기준)와 화면 배율
+    const textStart =
+      el.getBoundingClientRect().left + parseFloat(cs.borderLeftWidth || 0) + paddingLeft;
+    const ratio = window.devicePixelRatio || 1;
+    // 커서 폭(1px)을 남긴 가장 오른쪽 자리에서 한 화면 픽셀 안쪽, 그 픽셀 안 위 위치에 글자 끝을 둠
+    const pixelOffset = ratio < 1.4 ? 0.5 : 0.05;
+    const textEnd = (Math.floor((textStart + contentWidth - 1) * ratio) - 1 + pixelOffset) / ratio;
+    el.style.textIndent = `${Math.max(0, textEnd - textStart - textWidth)}px`;
+  });
+  return (
+    <input
+      {...inputProps}
+      ref={(node) => {
+        elementRef.current = node;
+        if (typeof inputRef === "function") inputRef(node);
+      }}
+      style={{ ...style, textAlign: "left" }}
+    />
+  );
+}
+
+RightAlignedNumberInput.defaultProps = { inputRef: null, style: {} };
+
+RightAlignedNumberInput.propTypes = {
+  inputRef: PropTypes.func,
+  style: PropTypes.object,
+};
 
 // 병합 묶음 안 줄 위치와 묶음 줄 수
 const runShape = PropTypes.shape({ offset: PropTypes.number, size: PropTypes.number });
@@ -282,14 +331,14 @@ const MemberSheetRow = React.memo(function MemberSheetRow({
         className={mergeClass(person)}
         style={textStyle("salary", { textAlign: "right" })}
         editor={(editorProps) => (
-          <input
-            {...editorProps}
+          <RightAlignedNumberInput
+            autoFocus={editorProps.autoFocus}
+            inputRef={editorProps.ref}
             value={formatNumber(row.salary)}
             onChange={(e) => updateRow(row._rid, "salary", e.target.value)}
             style={{
               color: getTextColor(row, "salary"),
               fontWeight: isCellChanged(row, "salary") ? 600 : 400,
-              textAlign: "right",
               backgroundColor: "transparent",
             }}
             inputMode="numeric"
@@ -1113,7 +1162,7 @@ function AccountEmergencyMemberSheet() {
         fontSize: "inherit",
         fontWeight: 700,
         lineHeight: 1.4,
-        color: "#77bef0",
+        color: "#77bef0", 
         cursor: "pointer",
         whiteSpace: "nowrap",
         "&:disabled": { color: "rgba(0, 0, 0, 0.26)", cursor: "default" },
@@ -1123,7 +1172,7 @@ function AccountEmergencyMemberSheet() {
       "& .note-cell": {
         overflow: "hidden",
         textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
+        whiteSpace: "nowrap", 
         textAlign: "left",
         cursor: "text",
         minHeight: 18,
@@ -1154,6 +1203,11 @@ function AccountEmergencyMemberSheet() {
       // 테마의 transparent 색 이름과 겹치지 않게 투명색을 값으로 지정
       "& tbody td.merged-inner": { borderBottomColor: "rgba(0, 0, 0, 0)" },
       "& tbody td.merged-host": { position: "relative", overflow: "visible", padding: 0 },
+      // 병합 칸을 눌러 나오는 입력칸: 칸 여백이 0이라 평소 글자와 같은 좌우 4px을 입력칸에 줌
+      // (없으면 오른쪽 정렬 급여 숫자와 커서가 칸 경계에 붙어 넘어감)
+      "& tbody td.merged-host > input, & tbody td.merged-host > select": {
+        paddingInline: "4px",
+      },
       "& .merged-block": {
         position: "absolute",
         top: 0,
@@ -1192,7 +1246,7 @@ function AccountEmergencyMemberSheet() {
         outline: "none",
         boxSizing: "border-box",
         paddingInline: 0,
-        fontSize: "13px",
+        fontSize: isMobile ? "11px" : "12px",
         textAlign: "center",
         // 테마의 transparent 색 이름과 겹치지 않게 투명색을 값으로 지정
         backgroundColor: "rgba(0, 0, 0, 0)",

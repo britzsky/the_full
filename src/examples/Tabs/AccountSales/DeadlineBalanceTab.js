@@ -1827,7 +1827,7 @@ export default function DeadlineBalanceTab() {
         zIndex: 2,
       },
       "& input[type='date'], & input[type='text']": {
-        fontSize: "13px",
+        fontSize: isMobile ? "11px" : "12px",
         padding: isMobile ? "3px" : "4px",
         minWidth: isMobile ? "70px" : "80px",
         border: "none",

@@ -360,7 +360,7 @@ function AccountMemberSheet() {
           },
           // select / date 등 폼 컨트롤 스타일(간단)
           "& select": {
-            fontSize: "13px",
+            fontSize: "12px",
             padding: "4px",
             minWidth: "80px",
             border: "none",
@@ -369,7 +369,7 @@ function AccountMemberSheet() {
             cursor: "pointer",
           },
           "& input[type='date']": {
-            fontSize: "13px",
+            fontSize: "12px",
             padding: "4px",
             minWidth: "80px",
             border: "none",

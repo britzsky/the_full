@@ -128,6 +128,7 @@ const inputSx = (isMobile) => ({
 
 const gridInputSx = (isMobile) => ({
   "& .MuiInputBase-input": {
+    fontSize: isMobile ? 11 : 12,
     padding: isMobile ? "6px 8px" : "6px 10px",
   },
 });
@@ -1063,7 +1064,7 @@ function PurchaseRequestHistoryDetail({ detail, loading, onSaveReceipt, onReload
                             value={receiptDraftByIdx[row.idx]?.saleDate || ""}
                             onChange={(e) => updateReceiptDraft(row.idx, { saleDate: e.target.value })}
                             inputProps={{ min: saleDateMin, max: saleDateMax }}
-                            sx={{ width: 140, "& input": { py: 0.75 } }}
+                            sx={{ width: 140, "& input": { fontSize: 12, py: 0.75 } }}
                           />
                         ) : "-"}
                       </td>
@@ -1080,7 +1081,7 @@ function PurchaseRequestHistoryDetail({ detail, loading, onSaveReceipt, onReload
                             value={receiptDraftByIdx[row.idx]?.buyer || ""}
                             onChange={(e) => updateReceiptDraft(row.idx, { buyer: e.target.value })}
                             inputProps={{ maxLength: 100 }}
-                            sx={{ width: 110, "& input": { py: 0.75 } }}
+                            sx={{ width: 110, "& input": { fontSize: 12, py: 0.75 } }}
                           />
                         ) : "-"}
                       </td>

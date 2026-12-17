@@ -249,6 +249,7 @@ export default function DeadlineIssueTab2() {
     },
     "& .MuiInputBase-input": {
       padding: "6px 8px",
+      fontSize: CONTROL_FONT_SIZE,
       lineHeight: 1.25,
     },
   };
@@ -262,6 +263,7 @@ export default function DeadlineIssueTab2() {
     },
     "& .MuiInputBase-inputMultiline": {
       padding: "6px 8px",
+      fontSize: CONTROL_FONT_SIZE,
       // 줄 높이를 정수로 고정해 자동 높이 계산 오차로 스크롤바가 깜빡이지 않게 함
       lineHeight: "16px",
       maxHeight: MULTILINE_CELL_MAX_HEIGHT,
@@ -282,6 +284,7 @@ export default function DeadlineIssueTab2() {
     },
     "& .MuiSelect-select": {
       padding: "8px 30px 8px 10px",
+      fontSize: CONTROL_FONT_SIZE,
       lineHeight: 1.25,
       minHeight: "34px !important",
       boxSizing: "border-box",
@@ -1129,8 +1132,10 @@ export default function DeadlineIssueTab2() {
                                   width: "100%",
                                   "& .MuiInputBase-input": {
                                     padding: "6px 8px",
+                                    fontSize: CONTROL_FONT_SIZE,
                                   },
                                   "& .MuiInputBase-input::placeholder": {
+                                    fontSize: PLACEHOLDER_FONT_SIZE,
                                     opacity: 0.82,
                                   },
                                 }}

@@ -543,6 +543,8 @@ function OperateScheduleSheetTab() {
               autoHighlight
               options={accountList}
               value={selectedAccount}
+              // 펼친 거래처 목록은 입력칸보다 넓게 보여 긴 거래처명이 잘리지 않게 함
+              slotProps={{ popper: { sx: { minWidth: 260 } } }}
               onChange={(_, newValue) => setSelectedAccount(newValue)}
               getOptionLabel={(option) => option?.account_name || ""}
               isOptionEqualToValue={(option, value) =>

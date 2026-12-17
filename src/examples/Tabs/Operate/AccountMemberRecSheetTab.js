@@ -1126,7 +1126,7 @@ function AccountMemberRecSheet({ initialStatus = "Y", initialJoinTodayOnly = fal
           },
           "& td[contenteditable]::-webkit-scrollbar": { display: "none" },
           "& select": {
-            fontSize: "13px",
+            fontSize: "12px",
             padding: "4px",
             minWidth: "80px",
             border: "none",
@@ -1136,7 +1136,7 @@ function AccountMemberRecSheet({ initialStatus = "Y", initialJoinTodayOnly = fal
           },
           "& select.edited-cell": { color: "#d32f2f", fontWeight: 500 },
           "& input[type='date']": {
-            fontSize: "13px",
+            fontSize: "12px",
             padding: "4px",
             minWidth: "80px",
             border: "none",
@@ -1481,6 +1481,7 @@ function AccountMemberRecSheet({ initialStatus = "Y", initialJoinTodayOnly = fal
                                   inputProps={{
                                     ...params.inputProps,
                                     style: {
+                                      fontSize: "12px",
                                       padding: 0,
                                       color: isChanged ? "#d32f2f" : "inherit",
                                       fontWeight: isChanged ? 600 : 400,
@@ -1492,6 +1493,7 @@ function AccountMemberRecSheet({ initialStatus = "Y", initialJoinTodayOnly = fal
                                 width: "100%",
                                 "& .MuiInputBase-root": { minHeight: 24 },
                                 "& .MuiAutocomplete-input": {
+                                  fontSize: "12px",
                                   padding: "0px !important",
                                   color: isChanged ? "#d32f2f" : "inherit",
                                   fontWeight: isChanged ? 600 : 400,

@@ -850,7 +850,7 @@ export const sheetTableSx = {
     outline: "none",
     boxSizing: "border-box",
     paddingInline: 0,
-    fontSize: "13px",
+    fontSize: 12,
     color: "inherit",
     textAlign: "center",
     // 테마의 transparent 색 이름과 겹치지 않게 투명색을 값으로 지정

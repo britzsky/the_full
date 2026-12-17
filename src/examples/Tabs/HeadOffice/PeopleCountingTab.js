@@ -76,7 +76,7 @@ export default function PeopleCountingTab() {
       zIndex: 10,
     },
     "& input[type='date'], & input[type='text']": {
-      fontSize: "13px",
+      fontSize: "12px",
       padding: "4px",
       minWidth: "80px",
       border: "none",

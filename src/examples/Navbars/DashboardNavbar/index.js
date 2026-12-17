@@ -738,6 +738,7 @@ function DashboardNavbar({ absolute, light, isMini, title, showMenuButtonWhenMin
                         border: useYnChanged ? `1px solid ${approvalChangedAccentColor}` : "none !important",
                       },
                       "& .MuiSelect-select": {
+                        fontSize: 12,
                         fontWeight: 700,
                         minHeight: "25px !important",
                         height: "25px",

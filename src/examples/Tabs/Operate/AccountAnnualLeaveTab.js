@@ -199,7 +199,7 @@ function AccountAnnualLeaveTab() {
       zIndex: 2,
     },
     "& input[type='date'], & input[type='text'], & select": {
-      fontSize: "13px",
+      fontSize: isMobile ? "10px" : "12px",
       padding: isMobile ? "1px" : "2px",
       minWidth: isMobile ? "60px" : "80px",
       border: "none",
@@ -762,7 +762,7 @@ function AccountAnnualLeaveTab() {
                                   onChange={(e) => handleDetailCellChange(actualIdx, "type", e.target.value)}
                                   style={{
                                     width: "100%",
-                                    fontSize: "13px",
+                                    fontSize: isMobile ? "10px" : "12px",
                                     border: "none",
                                     background: "transparent",
                                     outline: "none",
@@ -790,7 +790,7 @@ function AccountAnnualLeaveTab() {
                                   value={rawValue}
                                   onChange={(e) => handleDetailCellChange(actualIdx, "ledger_dt", e.target.value)}
                                   style={{
-                                    fontSize: "13px",
+                                    fontSize: isMobile ? "10px" : "12px",
                                     border: "none",
                                     background: "transparent",
                                     outline: "none",
@@ -818,7 +818,7 @@ function AccountAnnualLeaveTab() {
                                   style={{
                                     width: "100%",
                                     textAlign: "center",
-                                    fontSize: "13px",
+                                    fontSize: isMobile ? "10px" : "12px",
                                     border: "none",
                                     background: "transparent",
                                     outline: "none",
@@ -843,7 +843,7 @@ function AccountAnnualLeaveTab() {
                                   onChange={(e) => handleDetailCellChange(actualIdx, "reason", e.target.value)}
                                   style={{
                                     width: "100%",
-                                    fontSize: "13px",
+                                    fontSize: isMobile ? "10px" : "12px",
                                     border: "none",
                                     background: "transparent",
                                     outline: "none",

@@ -488,7 +488,7 @@ export default function AccountEventTab() {
     border: "none",
     outline: "none",
     background: "transparent",
-    fontSize: isMobile ? "10px" : "13px",
+    fontSize: isMobile ? "10px" : "12px",
     textAlign: "center",
     color: changed ? "red" : "black",
     boxSizing: "border-box",

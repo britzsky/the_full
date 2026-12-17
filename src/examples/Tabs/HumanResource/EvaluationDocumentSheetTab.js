@@ -57,6 +57,16 @@ const createEmptyRow = (id) => ({
 const createDefaultRows = () =>
   Array.from({ length: 5 }, (_, i) => createEmptyRow(i + 1));
 
+// 평가문서 유형의 평가기간(start_time~end_time)에 오늘이 포함되는지 확인하는 함수
+const isInEvaluationPeriod = (row) => {
+  const start = String(row?.start_time || "").slice(0, 10);
+  const end = String(row?.end_time || "").slice(0, 10);
+  if (!start || !end) return false;
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return start <= today && today <= end;
+};
+
 // 행 추가 시 고유 ID 생성용 카운터 (모듈 레벨 — 렌더링 외부에서 관리)
 let rowIdCounter = 6;
 
@@ -111,18 +121,20 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
     }).map((r) => String(r.large_type));
   }, [typeList]);
 
-  // 중분류 옵션 (대분류 기준 필터 + 중복 제거)
+  // 중분류 옵션 (대분류 기준 필터 + 오늘이 평가기간 안인 유형만 + 중복 제거)
+  // 수정 모드로 불러온 중분류는 기간이 지났어도 목록에 남겨 선택값이 비지 않게 합니다.
   const middleTypeOptions = useMemo(() => {
     if (!selectedLargeType) return [];
     const seen = new Set();
     return (typeList || [])
       .filter((r) => String(r.large_type ?? "").trim() === selectedLargeType)
+      .filter((r) => isInEvaluationPeriod(r) || String(r.middle_type ?? "").trim() === selectedMiddleType)
       .filter((r) => {
         const v = String(r.middle_type ?? "").trim();
         if (!v || seen.has(v)) return false;
         seen.add(v); return true;
       }).map((r) => String(r.middle_type));
-  }, [typeList, selectedLargeType]);
+  }, [typeList, selectedLargeType, selectedMiddleType]);
 
   const lockedMiddleTypes = useMemo(() => {
     if (!isKPIWritingDisabled) return new Set();
@@ -348,7 +360,8 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
     const matched = (typeList || []).filter(
       (r) =>
         String(r.large_type ?? "").trim() === selectedLargeType &&
-        String(r.middle_type ?? "").trim() === value
+        String(r.middle_type ?? "").trim() === value &&
+        isInEvaluationPeriod(r)
     );
     setDocType(matched.length > 0 ? String(matched[0].doc_type) : "");
   }, [typeList, selectedLargeType, isKPIWritingDisabled, lockedMiddleTypes]);
@@ -904,7 +917,7 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
                               onChange={(e) => onChangeRow(row.id, "goal", normalizePercentValue(e.target.value))}
                               sx={percentInputSx}
                               placeholder="0"
-                              inputProps={{ style: { textAlign: "right", padding: "6px 2px 4px 4px" } }}
+                              inputProps={{ style: { textAlign: "right", fontSize: 11, padding: "6px 2px 4px 4px" } }}
                               InputProps={{ endAdornment: <span style={percentAdornSx}>%</span> }}
                             />
                           </td>
@@ -928,7 +941,7 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
                               onChange={(e) => onChangeRow(row.id, "weight", normalizePercentValue(e.target.value))}
                               sx={percentInputSx}
                               placeholder="0"
-                              inputProps={{ style: { textAlign: "right", padding: "6px 2px 4px 4px" } }}
+                              inputProps={{ style: { textAlign: "right", fontSize: 11, padding: "6px 2px 4px 4px" } }}
                               InputProps={{ endAdornment: <span style={percentAdornSx}>%</span> }}
                             />
                           </td>
@@ -941,7 +954,7 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
                               onChange={(e) => onChangeRow(row.id, "performance", normalizePercentValue(e.target.value))}
                               sx={percentInputSx}
                               placeholder="0"
-                              inputProps={{ style: { textAlign: "right", padding: "6px 2px 4px 4px" } }}
+                              inputProps={{ style: { textAlign: "right", fontSize: 11, padding: "6px 2px 4px 4px" } }}
                               InputProps={{ endAdornment: <span style={percentAdornSx}>%</span> }}
                             />
                           </td>
@@ -1247,13 +1260,14 @@ const tdCellTop = {
 };
 
 const inputSx = (isMobile) => ({
-  "& .MuiInputBase-input": { padding: isMobile ? "4px 6px" : "5px 8px" },
+  "& .MuiInputBase-input": { fontSize: isMobile ? 11 : 12, padding: isMobile ? "4px 6px" : "5px 8px" },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "transparent" },
   "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#cfd8e3" },
   "& .Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#1f4e79" },
 });
 
 const textareaSx = {
+  "& .MuiInputBase-inputMultiline": { fontSize: 12 },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "transparent" },
   "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#cfd8e3" },
   "& .Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#1f4e79" },
@@ -1263,6 +1277,7 @@ const textareaSx = {
 const textareaAutoSx = {
   ...textareaSx,
   "& .MuiInputBase-inputMultiline": {
+    fontSize: 12,
     resize: "none",
   },
 };

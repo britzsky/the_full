@@ -228,7 +228,11 @@ export default function AccountIssueSheet() {
 
   const inputSx = (changed) => ({
     width: "100%",
+    "& .MuiInputBase-root": {
+      fontSize: "12px",
+    },
     "& textarea": {
+      fontSize: "12px",
       padding: "6px",
       lineHeight: "1.25",
       color: changed ? "red" : "black",

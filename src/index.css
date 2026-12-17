@@ -38,7 +38,7 @@ body {
   padding-right: 0 !important;
 }
 
-/* 기본 <select> 셀렉트 박스 공통 모양: MUI 셀렉트와 같은 아래 삼각형(오른쪽 가운데)과 13px 글자 */
+/* 기본 <select> 셀렉트 박스 공통 모양: MUI 셀렉트와 같은 아래 삼각형(오른쪽 가운데) */
 select:not([multiple]) {
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
@@ -48,7 +48,33 @@ select:not([multiple]) {
   background-position: right 10px center !important;
   background-size: 10px 5px !important;
   padding-right: 28px !important;
+}
+
+/* 표 칸 밖 기본 <select> 글자 13px (표 칸 안은 화면마다 정한 원래 글자 크기를 따름) */
+select:not([multiple]):not(td select) {
   font-size: 13px !important;
+}
+
+/* 표 칸 밖 기본 <select> 왼쪽 여백: 글자가 테두리에 붙지 않게 함
+   (구체성을 태그 하나로 낮춰 전체 초기화(*)보다는 앞서고, 화면에서 준 여백보다는 뒤짐) */
+select:where(:not([multiple]):not(td select)) {
+  padding-left: 12px;
+}
+
+/* 표 칸 안 기본 <select>: 칸이 좁아 삼각형을 작게 오른쪽 끝에 붙이고 그만큼 글자 칸을 넓힘 */
+td select:not([multiple]) {
+  background-position: right 3px center !important;
+  background-size: 8px 4px !important;
+  padding-right: 14px !important;
+}
+
+/* 표 칸 안 기본 <select> 글자: 칸 왼쪽 끝에 붙지 않게 여백을 두고, 칸 정렬(가운데 등)을 그대로 따름
+   칸보다 긴 글자(긴 거래처명 등)는 글자 중간에서 끊기지 않고 … 으로 끝냄 */
+:where(td) select:where(:not([multiple]):not(.attendance-select)) {
+  padding-left: 4px;
+  text-align: inherit;
+  text-align-last: inherit;
+  text-overflow: ellipsis;
 }
 
 /* 출근부 근태 셀(근무유형·출근·퇴근) 셀렉트: 칸이 좁아 삼각형을 오른쪽 끝에 붙이고 그만큼 글자 칸을 넓힘 */

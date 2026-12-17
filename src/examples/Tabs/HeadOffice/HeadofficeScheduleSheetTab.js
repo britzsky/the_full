@@ -1218,6 +1218,8 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                 autoHighlight
                 options={accountList}
                 value={selectedAccounts[0] ?? null}
+                // 펼친 거래처 목록은 입력칸보다 넓게 보여 긴 거래처명이 잘리지 않게 함
+                slotProps={{ popper: { sx: { minWidth: 260 } } }}
                 onChange={(_, newValue) => setSelectedAccounts(newValue ? [newValue] : [])}
                 getOptionLabel={(option) => option?.account_name || ""}
                 isOptionEqualToValue={(option, value) =>
@@ -1258,6 +1260,8 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                 autoHighlight
                 options={accountList}
                 value={selectedAccounts}
+                // 펼친 거래처 목록은 입력칸보다 넓게 보여 긴 거래처명이 잘리지 않게 함
+                slotProps={{ popper: { sx: { minWidth: 260 } } }}
                 onChange={(_, newValue) => {
                   if (newValue.length <= 5) setSelectedAccounts(newValue);
                 }}

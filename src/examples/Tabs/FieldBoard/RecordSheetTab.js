@@ -328,26 +328,92 @@ const isCellEqual = (a, b) => {
   );
 };
 
-// 여러 셀 일괄 지정 시 한 셀의 근무유형(type)을 바꾼 값을 만드는 함수 (셀에서 직접 바꿀 때와 같은 초기화 규칙)
-const buildTypeChangedCell = (row, dayKey, nextType) => {
-  const base = row?.[dayKey] || {};
-  const next = {
-    ...base,
-    gubun: safeTrim(base.gubun ?? row?.gubun, "nor"),
-    position_type: safeTrim(base.position_type ?? row?.position_type, ""),
-    type: nextType,
+// "HH:mm" 문자열을 시각 객체로 바꾸는 함수 (형식이 틀리면 null)
+const parseTime = (str) => {
+  if (!str) return null;
+  const [h, m] = str.split(":").map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return dayjs().hour(h).minute(m).second(0);
+};
+
+// 항목별로 셀에 입력칸이 보이는 근무유형 (여러 셀 일괄 입력 시 대상 셀 판별용)
+const TIME_INPUT_TYPES = ["1", "2", "3", "5", "6", "7", "8", "10", "17", "19"];
+const FIELD_INPUT_TYPES = {
+  start: TIME_INPUT_TYPES,
+  end: TIME_INPUT_TYPES,
+  salary: ["5", "6"],
+  note: ["3", "11", "17"],
+};
+
+// 한 셀의 항목(field)을 바꾼 값을 만드는 함수 (직접 수정·여러 셀 일괄 수정 공용)
+// getOrg: 초과/조기퇴근 자동 계산에 쓰는 기준 출퇴근 시간을 돌려주는 함수
+const buildFieldChangedCell = (row, dayKey, field, newVal, getOrg) => {
+  const baseValue = row?.[dayKey] || {};
+  const updatedValue = {
+    type: "",
+    start: "",
+    end: "",
+    salary: "",
+    note: "",
+    ...baseValue,
+
+    // ✅ gubun/position_type 유지
+    gubun: safeTrim(baseValue.gubun ?? row?.gubun, "nor"),
+    position_type: safeTrim(baseValue.position_type ?? row?.position_type, ""),
+
+    [field]: newVal,
   };
-  if (nextType === "0" || nextType === "") {
-    next.start = "";
-    next.end = "";
-    next.start_time = "";
-    next.end_time = "";
-    next.salary = "";
-    next.note = "";
+
+  // ✅ type을 0/-로 내리면 나머지 초기화
+  if (field === "type" && (newVal === "0" || newVal === "")) {
+    updatedValue.start = "";
+    updatedValue.end = "";
+    updatedValue.start_time = "";
+    updatedValue.end_time = "";
+    updatedValue.salary = "";
+    updatedValue.note = "";
   }
-  if (shouldClearSalaryForType(nextType)) next.salary = "";
-  if (shouldSendEmptyNoteForType(nextType)) next.note = "";
-  return next;
+
+  if (field === "type") {
+    const nextType = String(newVal ?? "");
+    if (shouldClearSalaryForType(nextType)) updatedValue.salary = "";
+    if (shouldSendEmptyNoteForType(nextType)) updatedValue.note = "";
+  }
+
+  // 🔹 초과/조기퇴근 자동 계산 (note에 0.5 단위로 반영)
+  if (
+    (updatedValue.type === "3" || updatedValue.type === "17") &&
+    updatedValue.start &&
+    updatedValue.end &&
+    (field === "start" || field === "end")
+  ) {
+    const start = parseTime(updatedValue.start);
+    const end = parseTime(updatedValue.end);
+
+    const org = getOrg?.() || {};
+    const baseStart = parseTime(org.org_start_time);
+    const baseEnd = parseTime(org.org_end_time);
+
+    if (start && end && baseStart && baseEnd) {
+      const workedMinutes = end.diff(start, "minute");
+      const baseMinutes = baseEnd.diff(baseStart, "minute");
+      const diffMinutes = workedMinutes - baseMinutes; // 초과면 +, 조기퇴근이면 -
+
+      // 30분 단위로 환산(0.5)
+      const abs = Math.abs(diffMinutes);
+      const units = Math.floor(abs / 60) + (abs % 60 >= 30 ? 0.5 : 0);
+
+      if (updatedValue.type === "3") {
+        // 초과: +일 때만 표시
+        updatedValue.note = diffMinutes > 0 ? String(units) : "";
+      } else if (updatedValue.type === "17") {
+        // 조기퇴근: -일 때만 표시
+        updatedValue.note = diffMinutes < 0 ? String(-units) : "";
+      }
+    }
+  }
+
+  return updatedValue;
 };
 
 // ✅ 출근현황 셀
@@ -367,91 +433,30 @@ const AttendanceCell = React.memo(function AttendanceCell({
 
   const bgColor = typeColors[val.type] || "#ffefd5";
 
-  const parseTime = (str) => {
-    if (!str) return null;
-    const [h, m] = str.split(":").map(Number);
-    if (Number.isNaN(h) || Number.isNaN(m)) return null;
-    return dayjs().hour(h).minute(m).second(0);
-  };
-
+  // 셀의 근무유형·출퇴근 시간·급여·메모를 바꾸는 함수
   const handleChange = (field, newVal) => {
     if (isJoinLocked) return;
     const dayKey = column.id;
 
-    // Ctrl/Shift로 고른 셀 중 하나의 근무유형을 바꾸면 선택한 셀 전체에 적용
+    // 포커스만 들어갔다 나온 입력칸(값 그대로)은 여러 셀 일괄 적용에서 제외
+    const currentVal = field === "salary" ? salaryRaw : String(val?.[field] ?? "");
+    const isChanged = field === "type" || currentVal !== String(newVal ?? "");
+
+    // Ctrl/Shift로 고른 셀 중 하나의 값을 바꾸면 선택한 셀 전체에 적용
     if (
-      field === "type" &&
-      table.options.meta?.applyTypeToSelectedCells?.(row.index, dayKey, newVal)
+      isChanged &&
+      table.options.meta?.applyFieldToSelectedCells?.(row.index, dayKey, field, newVal)
     ) {
       return;
     }
 
-    const rowGubun = safeTrim(row.original?.gubun, "nor");
-    const rowPt = safeTrim(row.original?.position_type, "");
-
-    const baseValue = row.original?.[dayKey] || {};
-
-    const updatedValue = {
-      ...baseValue,
-      ...val,
-
-      // ✅ gubun/position_type 유지
-      gubun: safeTrim(baseValue.gubun ?? val.gubun ?? rowGubun, "nor"),
-      position_type: safeTrim(baseValue.position_type ?? val.position_type ?? rowPt, ""),
-
-      [field]: newVal,
-    };
-
-    // ✅ type을 0/-로 내리면 나머지 초기화
-    if (field === "type" && (newVal === "0" || newVal === "")) {
-      updatedValue.start = "";
-      updatedValue.end = "";
-      updatedValue.start_time = "";
-      updatedValue.end_time = "";
-      updatedValue.salary = "";
-      updatedValue.note = "";
-    }
-
-    if (field === "type") {
-      const nextType = String(newVal ?? "");
-      if (shouldClearSalaryForType(nextType)) updatedValue.salary = "";
-      if (shouldSendEmptyNoteForType(nextType)) updatedValue.note = "";
-    }
-
-    // 🔹 초과/조기퇴근 자동 계산 (note에 0.5 단위로 반영)
-    if (
-      (updatedValue.type === "3" || updatedValue.type === "17") &&
-      updatedValue.start &&
-      updatedValue.end &&
-      (field === "start" || field === "end")
-    ) {
-      const start = parseTime(updatedValue.start);
-      const end = parseTime(updatedValue.end);
-
-      const org = table.options.meta?.getOrgTimes?.(row.original) || {};
-      const baseStart = parseTime(org.org_start_time);
-      const baseEnd = parseTime(org.org_end_time);
-
-      if (start && end && baseStart && baseEnd) {
-        const workedMinutes = end.diff(start, "minute");
-        const baseMinutes = baseEnd.diff(baseStart, "minute");
-        const diffMinutes = workedMinutes - baseMinutes; // 초과면 +, 조기퇴근이면 -
-
-        // 30분 단위로 환산(0.5)
-        const abs = Math.abs(diffMinutes);
-        const units = Math.floor(abs / 60) + (abs % 60 >= 30 ? 0.5 : 0);
-
-        if (updatedValue.type === "3") {
-          // 초과: +일 때만 표시
-          updatedValue.note = diffMinutes > 0 ? String(units) : "";
-        } else if (updatedValue.type === "17") {
-          // 조기퇴근: -일 때만 표시
-          updatedValue.note = diffMinutes < 0 ? String(-units) : "";
-        }
-      }
-    }
-
-    table.options.meta?.updateData(row.index, dayKey, updatedValue);
+    table.options.meta?.updateData(
+      row.index,
+      dayKey,
+      buildFieldChangedCell(row.original, dayKey, field, newVal, () =>
+        table.options.meta?.getOrgTimes?.(row.original)
+      )
+    );
   };
 
   return (
@@ -476,7 +481,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
         onChange={(e) => handleChange("type", e.target.value)}
         className="attendance-select"
         style={{
-          fontSize: "13px",
+          fontSize: "0.75rem",
           width: "100%",
           minWidth: 0,
           maxWidth: "100%",
@@ -499,7 +504,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             onChange={(e) => handleChange("start", e.target.value)}
             className="attendance-select"
             style={{
-              fontSize: "13px",
+              fontSize: "0.725rem",
               width: "100%",
               minWidth: 0,
               maxWidth: "100%",
@@ -520,7 +525,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             onChange={(e) => handleChange("end", e.target.value)}
             className="attendance-select"
             style={{
-              fontSize: "13px",
+              fontSize: "0.725rem",
               width: "100%",
               minWidth: 0,
               maxWidth: "100%",
@@ -555,7 +560,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             handleChange("salary", e.currentTarget.value.replace(/[^0-9]/g, ""));
           }}
           style={{
-            fontSize: "13px",
+            fontSize: "0.725rem",
             textAlign: "center",
             border: "1px solid black",
             width: "100%",
@@ -580,7 +585,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             handleChange("note", e.currentTarget.value);
           }}
           style={{
-            fontSize: "13px",
+            fontSize: "0.725rem",
             textAlign: "center",
             border: "1px solid black",
             width: "100%",
@@ -684,7 +689,7 @@ function DispatchEditableCell({ getValue, row, table, field, maskingEnabled = fa
       readOnly={isMaskedSensitiveField}
       style={{
         width: "100%",
-        fontSize: "13px",
+        fontSize: "0.75rem",
         textAlign: "center",
         border: "1px solid #ccc",
         borderRadius: 4,
@@ -2589,11 +2594,11 @@ function RecordSheet() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedCellKeys.size, clearCellSelection]);
 
-  // 선택한 셀 전체에 근무유형을 넣는 함수 (선택된 셀에서 type을 바꿀 때 호출, 적용했으면 true)
-  const applyTypeToSelectedCells = (rowIndex, dayKey, newType) => {
+  // 선택한 셀 전체에 근무유형·출퇴근 시간·급여·메모 값을 넣는 함수 (선택된 셀에서 값을 바꿀 때 호출, 적용했으면 true)
+  const applyFieldToSelectedCells = (rowIndex, dayKey, field, newVal) => {
     if (selectedCellKeys.size < 2 || !selectedCellKeys.has(`${rowIndex}|${dayKey}`)) return false;
 
-    const nextType = String(newType ?? "");
+    const nextVal = field === "type" ? String(newVal ?? "") : newVal;
     const nextRows = attendanceRows.slice();
     let skippedCount = 0;
 
@@ -2603,9 +2608,13 @@ function RecordSheet() {
       const row = nextRows[targetIndex];
       if (!row || isAttendanceCellLocked(row, targetDayKey)) return;
 
-      // 그 셀에서 고를 수 없는 근무유형(예: 파출 인원에 상용)은 건너뜀
+      // type: 그 셀에서 고를 수 없는 근무유형(예: 파출 인원에 상용)은 건너뜀
+      // 그 외 항목: 그 셀 근무유형에 해당 입력칸이 없으면 건너뜀
       const dayNum = Number(targetDayKey.replace("day_", ""));
-      const allowed = getAttendanceTypeOptions(row, dayNum).some((o) => o.value === nextType);
+      const allowed =
+        field === "type"
+          ? getAttendanceTypeOptions(row, dayNum).some((o) => o.value === nextVal)
+          : (FIELD_INPUT_TYPES[field] || []).includes(String(row?.[targetDayKey]?.type ?? ""));
       if (!allowed) {
         skippedCount += 1;
         return;
@@ -2613,17 +2622,21 @@ function RecordSheet() {
 
       nextRows[targetIndex] = {
         ...row,
-        [targetDayKey]: buildTypeChangedCell(row, targetDayKey, nextType),
+        [targetDayKey]: buildFieldChangedCell(row, targetDayKey, field, nextVal, () =>
+          getOrgTimes(row, defaultTimes)
+        ),
       };
     });
 
+    // 선택은 유지해 근무유형·출근·퇴근을 이어서 한꺼번에 바꿀 수 있게 함 (Esc 또는 선택 밖 클릭으로 해제)
     setAttendanceRows(nextRows);
-    clearCellSelection();
 
     if (skippedCount > 0) {
       Swal.fire(
         "일부 셀 제외",
-        `${skippedCount}개 셀은 해당 근무유형을 고를 수 없어 바뀌지 않았습니다.`,
+        field === "type"
+          ? `${skippedCount}개 셀은 해당 근무유형을 고를 수 없어 바뀌지 않았습니다.`
+          : `${skippedCount}개 셀은 근무유형에 해당 입력칸이 없어 바뀌지 않았습니다.`,
         "info"
       );
     }
@@ -2638,8 +2651,9 @@ function RecordSheet() {
     const isToggle = e.ctrlKey || e.metaKey;
 
     // 보조키 없이 선택 밖 셀을 누르면 선택 해제 후 평소처럼 동작
+    // (급여·메모 입력칸은 포커스가 빠질 때 일괄 적용되므로, 그 처리가 끝난 뒤에 해제)
     if (!isToggle && !e.shiftKey) {
-      if (selectedCellKeys.size && !selectedCellKeys.has(key)) clearCellSelection();
+      if (selectedCellKeys.size && !selectedCellKeys.has(key)) setTimeout(clearCellSelection, 0);
       return;
     }
 
@@ -2749,7 +2763,7 @@ function RecordSheet() {
       getOrgTimes: (row) => getOrgTimes(row, defaultTimes),
       // 입사일 이전 일자 또는 잠긴(마감) 일자는 셀 입력 비활성화
       isCellLocked: isAttendanceCellLocked,
-      applyTypeToSelectedCells,
+      applyFieldToSelectedCells,
     },
   });
 
@@ -3774,8 +3788,8 @@ function RecordSheet() {
                   whiteSpace: "nowrap",
                 }}
               >
-                셀 {selectedCellKeys.size}개 선택됨 · 선택한 셀 중 아무 셀의 근무유형을 바꾸면 모두
-                적용 (Esc 해제)
+                셀 {selectedCellKeys.size}개 선택됨 · 선택한 셀 중 아무 셀의 근무유형·시간·급여·메모를
+                바꾸면 모두 적용 (Esc 해제)
                 <MDButton size="small" color="white" onClick={clearCellSelection}>
                   선택 해제
                 </MDButton>

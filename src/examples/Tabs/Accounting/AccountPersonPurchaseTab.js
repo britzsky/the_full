@@ -2280,6 +2280,7 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                 }
                                 onClick={(ev) => ev.stopPropagation()}
                                 sx={{
+                                  fontSize: 12,
                                   height: 28,
                                   "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                   "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -2364,6 +2365,7 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                 );
                               }}
                               sx={{
+                                fontSize: 12,
                                 height: 28,
                                 "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                 "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -2401,6 +2403,7 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                 handleMasterCellChange(rowIndex, "cash_receipt_type", nextVal);
                               }}
                               sx={{
+                                fontSize: 12,
                                 height: 28,
                                 "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                 "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -2441,9 +2444,10 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                 const nextDigits = onlyDigits(e.target.value).slice(0, 16);
                                 handleMasterCellChange(rowIndex, "cardNo", nextDigits);
                               }}
-                              inputProps={{ style: { textAlign: "center" } }}
+                              inputProps={{ style: { textAlign: "center", fontSize: 12 } }}
                               sx={{
-                                "& .MuiInputBase-root": { height: 28 },
+                                "& .MuiInputBase-root": { height: 28, fontSize: 12 },
+                                "& .MuiInputLabel-root": { fontSize: 12 },
                                 "& input": {
                                   padding: "6px 8px",
                                   color: changed ? "red" : "black",
@@ -2477,9 +2481,10 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                               onChange={(e) =>
                                 handleMasterCellChange(rowIndex, "cardBrand", e.target.value)
                               }
-                              inputProps={{ style: { textAlign: "center" } }}
+                              inputProps={{ style: { textAlign: "center", fontSize: 12 } }}
                               sx={{
-                                "& .MuiInputBase-root": { height: 28 },
+                                "& .MuiInputBase-root": { height: 28, fontSize: 12 },
+                                "& .MuiInputLabel-root": { fontSize: 12 },
                                 "& input": {
                                   padding: "6px 8px",
                                   color: changed ? "red" : "black",
@@ -2957,6 +2962,7 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                   onClick={(ev) => ev.stopPropagation()}
                                   displayEmpty
                                   sx={{
+                                    fontSize: 12,
                                     height: 25,
                                     "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                     "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },

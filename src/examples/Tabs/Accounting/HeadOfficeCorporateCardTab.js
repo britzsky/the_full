@@ -2920,7 +2920,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                               onClick={(ev) => ev.stopPropagation()}
                               displayEmpty
                               disabled={disabled}
-                              sx={{ height: 28 }}
+                              sx={{ fontSize: 12, height: 28 }}
                             >
                               <MenuItem value="">
                                 <em>{disabled ? "등록된 카드 없음" : "카드 선택"}</em>
@@ -2968,6 +2968,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                               onClick={(ev) => ev.stopPropagation()}
                               displayEmpty
                               sx={{
+                                fontSize: 12,
                                 height: 28,
                                 "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                 "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -3456,6 +3457,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                   onClick={(ev) => ev.stopPropagation()}
                                   displayEmpty
                                   sx={{
+                                    fontSize: 12,
                                     height: 25,
                                     "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                     "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -3789,7 +3791,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                 zIndex: 1,
               },
               // 카드사·카드번호·삭제여부 입력 칸 높이를 36px로 통일
-              "& .MuiOutlinedInput-root": { height: 36 },
+              "& .MuiOutlinedInput-root": { height: 36, fontSize: 12 },
               "& .MuiSelect-select": { display: "flex", alignItems: "center", py: 0 },
             }}
           >

@@ -38,6 +38,7 @@ const CONTENT_HEIGHT = "calc(100vh - 220px)";
 const MOBILE_LANDSCAPE_CONTENT_HEIGHT = "calc(100vh - 180px)";
 // 입력 컨트롤 공통 폰트
 const CONTROL_FONT_SIZE = 12;
+const PLACEHOLDER_FONT_SIZE = CONTROL_FONT_SIZE;
 const DROPDOWN_ICON_SIZE = "1rem";
 const SELECTED_ROW_BG = "#ffe4e1";
 const BODY_BORDER_COLOR = "#cfd8e3";
@@ -329,6 +330,7 @@ export default function AccountIssueSheetTab() {
     },
     "& .MuiInputBase-input": {
       padding: "6px 8px",
+      fontSize: CONTROL_FONT_SIZE,
       lineHeight: 1.25,
     },
   };
@@ -342,6 +344,7 @@ export default function AccountIssueSheetTab() {
     },
     "& .MuiInputBase-inputMultiline": {
       padding: "6px 8px",
+      fontSize: CONTROL_FONT_SIZE,
       // 줄 높이를 정수로 고정해 자동 높이 계산 오차로 스크롤바가 깜빡이지 않게 함
       lineHeight: "16px",
       maxHeight: MULTILINE_CELL_MAX_HEIGHT,
@@ -362,6 +365,7 @@ export default function AccountIssueSheetTab() {
     },
     "& .MuiSelect-select": {
       padding: "8px 30px 8px 10px",
+      fontSize: CONTROL_FONT_SIZE,
       lineHeight: 1.25,
       minHeight: "34px !important",
       boxSizing: "border-box",
@@ -1235,6 +1239,7 @@ export default function AccountIssueSheetTab() {
                                 width: "10.2ch",
                                 "& .MuiInputBase-input": {
                                   padding: "6px 0 6px 2px",
+                                  fontSize: CONTROL_FONT_SIZE,
                                   lineHeight: 1.25,
                                   whiteSpace: "nowrap",
                                   fontVariantNumeric: "tabular-nums",
@@ -1396,11 +1401,13 @@ export default function AccountIssueSheetTab() {
                                   width: "100%",
                                   "& .MuiInputBase-input": {
                                     padding: "6px 8px",
+                                    fontSize: CONTROL_FONT_SIZE,
                                     ...(isAccountModified
                                       ? { color: CHANGED_ACCENT_COLOR }
                                       : {}),
                                   },
                                   "& .MuiInputBase-input::placeholder": {
+                                    fontSize: PLACEHOLDER_FONT_SIZE,
                                     opacity: 0.82,
                                   },
                                 }}
@@ -1652,6 +1659,7 @@ export default function AccountIssueSheetTab() {
                                 width: "10.2ch",
                                 "& .MuiInputBase-input": {
                                   padding: "6px 0 6px 2px",
+                                  fontSize: CONTROL_FONT_SIZE,
                                   lineHeight: 1.25,
                                   whiteSpace: "nowrap",
                                   fontVariantNumeric: "tabular-nums",

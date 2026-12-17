@@ -1110,7 +1110,7 @@ function PropertySheetTab() {
                             width: "100%",
                             border: "none",
                             background: "transparent",
-                            fontSize: "13px",
+                            fontSize: isMobile ? "10px" : "12px",
                           }}
                         >
                           <option value="0">신규</option>

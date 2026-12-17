@@ -263,7 +263,7 @@ function HeadOfficeMemberSheetTab() {
             cursor: "text",
           },
           "& select": {
-            fontSize: "13px",
+            fontSize: "12px",
             padding: "4px",
             minWidth: "80px",
             border: "none",
@@ -276,7 +276,7 @@ function HeadOfficeMemberSheetTab() {
             fontWeight: 500,
           },
           "& input[type='date']": {
-            fontSize: "13px",
+            fontSize: "12px",
             padding: "4px",
             minWidth: "80px",
             border: "none",

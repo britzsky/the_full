@@ -36,6 +36,8 @@ import api from "api/api";
 import PropTypes from "prop-types";
 import Draggable from "react-draggable";
 import { API_BASE_URL } from "config";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 /**
  * ✅✅ IMPORTANT
@@ -2976,9 +2978,8 @@ function TallySheet() {
                     }
                   }}
                   sx={{
-                    "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
-                    "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                    "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                    "& input": { paddingLeft: "8px" },
                   }}
                 />
               )}
@@ -3296,7 +3297,6 @@ function TallySheet() {
             required
             margin="normal"
             label="거래처명"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="name"
             value={formData.name || ""}
             onChange={handleChange2}
@@ -3323,7 +3323,6 @@ function TallySheet() {
                 fullWidth
                 margin="none"
                 label="약식명"
-                InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                 name="add_name"
                 value={formData.add_name || ""}
                 onChange={handleChange2}
@@ -3347,7 +3346,7 @@ function TallySheet() {
                     account_type: Number(e.target.value), // ✅ 0/1/2 숫자로 저장
                   }))
                 }
-                sx={{ fontSize: "0.85rem", height: "40px" }}
+                sx={{ height: "40px" }}
               >
                 <MenuItem value={0}>식재료</MenuItem>
                 <MenuItem value={1}>소모품</MenuItem>
@@ -3361,7 +3360,6 @@ function TallySheet() {
             required
             margin="normal"
             label="사업자번호"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="biz_no"
             value={formData.biz_no || ""}
             onChange={handleBizNoChange}
@@ -3375,7 +3373,6 @@ function TallySheet() {
             required
             margin="normal"
             label="대표자명"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="ceo_name"
             value={formData.ceo_name || ""}
             onChange={handleChange2}
@@ -3387,7 +3384,6 @@ function TallySheet() {
             required
             margin="normal"
             label="연락처"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="tel"
             value={formData.tel || ""}
             onChange={handleTelChange}
@@ -3410,7 +3406,7 @@ function TallySheet() {
               }
               onChange={handleBankSelect}
               displayEmpty
-              sx={{ fontSize: "0.85rem", height: "40px" }}
+              sx={{ height: "40px" }}
             >
               <MenuItem value="">
                 <em>은행 선택</em>
@@ -3429,7 +3425,6 @@ function TallySheet() {
                 required
                 margin="normal"
                 label="은행명 직접입력"
-                InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                 name="bank_name"
                 value={formData.bank_name === "기타(직접입력)" ? "" : formData.bank_name || ""}
                 onChange={handleChange2}
@@ -3443,7 +3438,6 @@ function TallySheet() {
             required
             margin="normal"
             label="계좌번호"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="bank_no"
             value={formData.bank_no || ""}
             onChange={handleBankNoChange}
@@ -4834,6 +4828,7 @@ function TallySheet() {
                 }}
                 fullWidth
                 displayEmpty
+                sx={{ height: FORM_CONTROL_HEIGHT }}
               >
                 <MenuItem value="">
                   <em>카드 선택</em>
@@ -4852,6 +4847,7 @@ function TallySheet() {
                 value={cardForm.receipt_type || "UNKNOWN"}
                 onChange={(e) => setCardForm((p) => ({ ...p, receipt_type: e.target.value }))}
                 fullWidth
+                sx={{ height: FORM_CONTROL_HEIGHT }}
               >
                 <MenuItem value="UNKNOWN">
                   <em>알수없음</em>
@@ -5008,6 +5004,7 @@ function TallySheet() {
                   }))
                 }
                 fullWidth
+                sx={{ height: FORM_CONTROL_HEIGHT }}
               >
                 <MenuItem value="1">현금</MenuItem>
                 <MenuItem value="2">카드</MenuItem>
@@ -5026,6 +5023,7 @@ function TallySheet() {
                   }))
                 }
                 fullWidth
+                sx={{ height: FORM_CONTROL_HEIGHT }}
               >
                 <MenuItem value="1">개인소득공제</MenuItem>
                 <MenuItem value="2">사업자지출증빙</MenuItem>
@@ -5039,6 +5037,7 @@ function TallySheet() {
                 value={cashForm.receipt_type || "UNKNOWN"}
                 onChange={(e) => setCashForm((p) => ({ ...p, receipt_type: e.target.value }))}
                 fullWidth
+                sx={{ height: FORM_CONTROL_HEIGHT }}
               >
                 <MenuItem value="UNKNOWN">
                   <em>알수없음</em>
@@ -5188,6 +5187,7 @@ function TallySheet() {
                 value={otherForm.receipt_type || "UNKNOWN"}
                 onChange={(e) => setOtherForm((p) => ({ ...p, receipt_type: e.target.value }))}
                 fullWidth
+                sx={{ height: FORM_CONTROL_HEIGHT }}
               >
                 <MenuItem value="UNKNOWN">
                   <em>알수없음</em>

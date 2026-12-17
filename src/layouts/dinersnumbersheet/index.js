@@ -20,6 +20,8 @@ import ExcelJS from "exceljs";
 import { addDinersSheet, addAllAccountsDinersSheets, downloadWorkbook } from "utils/dinersNumberExcel";
 import DownloadIcon from "@mui/icons-material/Download";
 import { isEmployeeMealColumnPeriod, calculateTotal } from "utils/dinerTotalCalc";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 🔹 데이케어 컬럼이 보이는 account_id 목록 (기본 레이아웃용)
 const DAYCARE_ACCOUNT_IDS = [
@@ -1690,9 +1692,8 @@ function DinersNumberSheet() {
                   }
                 }}
                 sx={{
-                  "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
-                  "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                  "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                  "& input": { paddingLeft: "8px" },
                 }}
               />
             )}

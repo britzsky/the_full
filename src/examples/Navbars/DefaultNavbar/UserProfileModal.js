@@ -62,37 +62,15 @@ function UserProfileModal({ open, onClose }) {
 
   const selectSx = {
     "& .MuiOutlinedInput-root": { height: "40px" },
-    "& .MuiSelect-select": {
-      display: "flex",
-      alignItems: "center",
-      paddingTop: "10px",
-      paddingBottom: "10px",
-      fontSize: "0.8rem",
-    },
-    "& .MuiInputLabel-root": { fontSize: "0.7rem" },
   };
 
-  // 회원가입과 동일한 라벨 잘림 방지 스타일
-  const inputSx = {
-    "& .MuiInputLabel-root": {
-      fontSize: "0.7rem",
-      lineHeight: 1.3,
-    },
-    "& .MuiOutlinedInput-input": {
-      paddingTop: "12px",
-      paddingBottom: "12px",
-      fontSize: "0.85rem",
-    },
-  };
+  // 팝업 입력칸 공통 sx: 높이·글자 크기·라벨 위치는 테마 기본값을 따른다
+  const inputSx = {};
 
-  // 부서/직책/근무지 라벨 위치 보정
+  // 부서/직책/근무지 라벨: 위로 올라간 라벨 뒤를 흰 배경으로 가린다
   const selectLabelSx = {
-    fontSize: "0.7rem",
-    lineHeight: 1.4,
     overflow: "visible",
-    transform: "translate(14px, 13px) scale(1)",
     "&.MuiInputLabel-shrink": {
-      transform: "translate(14px, -7px) scale(0.75)",
       backgroundColor: "#fff",
       paddingLeft: "4px",
       paddingRight: "4px",
@@ -442,7 +420,6 @@ function UserProfileModal({ open, onClose }) {
                     sx={inputSx}
                     error={!!errors.user_name}
                     helperText={errors.user_name}
-                    InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                   />
                 </MDBox>
 
@@ -454,7 +431,6 @@ function UserProfileModal({ open, onClose }) {
                     fullWidth
                     sx={inputSx}
                     disabled
-                    InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                   />
                 </MDBox>
 
@@ -468,7 +444,6 @@ function UserProfileModal({ open, onClose }) {
                     sx={inputSx}
                     error={!!errors.password}
                     helperText={errors.password}
-                    InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                   />
                 </MDBox>
 
@@ -494,7 +469,6 @@ function UserProfileModal({ open, onClose }) {
                         sx={inputSx}
                         error={!!errors.join_dt}
                         helperText={errors.join_dt}
-                        InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                       />
                     }
                   />
@@ -525,7 +499,6 @@ function UserProfileModal({ open, onClose }) {
                         label="생년월일"
                         fullWidth
                         sx={inputSx}
-                        InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                       />
                     }
                   />
@@ -669,7 +642,6 @@ function UserProfileModal({ open, onClose }) {
                     sx={inputSx}
                     error={!!errors.phone}
                     helperText={errors.phone}
-                    InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                   />
                 </MDBox>
 
@@ -691,7 +663,6 @@ function UserProfileModal({ open, onClose }) {
                     readOnly
                     error={!!errors.address}
                     helperText={errors.address}
-                    InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                   />
                   <MDButton
                     variant="gradient"
@@ -720,7 +691,6 @@ function UserProfileModal({ open, onClose }) {
                     sx={inputSx}
                     error={!!errors.address_detail}
                     helperText={errors.address_detail}
-                    InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                   />
                 </MDBox>
 
@@ -732,7 +702,6 @@ function UserProfileModal({ open, onClose }) {
                     fullWidth
                     sx={inputSx}
                     readOnly
-                    InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                   />
                 </MDBox>
 

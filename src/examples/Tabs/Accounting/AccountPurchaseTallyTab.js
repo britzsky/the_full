@@ -38,6 +38,8 @@ import ExcelJS from "exceljs";
 import api from "api/api";
 import { API_BASE_URL } from "config";
 import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 import useAccountPurchaseTallyData from "./accountPurchaseTallyData";
 
 // ✅ 연월 입력 로케일 설정
@@ -1934,10 +1936,10 @@ function AccountPurchaseTallyTab() {
                   }
                 }}
                 sx={{
-                  "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
+                  "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
                   "& input": {
-                    padding: "0 8px",
+                    paddingLeft: "8px",
+                    paddingRight: "8px",
                     color: isDeletedAccountSelected ? "#d32f2f" : "inherit",
                   },
                 }}

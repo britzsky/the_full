@@ -43,6 +43,8 @@ import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import PreviewOverlay from "utils/PreviewOverlay";
 import DailyBudgetChart from "utils/DailyBudgetChart";
 import TallyWeekOverPanel from "utils/TallyWeekOverPanel";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 import {
   buildDailyFoodUsed,
   evaluateBudgetWeeks,
@@ -3600,7 +3602,6 @@ function TallySheet() {
   // 거래처 등록 입력 라벨 공통 속성
   const accountRegisterInputLabelProps = {
     shrink: true,
-    style: { fontSize: "0.75rem", lineHeight: 1.2 },
   };
   // 거래처 등록 텍스트 입력 높이 공통 스타일
   const accountRegisterTextFieldSx = {
@@ -3612,7 +3613,6 @@ function TallySheet() {
     "& .MuiInputBase-input": {
       height: "40px",
       boxSizing: "border-box",
-      py: 0,
     },
     "& .MuiInputLabel-shrink": {
       backgroundColor: "#fff",
@@ -3621,15 +3621,11 @@ function TallySheet() {
   };
   // 거래처 등록 선택 입력 높이 공통 스타일
   const accountRegisterSelectSx = {
-    fontSize: "0.85rem",
     height: 40,
     "& .MuiSelect-select": {
       height: "40px",
       minHeight: "0 !important",
       boxSizing: "border-box",
-      display: "flex",
-      alignItems: "center",
-      py: 0,
     },
   };
   const handleImagePreviewOpen = (src, title = "파일 미리보기") => {
@@ -4673,9 +4669,8 @@ function TallySheet() {
                 }
               }}
               sx={{
-                "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                "& .MuiInputLabel-root": { fontSize: 12 },
-                "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                "& input": { paddingLeft: "8px" },
               }}
             />
           )}

@@ -10,6 +10,8 @@ import { TextField, useTheme, useMediaQuery, Box, Typography } from "@mui/materi
 import Autocomplete from "@mui/material/Autocomplete";
 import useAccountDispatchMembersheetData, { formatNumber } from "./accountDispatchMemberSheetData";
 import LoadingScreen from "layouts/loading/loadingscreen";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 import Swal from "sweetalert2";
 
 /**
@@ -700,9 +702,8 @@ function AccountDispatchMemberSheet() {
                 }
               }}
               sx={{
-                "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
-                "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                "& input": { paddingLeft: "8px" },
               }}
             />
           )}

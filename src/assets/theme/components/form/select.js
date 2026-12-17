@@ -34,7 +34,8 @@ const select = {
       display: "grid",
       alignItems: "center",
       // 오른쪽은 화살표 아이콘 자리만큼 비워 둠
-      padding: `0 ${pxToRem(30)} 0 ${pxToRem(12)} !important`,
+      // 위 1px은 한글이 박스 가운데보다 0.5px 위로 떠 보여 글자를 반 픽셀 내리는 여백
+      padding: `${pxToRem(1)} ${pxToRem(30)} 0 ${pxToRem(12)} !important`,
       // 셀렉트 박스 글자 크기 앱 전체 13px 고정
       fontSize: "13px !important",
 

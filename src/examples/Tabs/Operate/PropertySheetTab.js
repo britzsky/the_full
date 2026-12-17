@@ -24,6 +24,8 @@ import { API_BASE_URL } from "config";
 import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
 import PreviewOverlay from "utils/PreviewOverlay";
 import { KoreanDateInput } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 const RECEIPT_IMAGE_FIELDS = ["receipt_img", "receipt_img2", "receipt_img3"];
 const RECEIPT_IMAGE_MAX_COUNT = RECEIPT_IMAGE_FIELDS.length;
@@ -126,9 +128,8 @@ const AccountSearchAutocomplete = React.memo(function AccountSearchAutocomplete(
             }
           }}
           sx={{
-            "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
-            "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+            "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+            "& input": { paddingLeft: "8px" },
           }}
         />
       )}
@@ -1015,7 +1016,7 @@ function PropertySheetTab() {
       zIndex: 10,
     },
     "& input[type='date'], & input[type='text']": {
-      fontSize: isMobile ? "10px" : "12px",
+      fontSize: isMobile ? "10px" : "13px",
       padding: isMobile ? "2px 3px" : "4px",
       minWidth: isMobile ? "70px" : "80px",
       border: "none",
@@ -1133,7 +1134,7 @@ function PropertySheetTab() {
                             width: "100%",
                             border: "none",
                             background: "transparent",
-                            fontSize: isMobile ? "10px" : "12px",
+                            fontSize: isMobile ? "10px" : "13px",
                           }}
                         >
                           <option value="0">신규</option>

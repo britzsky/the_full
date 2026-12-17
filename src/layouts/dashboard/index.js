@@ -40,6 +40,8 @@ import DashboardLayout from "examples/LayoutContainers/DashboardLayout";
 import DashboardNavbar from "examples/Navbars/DashboardNavbar";
 // import Footer from "examples/Footer";
 import LoadingScreen from "layouts/loading/loadingscreen";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 import useDashBoardData, {
   fetchHeadOfficeEvents,
@@ -442,7 +444,7 @@ const DatePickerTextInput = forwardRef(function DatePickerTextInput(
       inputRef={ref}
       fullWidth
       size="small"
-      sx={{ "& .MuiInputBase-root": { height: 44 }, "& .MuiInputLabel-root:not(.MuiInputLabel-shrink)": { top: "2px" } }}
+      sx={{ "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT } }}
     />
   );
 });
@@ -551,7 +553,7 @@ function BookmarkAddModal({ open, onClose, onSubmit }) {
             onChange={handleCategoryChange}
             displayEmpty
             renderValue={(v) => v || <span style={{ color: "#aaa" }}>카테고리 선택</span>}
-            sx={{ height: 44, "& .MuiSelect-select": { display: "flex", alignItems: "center" } }}
+            sx={{ height: FORM_CONTROL_HEIGHT }}
             MenuProps={{ PaperProps: { sx: { maxHeight: 400 } } }}
           >
             {Object.keys(INTERNAL_ROUTES).map((cat) => (
@@ -570,7 +572,7 @@ function BookmarkAddModal({ open, onClose, onSubmit }) {
               if (!v) return <span style={{ color: "#aaa" }}>페이지 선택</span>;
               return pages.find((p) => p.route === v)?.name || v;
             }}
-            sx={{ height: 44, "& .MuiSelect-select": { display: "flex", alignItems: "center" } }}
+            sx={{ height: FORM_CONTROL_HEIGHT }}
             MenuProps={{ PaperProps: { sx: { maxHeight: 400 } } }}
           >
             {pages.map((p) => (
@@ -663,7 +665,7 @@ function BookmarkRegisterModal({ open, onClose, onSubmit }) {
       <DialogTitle sx={{ fontWeight: 700, fontSize: 15 }}>북마크 등록</DialogTitle>
       <DialogContent sx={{ px: 3, pt: "16px !important", pb: 0 }}>
         {/* 북마크 타입 선택 영역 */}
-        <FormControl fullWidth size="small" sx={{ mb: 1.5, "& .MuiInputBase-root": { height: 44 }, "& .MuiInputLabel-root:not(.MuiInputLabel-shrink)": { top: "2px" } }}>
+        <FormControl fullWidth size="small" sx={{ mb: 1.5, "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT } }}>
           <InputLabel>종류</InputLabel>
           <Select value={bookmarkType} onChange={handleTypeChange} label="종류">
             <MenuItem value="1">내부 링크</MenuItem>
@@ -674,7 +676,7 @@ function BookmarkRegisterModal({ open, onClose, onSubmit }) {
         {bookmarkType === "1" ? (
           <>
             {/* 내부 북마크 카테고리 선택 영역 */}
-            <FormControl fullWidth size="small" sx={{ mb: 1.5, "& .MuiInputBase-root": { height: 44 }, "& .MuiInputLabel-root:not(.MuiInputLabel-shrink)": { top: "2px" } }}>
+            <FormControl fullWidth size="small" sx={{ mb: 1.5, "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT } }}>
               <InputLabel>카테고리</InputLabel>
               <Select
                 value={category}
@@ -689,7 +691,7 @@ function BookmarkRegisterModal({ open, onClose, onSubmit }) {
             </FormControl>
 
             {/* 내부 북마크 페이지 선택 영역 */}
-            <FormControl fullWidth size="small" disabled={!category} sx={{ mb: 0.5, "& .MuiInputBase-root": { height: 44 }, "& .MuiInputLabel-root:not(.MuiInputLabel-shrink)": { top: "2px" } }}>
+            <FormControl fullWidth size="small" disabled={!category} sx={{ mb: 0.5, "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT } }}>
               <InputLabel>페이지</InputLabel>
               <Select
                 value={selectedRoute}
@@ -713,7 +715,7 @@ function BookmarkRegisterModal({ open, onClose, onSubmit }) {
               fullWidth
               required
               size="small"
-              sx={{ mb: 1.5, "& .MuiInputBase-root": { height: 44 }, "& .MuiInputLabel-root:not(.MuiInputLabel-shrink)": { top: "2px" } }}
+              sx={{ mb: 1.5, "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT } }}
             />
 
             {/* 외부 북마크 URL 입력 영역 */}
@@ -724,7 +726,7 @@ function BookmarkRegisterModal({ open, onClose, onSubmit }) {
               fullWidth
               required
               size="small"
-              sx={{ mb: 0.5, "& .MuiInputBase-root": { height: 44 }, "& .MuiInputLabel-root:not(.MuiInputLabel-shrink)": { top: "2px" } }}
+              sx={{ mb: 0.5, "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT } }}
             />
           </>
         )}
@@ -835,7 +837,7 @@ function AddModal({ open, title, fields, onClose, onSubmit }) {
             fullWidth
             required={f.required}
             size="small"
-            sx={{ mb: 1.5, "& .MuiInputBase-root": { height: 44 }, "& .MuiInputLabel-root:not(.MuiInputLabel-shrink)": { top: "2px" } }}
+            sx={{ mb: 1.5, "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT } }}
           />
         ))}
         {dateFields.length > 0 && (
@@ -937,8 +939,7 @@ function EditModal({ open, type, item, onClose, onSubmit, onDelete }) {
     : !values.title?.trim() || !values.start_date;
 
   const SX44 = {
-    "& .MuiInputBase-root": { height: 44 },
-    "& .MuiInputLabel-root:not(.MuiInputLabel-shrink)": { top: "2px" },
+    "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
   };
 
   const renderTodoDatePicker = (key, label, required = false) => (

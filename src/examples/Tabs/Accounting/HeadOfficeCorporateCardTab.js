@@ -33,6 +33,8 @@ import { API_BASE_URL } from "config";
 import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
 import useCorporateCardData from "./HeadOfficeCorporateCardTabData";
 import { KoreanDateField } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 // -------------------------------------------------------------
 // 회계 - 본사 법인카드 시트
 // -------------------------------------------------------------
@@ -2543,10 +2545,9 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
             justifyContent: isMobile ? "flex-start" : "flex-end",
             alignItems: "stretch",
             gap: 1,
-            // 툴바 버튼·필터 박스 높이 (36px)
-            "& .MuiButton-root": { minHeight: 36, py: 0 },
-            "& .MuiOutlinedInput-root": { height: 36 },
-            "& .MuiSelect-select": { display: "flex", alignItems: "center", py: 0 },
+            // 툴바 버튼·필터 박스 높이 (입력 요소 공통 높이)
+            "& .MuiButton-root": { minHeight: FORM_CONTROL_HEIGHT, py: 0 },
+            "& .MuiOutlinedInput-root": { height: FORM_CONTROL_HEIGHT },
           }}
         >
           {/* 조회 중인 거래처·연월의 집계표 금액과 비교하는 모달 열기 버튼 (툴바 줄 왼쪽 끝) */}
@@ -2606,9 +2607,8 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                   }
                 }}
                 sx={{
-                  "& .MuiInputBase-root": { height: 36, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
-                  "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                  "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                  "& input": { paddingLeft: "8px" },
                 }}
               />
             )}
@@ -2920,7 +2920,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                               onClick={(ev) => ev.stopPropagation()}
                               displayEmpty
                               disabled={disabled}
-                              sx={{ fontSize: 12, height: 28 }}
+                              sx={{ height: 28 }}
                             >
                               <MenuItem value="">
                                 <em>{disabled ? "등록된 카드 없음" : "카드 선택"}</em>
@@ -2968,7 +2968,6 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                               onClick={(ev) => ev.stopPropagation()}
                               displayEmpty
                               sx={{
-                                fontSize: 12,
                                 height: 28,
                                 "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                 "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -3457,7 +3456,6 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                   onClick={(ev) => ev.stopPropagation()}
                                   displayEmpty
                                   sx={{
-                                    fontSize: 12,
                                     height: 25,
                                     "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                     "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -3791,7 +3789,7 @@ function CorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                 zIndex: 1,
               },
               // 카드사·카드번호·삭제여부 입력 칸 높이를 36px로 통일
-              "& .MuiOutlinedInput-root": { height: 36, fontSize: 12 },
+              "& .MuiOutlinedInput-root": { height: 36 },
               "& .MuiSelect-select": { display: "flex", alignItems: "center", py: 0 },
             }}
           >

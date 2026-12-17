@@ -11,6 +11,8 @@ import api from "api/api";
 import LoadingScreen from "layouts/loading/loadingscreen";
 import useAccountIssueData, { formatNumber } from "./data/AccountIssueData";
 import { sortAccountRows } from "utils/accountSort";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 export default function AccountIssueSheet() {
   const today = dayjs();
@@ -226,11 +228,7 @@ export default function AccountIssueSheet() {
 
   const inputSx = (changed) => ({
     width: "100%",
-    "& .MuiInputBase-root": {
-      fontSize: "12px",
-    },
     "& textarea": {
-      fontSize: "12px",
       padding: "6px",
       lineHeight: "1.25",
       color: changed ? "red" : "black",
@@ -251,11 +249,17 @@ export default function AccountIssueSheet() {
                   value={accountSortKey}
                   onChange={(e) => setAccountSortKey(String(e.target.value))}
                   size="small"
+                  sx={{ height: FORM_CONTROL_HEIGHT }}
                 >
                   <MenuItem value="account_name">거래처명 정렬</MenuItem>
                   <MenuItem value="account_id">거래처ID 정렬</MenuItem>
                 </Select>
-                <Select value={year} onChange={(e) => setYear(Number(e.target.value))} size="small">
+                <Select
+                  value={year}
+                  onChange={(e) => setYear(Number(e.target.value))}
+                  size="small"
+                  sx={{ height: FORM_CONTROL_HEIGHT }}
+                >
                   {Array.from({ length: 10 }, (_, i) => today.year() - 5 + i).map((y) => (
                     <MenuItem key={y} value={y}>
                       {y}년

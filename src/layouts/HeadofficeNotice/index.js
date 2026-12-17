@@ -21,6 +21,8 @@ import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
 import { toHeadOfficeDocumentViewUrl } from "utils/headOfficeDocumentImageUtils";
 import logo from "assets/images/the-full-logo4.png";
 import { KoreanDateField } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // ── 환경 변수 및 파일 제한 상수 ──────────────────────────────
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080";
@@ -1325,7 +1327,6 @@ function HeadofficeNotice() {
                             setFormMiddleType(0);
                           }}
                           SelectProps={{ native: true }}
-                          inputProps={{ style: { fontSize: isMobile ? 11 : 13 } }}
                           sx={formTextFieldSx}
                         >
                           <option value="">선택</option>
@@ -1348,7 +1349,6 @@ function HeadofficeNotice() {
                           onChange={(e) => setFormMiddleType(Number(e.target.value))}
                           SelectProps={{ native: true }}
                           disabled={boardConf.useCategory && !formLargeType}
-                          inputProps={{ style: { fontSize: isMobile ? 11 : 13 } }}
                           sx={formTextFieldSx}
                         >
                           <option value="">선택</option>
@@ -1371,7 +1371,6 @@ function HeadofficeNotice() {
                         placeholder={isHumor ? "제목 없이 게시할 수 있습니다" : "제목을 입력하세요"}
                         value={formTitle}
                         onChange={(e) => setFormTitle(e.target.value)}
-                        inputProps={{ style: { fontSize: isMobile ? 11 : 13 } }}
                         sx={formTextFieldSx}
                       />
                     </td>
@@ -1386,7 +1385,6 @@ function HeadofficeNotice() {
                             size="small"
                             value={formExpireDt}
                             onChange={(e) => setFormExpireDt(e.target.value)}
-                            inputProps={{ style: { fontSize: isMobile ? 11 : 13 } }}
                             sx={{ ...formTextFieldSx, width: isMobile ? 150 : 170 }}
                           />
                           {!formExpireDt && (
@@ -1522,7 +1520,7 @@ function HeadofficeNotice() {
                                       const value = e.target.value.slice(0, MAX_CAPTION_LENGTH);
                                       setCaptionMap((prev) => ({ ...prev, [a.key]: value }));
                                     }}
-                                    inputProps={{ "aria-label": `${pos + 1}번 사진 설명`, style: { fontSize: 12 } }}
+                                    inputProps={{ "aria-label": `${pos + 1}번 사진 설명` }}
                                     sx={captionFieldSx}
                                   />
                                   {canPlaceImages && (
@@ -1673,12 +1671,12 @@ const filterSelectSx = {
   border: "1px solid #cfd8e3",
   borderRadius: 4,
   padding: "0 10px",
-  fontSize: 12,
+  fontSize: 13,
   background: "#fff",
   outline: "none",
   cursor: "pointer",
   minWidth: 140,
-  height: 36,
+  height: FORM_CONTROL_HEIGHT,
   boxSizing: "border-box",
 };
 

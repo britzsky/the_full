@@ -14,6 +14,8 @@ import LoadingScreen from "layouts/loading/loadingscreen";
 import Swal from "sweetalert2";
 import api from "api/api";
 import { KoreanDateInput } from "components/KoreanDateInput";
+// 입력 요소 공통 높이·글자 크기
+import { FORM_CONTROL_HEIGHT, FORM_CONTROL_FONT_SIZE } from "utils/formControlSize";
 
 function TeleManagerTab() {
   dayjs.extend(isSameOrAfter);
@@ -427,7 +429,7 @@ function TeleManagerTab() {
             width: isMobileOrTablet ? "100%" : "auto",
           }}
         >
-          <Select value={year} onChange={(e) => setYear(Number(e.target.value))} size="small" sx={{ minWidth: 90 }}>
+          <Select value={year} onChange={(e) => setYear(Number(e.target.value))} size="small" sx={{ minWidth: 90, height: FORM_CONTROL_HEIGHT }}>
             {Array.from({ length: 10 }, (_, i) => now.year() - 5 + i).map((y) => (
               <MenuItem key={y} value={y}>
                 {y}년
@@ -456,7 +458,7 @@ function TeleManagerTab() {
           }}
         >
           <span style={{ fontSize: 12 }}>범위 타입</span>
-          <select value={bulkActType} onChange={(e) => setBulkActType(parseInt(e.target.value, 10))} style={{ fontSize: 12 }}>
+          <select value={bulkActType} onChange={(e) => setBulkActType(parseInt(e.target.value, 10))} style={{ fontSize: FORM_CONTROL_FONT_SIZE, height: FORM_CONTROL_HEIGHT }}>
             <option value={1}>영업관리소통</option>
             <option value={2}>미팅완료</option>
             <option value={3}>집중관리기간</option>

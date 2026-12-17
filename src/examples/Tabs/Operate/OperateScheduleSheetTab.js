@@ -21,9 +21,11 @@ import {
 import useOperateSchedulesheetData from "./operateScheduleSheetData";
 import "./operate-schedule-sheet.css";
 import LoadingScreen from "layouts/loading/loadingscreen";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 모달 내부 공통 컨트롤 높이(Select/Autocomplete 정렬용)
-const CTRL_HEIGHT = 38;
+const CTRL_HEIGHT = FORM_CONTROL_HEIGHT;
 
 // 일정 구분(type)별 캘린더 배지 색상
 const getTypeColor = (type) => {
@@ -386,11 +388,11 @@ function OperateScheduleSheetTab() {
 
   // 모달 Select/Autocomplete 공통 스타일
   const ctrlSx = {
+    height: CTRL_HEIGHT,
     "& .MuiOutlinedInput-root": {
       height: CTRL_HEIGHT,
       minHeight: CTRL_HEIGHT,
     },
-    "& .MuiSelect-select": { display: "flex", alignItems: "center" },
   };
 
   return (
@@ -562,10 +564,6 @@ function OperateScheduleSheetTab() {
                   paddingTop: "0 !important",
                   paddingBottom: "0 !important",
                 },
-                "& .MuiOutlinedInput-input": {
-                  height: `${CTRL_HEIGHT}px`,
-                  boxSizing: "border-box",
-                },
               }}
               renderInput={(params) => (
                 <TextField {...params} placeholder="거래처 선택 (선택사항)" size="small" />
@@ -593,7 +591,6 @@ function OperateScheduleSheetTab() {
           <TextField
             fullWidth
             label="내용 입력"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             multiline
             minRows={isMobile ? 5 : 7}
             value={inputValue}

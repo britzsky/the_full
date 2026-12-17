@@ -37,6 +37,7 @@ import PreviewOverlay from "utils/PreviewOverlay";
 import useAccountPurchaseDeadlineData from "./accountPurchaseDeadlineData";
 import useAccountingMonthLock from "utils/useAccountingMonthLock";
 import TallyCompareModal from "./TallyCompareModal";
+import { FORM_CONTROL_HEIGHT, FORM_CONTROL_SX } from "utils/formControlSize";
 
 // ---------------------------------------
 // 회계 -> 거래처 자료 입력
@@ -110,6 +111,13 @@ const ITEM_TYPE_FILTER_OPTIONS = [
   { value: "2", label: "소모품" },
   { value: "3", label: "경관식" },
 ];
+
+// 상단 검색 줄 칸 높이: 버튼(40px)과 같은 공통 높이로 줄 전체를 통일
+const SEARCH_CONTROL_HEIGHT = FORM_CONTROL_HEIGHT;
+// 상단 검색 줄 셀렉트: 버튼과 같은 공통 높이 (글자 세로 가운데는 테마가 맞춤)
+const SEARCH_SELECT_SX = {
+  height: SEARCH_CONTROL_HEIGHT,
+};
 
 // 영수증 업로드 버튼 너비 (px)
 const RECEIPT_UPLOAD_BTN_WIDTH = 78;
@@ -2558,8 +2566,14 @@ function AccountPurchaseDeadlineTab() {
         }
 
         // 과세/부가세 값을 실제로 바꾼 행만 수기 입력으로 판단한다.
+        // 과세·부가세를 둘 다 비우면 수기 입력을 풀고 금액·과세구분 기준 자동계산 행으로 되돌린다.
         if (key === "tax" || key === "vat") {
-          if (currentValueChanged) {
+          const otherKey = key === "tax" ? "vat" : "tax";
+          const bothEmpty =
+            stripComma(rawValue ?? "") === "" && stripComma(x?.[otherKey] ?? "") === "";
+          if (bothEmpty) {
+            updated.__taxManual = false;
+          } else if (currentValueChanged) {
             updated.__taxManual = true;
           }
           return updated;
@@ -2594,11 +2608,12 @@ function AccountPurchaseDeadlineTab() {
 
         // amount 또는 taxType 변경 시: 수기 입력 행이 아니면 자동계산
         if (key === "amount" || key === "taxType") {
-          const amt = Number(String(key === "amount" ? value : x.amount).replace(/,/g, "")) || 0;
-          const tType = String(key === "taxType" ? value : x.taxType);
+          const amt = Number(String((key === "amount" ? value : x.amount) ?? "").replace(/,/g, "")) || 0;
+          const tType = String((key === "taxType" ? value : x.taxType) ?? "");
           if (tType === "2" || tType === "") {
             updated.vat = "";
             updated.tax = "";
+            updated.__taxManual = false;
           } else if (!x.__taxManual) {
             const autoVat = tType === "1" ? Math.floor(amt / 11) : 0;
             const autoTax = tType === "1" ? amt - autoVat : 0;
@@ -2879,7 +2894,7 @@ function AccountPurchaseDeadlineTab() {
               size="small"
               name="type"
               onChange={handleFilterChange}
-              sx={{ minWidth: isMobile ? 100 : 120 }}
+              sx={{ minWidth: isMobile ? 100 : 120, "& .MuiInputBase-root": { height: SEARCH_CONTROL_HEIGHT } }}
               SelectProps={{ native: true }}
               value={filters.type}
               disabled={typeLoading}
@@ -2900,7 +2915,7 @@ function AccountPurchaseDeadlineTab() {
               name="itemType"
               value={filters.itemType}
               onChange={handleFilterChange}
-              sx={{ minWidth: 140, height: 40 }}
+              sx={{ minWidth: 140, ...SEARCH_SELECT_SX }}
             >
               {ITEM_TYPE_FILTER_OPTIONS.map((opt) => (
                 <MenuItem key={opt.value} value={opt.value}>
@@ -2934,7 +2949,7 @@ function AccountPurchaseDeadlineTab() {
                 latestFiltersRef.current = next;
                 setFilters(next);
               }}
-              sx={{ minWidth: 110, height: 40 }}
+              sx={{ minWidth: 110, ...SEARCH_SELECT_SX }}
             >
               {Array.from({ length: 10 }, (_, i) => now.getFullYear() - 5 + i).map((y) => (
                 <MenuItem key={y} value={String(y)}>
@@ -2951,7 +2966,7 @@ function AccountPurchaseDeadlineTab() {
                 latestFiltersRef.current = next;
                 setFilters(next);
               }}
-              sx={{ minWidth: 90, height: 40 }}
+              sx={{ minWidth: 90, ...SEARCH_SELECT_SX }}
             >
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                 <MenuItem key={m} value={String(m)}>
@@ -3004,10 +3019,8 @@ function AccountPurchaseDeadlineTab() {
                     }
                   }}
                   sx={{
-                    "& .MuiInputBase-root": { height: 45, fontSize: 12 },
-                    "& .MuiInputLabel-root": { fontSize: 12 },
+                    ...FORM_CONTROL_SX,
                     "& input": {
-                      padding: "0 8px",
                       color: String(selectedAccountDelYn ?? "N").toUpperCase() === "Y" ? "#d32f2f" : "inherit",
                     },
                   }}

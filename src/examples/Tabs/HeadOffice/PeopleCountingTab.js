@@ -8,6 +8,8 @@ import MDTypography from "components/MDTypography";
 import LoadingScreen from "layouts/loading/loadingscreen";
 import usePeopleCountingData, { formatNumber } from "./peopleCountingData";
 import { sortAccountRows } from "utils/accountSort";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 export default function PeopleCountingTab() {
   const today = dayjs();
@@ -74,7 +76,7 @@ export default function PeopleCountingTab() {
       zIndex: 10,
     },
     "& input[type='date'], & input[type='text']": {
-      fontSize: "12px",
+      fontSize: "13px",
       padding: "4px",
       minWidth: "80px",
       border: "none",
@@ -105,14 +107,24 @@ export default function PeopleCountingTab() {
         <MDButton variant="gradient" color="success" sx={{ visibility: "hidden" }}>
           저장
         </MDButton>
-        <Select value={year} onChange={(e) => setYear(Number(e.target.value))} size="small">
+        <Select
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          size="small"
+          sx={{ height: FORM_CONTROL_HEIGHT }}
+        >
           {Array.from({ length: 10 }, (_, i) => today.year() - 5 + i).map((y) => (
             <MenuItem key={y} value={y}>
               {y}년
             </MenuItem>
           ))}
         </Select>
-        <Select value={month} onChange={(e) => setMonth(Number(e.target.value))} size="small">
+        <Select
+          value={month}
+          onChange={(e) => setMonth(Number(e.target.value))}
+          size="small"
+          sx={{ height: FORM_CONTROL_HEIGHT }}
+        >
           {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
             <MenuItem key={m} value={m}>
               {m}월
@@ -123,6 +135,7 @@ export default function PeopleCountingTab() {
           value={accountSortKey}
           onChange={(e) => setAccountSortKey(String(e.target.value))}
           size="small"
+          sx={{ height: FORM_CONTROL_HEIGHT }}
         >
           <MenuItem value="account_name">거래처명 정렬</MenuItem>
           <MenuItem value="account_id">거래처ID 정렬</MenuItem>

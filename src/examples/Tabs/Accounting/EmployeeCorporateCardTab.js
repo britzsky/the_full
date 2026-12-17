@@ -34,6 +34,8 @@ import {
   resolveDownloadFileName,
 } from "utils/fileDownloadUrl";
 import { buildCorpCardFilePreviewUrl, isCorpCardPdfFile } from "./CorpCardReceiptArchiveTabData";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 import {
   deleteEmployeeCorporateCardPayment,
   fetchEmployeeCorporateCardHolderList,
@@ -91,14 +93,13 @@ const COLUMNS = [
 // 영수증 업로드/재업로드 버튼 너비 (개인구매 탭과 동일)
 const RECEIPT_UPLOAD_BTN_WIDTH = 78;
 
-// 툴바 버튼·필터 박스 높이 (다른 세 탭과 같은 36px)
+// 툴바 버튼 최소 높이와 필터 박스 공통 높이
 const TOOLBAR_SX = {
   display: "flex",
   alignItems: "stretch",
   gap: 1,
   "& .MuiButton-root": { minHeight: 36, py: 0 },
-  "& .MuiOutlinedInput-root": { height: 36 },
-  "& .MuiSelect-select": { display: "flex", alignItems: "center", py: 0 },
+  "& .MuiOutlinedInput-root": { height: FORM_CONTROL_HEIGHT },
 };
 
 // 표 공통 스타일 (개인구매 탭 표와 같은 모양)
@@ -137,7 +138,7 @@ const TABLE_WRAP_SX = {
     scrollbarWidth: "none",
   },
   "& td[contenteditable]::-webkit-scrollbar": { display: "none" },
-  "& td .MuiInputBase-root": { height: 28, fontSize: 12 },
+  "& td .MuiInputBase-root": { height: 28 },
   "& td .MuiInputBase-input": { padding: "4px 6px" },
 };
 
@@ -812,7 +813,6 @@ function EmployeeCorporateCardTab({ active, sharedFilter, onFilterChange }) {
                         onChange={(e) => updateRow(index, { card_idx: e.target.value })}
                         onClick={(ev) => ev.stopPropagation()}
                         sx={{
-                          fontSize: 12,
                           height: 25,
                           "& .MuiSelect-select": { color: changed ? "red" : "black" },
                           "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -1116,7 +1116,7 @@ function EmployeeCorporateCardTab({ active, sharedFilter, onFilterChange }) {
                 zIndex: 1,
               },
               // 카드사·카드번호·소지 직원·삭제여부 입력 칸 높이를 36px로 통일
-              "& .MuiOutlinedInput-root": { height: 36, fontSize: 12 },
+              "& .MuiOutlinedInput-root": { height: 36 },
               "& .MuiSelect-select": { display: "flex", alignItems: "center", py: 0 },
               "& .MuiAutocomplete-inputRoot": { py: "0 !important" },
             }}

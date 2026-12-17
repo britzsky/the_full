@@ -24,10 +24,6 @@ const selectHeightSx = (minWidth) => ({
   "& .MuiSelect-select": {
     height: 40,
     boxSizing: "border-box",
-    display: "flex",
-    alignItems: "center",
-    paddingTop: 0,
-    paddingBottom: 0,
   },
 });
 
@@ -940,9 +936,8 @@ function RecordCommuteHistoryTab() {
                 }
               }}
               sx={{
-                "& .MuiInputBase-root": { height: 40, fontSize: 12 },
-                "& .MuiInputLabel-root": { fontSize: 12 },
-                "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                "& .MuiInputBase-root": { height: 40 },
+                "& input": { paddingLeft: "8px" },
               }}
             />
           )}

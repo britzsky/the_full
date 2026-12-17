@@ -48,6 +48,8 @@ import {
   SUPPLY_ROW_LABELS,
 } from "utils/tallyBudgetWeeks";
 import accountLabelSx from "utils/accountLabelSx";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 읽기 전용 메모 칸: 클릭(포커스)해도 기본 테두리 유지, 입력 커서(깜빡이는 막대·I빔) 미표시
 const READ_ONLY_NOTE_SX = {
@@ -3875,10 +3877,9 @@ function TallySheet() {
                     readOnly: isAccountLocked, // ✅ input 자체 readOnly
                   }}
                   sx={{
-                    "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
+                    "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
                   ...accountLabelSx,
-                    "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                    "& input": { paddingLeft: "8px" },
                   }}
                 />
               )}
@@ -4326,7 +4327,6 @@ function TallySheet() {
             required
             margin="normal"
             label="거래처명"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="name"
             value={formData.name || ""}
             onChange={handleChange2}
@@ -4353,7 +4353,6 @@ function TallySheet() {
                 fullWidth
                 margin="none"
                 label="약식명"
-                InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                 name="add_name"
                 value={formData.add_name || ""}
                 onChange={handleChange2}
@@ -4377,7 +4376,7 @@ function TallySheet() {
                     account_type: Number(e.target.value), // ✅ 0/1/2 숫자로 저장
                   }))
                 }
-                sx={{ fontSize: "0.85rem", height: "40px" }}
+                sx={{ height: "40px" }}
               >
                 <MenuItem value={0}>식재료</MenuItem>
                 <MenuItem value={1}>소모품</MenuItem>
@@ -4391,7 +4390,6 @@ function TallySheet() {
             required
             margin="normal"
             label="사업자번호"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="biz_no"
             value={formData.biz_no || ""}
             onChange={handleBizNoChange}
@@ -4405,7 +4403,6 @@ function TallySheet() {
             required
             margin="normal"
             label="대표자명"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="ceo_name"
             value={formData.ceo_name || ""}
             onChange={handleChange2}
@@ -4417,7 +4414,6 @@ function TallySheet() {
             required
             margin="normal"
             label="연락처"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="tel"
             value={formData.tel || ""}
             onChange={handleTelChange}
@@ -4440,7 +4436,7 @@ function TallySheet() {
               }
               onChange={handleBankSelect}
               displayEmpty
-              sx={{ fontSize: "0.85rem", height: "40px" }}
+              sx={{ height: "40px" }}
             >
               <MenuItem value="">
                 <em>은행 선택</em>
@@ -4459,7 +4455,6 @@ function TallySheet() {
                   required
                   margin="normal"
                   label="은행명 직접입력"
-                  InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                   name="bank_name"
                   value={formData.bank_name === "기타(직접입력)" ? "" : formData.bank_name || ""}
                   onChange={handleChange2}
@@ -4473,7 +4468,6 @@ function TallySheet() {
             required
             margin="normal"
             label="계좌번호"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="bank_no"
             value={formData.bank_no || ""}
             onChange={handleBankNoChange}

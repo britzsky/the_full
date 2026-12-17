@@ -8,6 +8,7 @@ import MDButton from "components/MDButton";
 import LoadingScreen from "layouts/loading/loadingscreen";
 import useEvaluationTypeSettingData from "./EvaluationTypeSettingTabData";
 import { KoreanDateInput } from "components/KoreanDateInput";
+import { FORM_CONTROL_HEIGHT, FORM_CONTROL_FONT_SIZE } from "utils/formControlSize";
 
 // 평가문서 기본 입력값
 const emptyForm = {
@@ -289,7 +290,7 @@ export default function EvaluationTypeSettingTab() {
                   onClick={() => handleChange("use_yn", opt.value)}
                   style={{
                     flex: 1,
-                    height: 34,
+                    height: FORM_CONTROL_HEIGHT,
                     border: `1px solid ${form.use_yn === opt.value ? (opt.value === "Y" ? "#2e7d32" : "#9e9e9e") : "#cfd8e3"}`,
                     borderRadius: 4,
                     fontSize: 12,
@@ -352,11 +353,11 @@ const labelSx = {
 
 const inputSx = {
   width: "100%",
-  height: 34,
+  height: FORM_CONTROL_HEIGHT,
   border: "1px solid #cfd8e3",
   borderRadius: 4,
   padding: "0 10px",
-  fontSize: 12,
+  fontSize: FORM_CONTROL_FONT_SIZE,
   outline: "none",
   boxSizing: "border-box",
   background: "#fff",

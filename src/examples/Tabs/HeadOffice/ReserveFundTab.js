@@ -22,6 +22,8 @@ import LoadingScreen from "layouts/loading/loadingscreen";
 import { formatNumber } from "./accountMappingPurchaseData";
 import useReserveFundData, { RESERVE_TYPES, START_YEAR, START_MONTH } from "./reserveFundData";
 import { KoreanDateField } from "components/KoreanDateInput";
+// 입력 요소 공통 높이(버튼과 같은 40px)
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 적립 비율(월 사용금액 대비)
 const RESERVE_RATE = 0.04;
@@ -314,7 +316,7 @@ export default function ReserveFundTab() {
           value={year}
           onChange={(e) => setYear(Number(e.target.value))}
           size="small"
-          sx={{ height: 32 }}
+          sx={{ height: FORM_CONTROL_HEIGHT }}
         >
           {Array.from({ length: dayjs().year() - START_YEAR + 1 }, (_, i) => START_YEAR + i).map(
             (y) => (
@@ -328,7 +330,7 @@ export default function ReserveFundTab() {
           variant="gradient"
           color="info"
           size="small"
-          sx={{ height: 32, minHeight: 32 }}
+          sx={{ height: FORM_CONTROL_HEIGHT, minHeight: FORM_CONTROL_HEIGHT }}
           onClick={fetchReserveSource}
         >
           새로고침

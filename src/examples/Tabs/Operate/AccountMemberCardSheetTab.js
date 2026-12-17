@@ -26,6 +26,8 @@ import {
   isHeadOfficeDocumentSupportedFile,
 } from "utils/headOfficeDocumentImageUtils";
 import { KoreanDateInput } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 인사 -> 채용관리 -> 현장 직원목록
 function AccountMemberSheet() {
@@ -1155,7 +1157,7 @@ function AccountMemberSheet() {
           },
           "& td[contenteditable]::-webkit-scrollbar": { display: "none" },
           "& select": {
-            fontSize: "12px",
+            fontSize: "13px",
             padding: "4px",
             minWidth: "80px",
             border: "none",
@@ -1165,7 +1167,7 @@ function AccountMemberSheet() {
           },
           "& select.edited-cell": { color: "#d32f2f", fontWeight: 500 },
           "& input[type='date']": {
-            fontSize: "12px",
+            fontSize: "13px",
             padding: "4px",
             minWidth: "80px",
             border: "none",
@@ -1595,7 +1597,6 @@ function AccountMemberSheet() {
                                 inputProps={{
                                   ...params.inputProps,
                                   style: {
-                                    fontSize: "12px",
                                     padding: 0,
                                     color: isChanged ? "#d32f2f" : "inherit",
                                     fontWeight: isChanged ? 600 : 400,
@@ -1607,7 +1608,6 @@ function AccountMemberSheet() {
                               width: "100%",
                               "& .MuiInputBase-root": { minHeight: 24 },
                               "& .MuiAutocomplete-input": {
-                                fontSize: "12px",
                                 padding: "0px !important",
                                 color: isChanged ? "#d32f2f" : "inherit",
                                 fontWeight: isChanged ? 600 : 400,
@@ -1649,7 +1649,6 @@ function AccountMemberSheet() {
                                     inputProps={{
                                       ...params.inputProps,
                                       style: {
-                                        fontSize: "12px",
                                         padding: 0,
                                         color: isAccountChanged ? "#d32f2f" : "inherit",
                                         fontWeight: isAccountChanged ? 600 : 400,
@@ -1661,7 +1660,6 @@ function AccountMemberSheet() {
                                   minWidth: 180,
                                   "& .MuiInputBase-root": { minHeight: 24 },
                                   "& .MuiAutocomplete-input": {
-                                    fontSize: "12px",
                                     padding: "0px !important",
                                     color: isAccountChanged ? "#d32f2f" : "inherit",
                                     fontWeight: isAccountChanged ? 600 : 400,
@@ -1822,9 +1820,8 @@ function AccountMemberSheet() {
           sx={{
             minWidth: 200,
             ...(isTabletOrSmallDesktop ? { flex: "1 1 220px" } : {}),
-            "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-            "& .MuiInputLabel-root": { fontSize: 12 },
-            "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+            "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+            "& input": { paddingLeft: "8px" },
           }}
         />
 
@@ -1874,9 +1871,8 @@ function AccountMemberSheet() {
                 }
               }}
               sx={{
-                "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                "& .MuiInputLabel-root": { fontSize: 12 },
-                "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                "& input": { paddingLeft: "8px" },
               }}
             />
           )}
@@ -1998,7 +1994,7 @@ function AccountMemberSheet() {
                 },
                 "& input, & select": {
                   width: "100%",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   padding: "6px",
                   border: "none",
                   outline: "none",

@@ -27,6 +27,8 @@ import MDButton from "components/MDButton";
 import MDTypography from "components/MDTypography";
 import LoadingScreen from "layouts/loading/loadingscreen";
 import useAccountIssueSheetData, { isRowEmpty } from "./accountissuesheettabData";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 이슈/해결방안/비고 멀티라인 최대 노출 줄 수(8줄 × 16px + 상하 여백 12px = MULTILINE_CELL_MAX_HEIGHT)
 const ISSUE_NOTE_MAX_ROWS = 8;
@@ -36,7 +38,6 @@ const CONTENT_HEIGHT = "calc(100vh - 220px)";
 const MOBILE_LANDSCAPE_CONTENT_HEIGHT = "calc(100vh - 180px)";
 // 입력 컨트롤 공통 폰트
 const CONTROL_FONT_SIZE = 12;
-const PLACEHOLDER_FONT_SIZE = CONTROL_FONT_SIZE;
 const DROPDOWN_ICON_SIZE = "1rem";
 const SELECTED_ROW_BG = "#ffe4e1";
 const BODY_BORDER_COLOR = "#cfd8e3";
@@ -46,7 +47,7 @@ const MULTILINE_CELL_MAX_HEIGHT = 140;
 const TOP_ACCOUNT_INPUT_MIN_WIDTH = 240;
 const TOP_ACCOUNT_DROPDOWN_MIN_WIDTH = 240;
 const LEFT_ACCOUNT_DROPDOWN_WIDTH = 240;
-const TOP_FILTER_CONTROL_HEIGHT = 38;
+const TOP_FILTER_CONTROL_HEIGHT = FORM_CONTROL_HEIGHT;
 const TOP_FILTER_SELECT_SX = {
   width: 110,
   "& .MuiOutlinedInput-root": {
@@ -328,7 +329,6 @@ export default function AccountIssueSheetTab() {
     },
     "& .MuiInputBase-input": {
       padding: "6px 8px",
-      fontSize: CONTROL_FONT_SIZE,
       lineHeight: 1.25,
     },
   };
@@ -342,7 +342,6 @@ export default function AccountIssueSheetTab() {
     },
     "& .MuiInputBase-inputMultiline": {
       padding: "6px 8px",
-      fontSize: CONTROL_FONT_SIZE,
       // 줄 높이를 정수로 고정해 자동 높이 계산 오차로 스크롤바가 깜빡이지 않게 함
       lineHeight: "16px",
       maxHeight: MULTILINE_CELL_MAX_HEIGHT,
@@ -363,7 +362,6 @@ export default function AccountIssueSheetTab() {
     },
     "& .MuiSelect-select": {
       padding: "8px 30px 8px 10px",
-      fontSize: CONTROL_FONT_SIZE,
       lineHeight: 1.25,
       minHeight: "34px !important",
       boxSizing: "border-box",
@@ -1008,12 +1006,9 @@ export default function AccountIssueSheetTab() {
                   paddingTop: "0 !important",
                   paddingBottom: "0 !important",
                 },
-                "& .MuiOutlinedInput-input": {
-                  height: `${TOP_FILTER_CONTROL_HEIGHT}px`,
-                  boxSizing: "border-box",
-                },
                 "& .MuiAutocomplete-input": {
-                  padding: "0 8px !important",
+                  paddingLeft: "8px !important",
+                  paddingRight: "8px !important",
                 },
               }}
             />
@@ -1240,7 +1235,6 @@ export default function AccountIssueSheetTab() {
                                 width: "10.2ch",
                                 "& .MuiInputBase-input": {
                                   padding: "6px 0 6px 2px",
-                                  fontSize: CONTROL_FONT_SIZE,
                                   lineHeight: 1.25,
                                   whiteSpace: "nowrap",
                                   fontVariantNumeric: "tabular-nums",
@@ -1402,13 +1396,11 @@ export default function AccountIssueSheetTab() {
                                   width: "100%",
                                   "& .MuiInputBase-input": {
                                     padding: "6px 8px",
-                                    fontSize: CONTROL_FONT_SIZE,
                                     ...(isAccountModified
                                       ? { color: CHANGED_ACCENT_COLOR }
                                       : {}),
                                   },
                                   "& .MuiInputBase-input::placeholder": {
-                                    fontSize: PLACEHOLDER_FONT_SIZE,
                                     opacity: 0.82,
                                   },
                                 }}
@@ -1660,7 +1652,6 @@ export default function AccountIssueSheetTab() {
                                 width: "10.2ch",
                                 "& .MuiInputBase-input": {
                                   padding: "6px 0 6px 2px",
-                                  fontSize: CONTROL_FONT_SIZE,
                                   lineHeight: 1.25,
                                   whiteSpace: "nowrap",
                                   fontVariantNumeric: "tabular-nums",

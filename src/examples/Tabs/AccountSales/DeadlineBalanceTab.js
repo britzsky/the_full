@@ -1827,7 +1827,7 @@ export default function DeadlineBalanceTab() {
         zIndex: 2,
       },
       "& input[type='date'], & input[type='text']": {
-        fontSize: isMobile ? "11px" : "12px",
+        fontSize: "13px",
         padding: isMobile ? "3px" : "4px",
         minWidth: isMobile ? "70px" : "80px",
         border: "none",
@@ -2742,10 +2742,6 @@ export default function DeadlineBalanceTab() {
             borderRadius: 2,
             boxShadow: 24,
             p: isMobile ? 3 : 5,
-            // ✅ 모달 내 입력/드롭박스 폰트 크기 통일(비고 입력 기준)
-            "& .MuiInputBase-input, & .MuiSelect-select, & .MuiNativeSelect-select": {
-              fontSize: "0.85rem",
-            },
           }}
         >
           <MDTypography variant="h6" mb={2} sx={{ fontSize: isMobile ? "15px" : "18px" }}>

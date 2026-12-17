@@ -10,6 +10,8 @@ import Swal from "sweetalert2";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import api from "api/api";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 🔹 하단 합계 행을 스크롤 시에도 바닥에 고정하기 위한 셀 스타일 (헤더의 sticky th와 대칭)
 const totalRowCellStyle = {
@@ -374,7 +376,15 @@ export default function PersonCostBudgetTab() {
           ))}
         </Box>
 
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        {/* 연·월 선택과 엑셀·새로고침·저장 버튼 줄 (작은 버튼도 입력칸과 같은 높이) */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+            "& .MuiButton-root": { minHeight: FORM_CONTROL_HEIGHT },
+          }}
+        >
           <TextField
             select
             size="small"

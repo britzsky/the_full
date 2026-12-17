@@ -27,6 +27,8 @@ import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
 import LoadingScreen from "layouts/loading/loadingscreen";
 import PreviewOverlay from "utils/PreviewOverlay";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 import {
   buildFileDownloadUrl,
   fetchDownloadFile,
@@ -58,7 +60,7 @@ const getYearOptions = () => {
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => String(index + 1));
 
 // 조회 컨트롤 공통 높이
-const CONTROL_HEIGHT = 40;
+const CONTROL_HEIGHT = FORM_CONTROL_HEIGHT;
 
 // 타입별 배지 색상 팔레트
 const TYPE_BADGE_COLORS = [
@@ -157,13 +159,6 @@ function AccountReceiptTab() {
   const selectSx = useMemo(
     () => ({
       height: CONTROL_HEIGHT,
-      "& .MuiSelect-select": {
-        height: CONTROL_HEIGHT,
-        minHeight: `${CONTROL_HEIGHT}px !important`,
-        display: "flex",
-        alignItems: "center",
-        boxSizing: "border-box",
-      },
     }),
     []
   );
@@ -724,7 +719,6 @@ function AccountReceiptTab() {
                   minHeight: CONTROL_HEIGHT,
                   alignItems: "center",
                 },
-                "& .MuiInputBase-input": { height: "auto", py: 0 },
               }}
             />
           </Grid>
@@ -747,7 +741,6 @@ function AccountReceiptTab() {
                   minHeight: CONTROL_HEIGHT,
                   alignItems: "center",
                 },
-                "& .MuiInputBase-input": { height: "auto", py: 0 },
               }}
             />
           </Grid>

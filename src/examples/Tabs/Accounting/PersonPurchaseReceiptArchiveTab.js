@@ -28,6 +28,8 @@ import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
 import LoadingScreen from "layouts/loading/loadingscreen";
 import PreviewOverlay from "utils/PreviewOverlay";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 import {
   buildFileDownloadUrl,
   fetchDownloadFile,
@@ -51,17 +53,10 @@ const getYearOptions = () => {
 
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => String(i + 1));
 
-const CONTROL_HEIGHT = 40;
+const CONTROL_HEIGHT = FORM_CONTROL_HEIGHT;
 
 const SELECT_SX = {
   height: CONTROL_HEIGHT,
-  "& .MuiSelect-select": {
-    height: CONTROL_HEIGHT,
-    minHeight: `${CONTROL_HEIGHT}px !important`,
-    display: "flex",
-    alignItems: "center",
-    boxSizing: "border-box",
-  },
 };
 
 // 요양원 그룹 구분용 색상(순환 적용)
@@ -458,7 +453,6 @@ function PersonPurchaseReceiptArchiveTab() {
               renderInput={(params) => <TextField {...params} label="거래처 검색" />}
               sx={{
                 "& .MuiInputBase-root": { height: CONTROL_HEIGHT, minHeight: CONTROL_HEIGHT, alignItems: "center" },
-                "& .MuiInputBase-input": { height: "auto", py: 0 },
               }}
             />
           </Grid>

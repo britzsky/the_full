@@ -24,6 +24,8 @@ import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
 import PreviewOverlay from "utils/PreviewOverlay";
 import accountLabelSx from "utils/accountLabelSx";
 import { KoreanDateInput } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 const RECEIPT_IMAGE_FIELDS = ["receipt_img", "receipt_img2", "receipt_img3"];
 const RECEIPT_IMAGE_MAX_COUNT = RECEIPT_IMAGE_FIELDS.length;
@@ -1014,10 +1016,9 @@ function PropertySheetTab() {
                   }
                 }}
                 sx={{
-                  "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
+                  "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
                   ...accountLabelSx,
-                  "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                  "& input": { paddingLeft: "8px" },
                 }}
               />
             )}
@@ -1109,7 +1110,7 @@ function PropertySheetTab() {
                             width: "100%",
                             border: "none",
                             background: "transparent",
-                            fontSize: isMobile ? "10px" : "12px",
+                            fontSize: "13px",
                           }}
                         >
                           <option value="0">신규</option>

@@ -23,8 +23,11 @@ import {
 import useBusinessSchedulesheetData from "./data/BusinessScheduleSheetData";
 import "./fullcalendar-custom.css";
 import LoadingScreen from "../loading/loadingscreen";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
-const CTRL_HEIGHT = 38;
+// 일정 입력 팝업의 셀렉트·자동완성 높이
+const CTRL_HEIGHT = FORM_CONTROL_HEIGHT;
 
 const getTypeColor = (type) => {
   const t = String(type);
@@ -373,10 +376,7 @@ function BusinessScheduleSheet() {
 
   const isSelectedCanceled = !!selectedEvent?.extendedProps?.isCanceled;
 
-  const ctrlSx = {
-    "& .MuiOutlinedInput-root": { height: CTRL_HEIGHT, minHeight: CTRL_HEIGHT },
-    "& .MuiSelect-select": { display: "flex", alignItems: "center" },
-  };
+  const ctrlSx = { height: CTRL_HEIGHT };
 
   return (
     <DashboardLayout>
@@ -538,11 +538,7 @@ function BusinessScheduleSheet() {
               sx={{
                 flex: 1,
                 width: isMobile ? "100%" : undefined,
-                "& .MuiOutlinedInput-root": {
-                  height: CTRL_HEIGHT, minHeight: CTRL_HEIGHT,
-                  paddingTop: "0 !important", paddingBottom: "0 !important",
-                },
-                "& .MuiOutlinedInput-input": { height: `${CTRL_HEIGHT}px`, boxSizing: "border-box" },
+                "& .MuiOutlinedInput-root": { height: CTRL_HEIGHT },
               }}
               renderInput={(params) => (
                 <TextField {...params} placeholder="거래처 선택 (선택사항)" size="small" />
@@ -570,7 +566,6 @@ function BusinessScheduleSheet() {
           <TextField
             fullWidth
             label="내용 입력"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             multiline
             minRows={isMobile ? 5 : 7}
             value={inputValue}

@@ -32,6 +32,8 @@ import useAccountCorporateCardData from "./AccountCorporateCardTabData";
 import useAccountingMonthLock from "utils/useAccountingMonthLock";
 import TallyCompareModal from "./TallyCompareModal";
 import { KoreanDateField } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // -------------------------------------------------------------
 // 회계 -> 현장법인카드
@@ -2139,10 +2141,9 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
             justifyContent: isMobile ? "flex-start" : "flex-end",
             alignItems: "stretch",
             gap: 1,
-            // 툴바 버튼·필터 박스 높이 (36px)
+            // 툴바 버튼·필터 박스 높이
             "& .MuiButton-root": { minHeight: 36, py: 0 },
-            "& .MuiOutlinedInput-root": { height: 36 },
-            "& .MuiSelect-select": { display: "flex", alignItems: "center", py: 0 },
+            "& .MuiOutlinedInput-root": { height: FORM_CONTROL_HEIGHT },
           }}
         >
           {/* 조회 중인 거래처·연월의 집계표 금액과 비교하는 모달 열기 버튼 (툴바 줄 왼쪽 끝) */}
@@ -2187,9 +2188,8 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                   }
                 }}
                 sx={{
-                  "& .MuiInputBase-root": { height: 36, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
-                  "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                  "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                  "& input": { paddingLeft: "8px" },
                 }}
               />
             )}
@@ -2493,7 +2493,7 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                               onClick={(ev) => ev.stopPropagation()}
                               displayEmpty
                               disabled={disabled}
-                              sx={{ fontSize: 12, height: 28 }}
+                              sx={{ height: 28 }}
                             >
                               <MenuItem value="">
                                 <em>
@@ -2540,7 +2540,6 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                               onClick={(ev) => ev.stopPropagation()}
                               displayEmpty
                               sx={{
-                                fontSize: 12,
                                 height: 28,
                                 "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                 "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -2998,7 +2997,6 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                   onClick={(ev) => ev.stopPropagation()}
                                   displayEmpty
                                   sx={{
-                                    fontSize: 12,
                                     height: 25,
                                     "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                     "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -3365,7 +3363,7 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                 zIndex: 1,
               },
               // 카드사·카드번호·삭제여부 등 입력 칸 높이를 36px로 통일
-              "& .MuiOutlinedInput-root": { height: 36, fontSize: 12 },
+              "& .MuiOutlinedInput-root": { height: 36 },
               "& .MuiSelect-select": { display: "flex", alignItems: "center", py: 0 },
               "& .MuiAutocomplete-inputRoot": { py: "0 !important" },
             }}
@@ -3416,7 +3414,6 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                           )}
                           sx={{
                             minWidth: 240,
-                            "& .MuiInputBase-root": { fontSize: 12 },
                           }}
                         />
                       </td>

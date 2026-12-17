@@ -21,6 +21,8 @@ import MenuItem from "@mui/material/MenuItem";
 import useAccountMemberRecordMainTableData from "./AccountMemberRecordMainTableData";
 import LoadingScreen from "layouts/loading/loadingscreen";
 import { KoreanDateInput } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 function AccountMemberRecordMainTableTab() {
   // 요일 표시명과 데이터 필드 키 매핑
@@ -689,7 +691,7 @@ function AccountMemberRecordMainTableTab() {
           },
           "& .edited-cell": { color: "#d32f2f", fontWeight: 500 },
           "& select": {
-            fontSize: "11px",
+            fontSize: "13px",
             padding: "4px",
             minWidth: "40px",
             border: "none",
@@ -701,7 +703,7 @@ function AccountMemberRecordMainTableTab() {
 
           "& input.day-num": {
             width: "100%",
-            fontSize: "11px",
+            fontSize: "13px",
             padding: "0px",
             border: "none",
             outline: "none",
@@ -1780,6 +1782,8 @@ function AccountMemberRecordMainTableTab() {
           zIndex: 10,
           top: 78,
           backgroundColor: "#ffffff",
+          // 같은 줄 작은 버튼도 입력칸과 같은 높이
+          "& .MuiButton-root": { minHeight: FORM_CONTROL_HEIGHT },
         }}
       >
         <TextField
@@ -1841,8 +1845,8 @@ function AccountMemberRecordMainTableTab() {
                 }
               }}
               sx={{
-                "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                "& input": { paddingLeft: "8px" },
               }}
             />
           )}
@@ -1855,22 +1859,15 @@ function AccountMemberRecordMainTableTab() {
           onChange={(e) => setSelectedRootIdx(e.target.value)}
           sx={{
             minWidth: 260,
-            "& .MuiInputBase-root": { height: 35 },
+            "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
             "& .MuiSelect-select": {
-              display: "flex",
-              alignItems: "center",
-              height: "100%",
-              paddingTop: 0,
-              paddingBottom: 0,
               color: isRootChanged ? "#d32f2f" : "inherit",
               fontWeight: isRootChanged ? 700 : 400,
             },
             "& .MuiInputLabel-root": {
-              top: -2,
               color: isRootChanged ? "#d32f2f" : "inherit",
               fontWeight: isRootChanged ? 700 : 400,
             },
-            "& .MuiInputLabel-shrink": { top: 0 },
           }}
           SelectProps={{ displayEmpty: true }}
         >

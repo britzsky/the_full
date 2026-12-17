@@ -16,6 +16,8 @@ import api from "api/api";
 import LoadingScreen from "layouts/loading/loadingscreen";
 import Swal from "sweetalert2";
 import accountLabelSx from "utils/accountLabelSx";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 const MEAL_ROWS = [
   { key: "breakfast", label: "조식" },
@@ -435,8 +437,7 @@ function MenuManagementTab({ standalone = false }) {
                     }
                   }}
                   sx={{
-                    "& .MuiInputBase-root": { height: 36, fontSize: 12 },
-                    "& .MuiInputLabel-root": { fontSize: 12 },
+                    "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
                     ...accountLabelSx,
                   }}
                 />
@@ -458,8 +459,7 @@ function MenuManagementTab({ standalone = false }) {
               InputLabelProps={{ shrink: true }}
               sx={{
                 width: 150,
-                "& .MuiInputBase-root": { height: 36, fontSize: 12 },
-                "& .MuiInputLabel-root": { fontSize: 12 },
+                "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
               }}
             />
 
@@ -471,8 +471,7 @@ function MenuManagementTab({ standalone = false }) {
               onChange={(event) => setWeek(Number(event.target.value))}
               sx={{
                 width: 100,
-                "& .MuiInputBase-root": { height: 36, fontSize: 12 },
-                "& .MuiInputLabel-root": { fontSize: 12 },
+                "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
               }}
             >
               {weeks.map((_, index) => (
@@ -572,7 +571,7 @@ function MenuManagementTab({ standalone = false }) {
                           outline: "none",
                           padding: "7px 8px",
                           fontFamily: "inherit",
-                          fontSize: 12,
+                          fontSize: 13,
                           lineHeight: 1.45,
                           textAlign: "center",
                           boxSizing: "border-box",

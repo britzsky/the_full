@@ -31,13 +31,10 @@ const ACCENT = "#1A73E8";
 // 요약 카드에 미리 보여줄 최대 항목 수
 const PREVIEW_COUNT = 3;
 
-// 카드 안 입력칸 공통 글자 크기
-// 라벨은 14px(위로 올라가면 75%인 10.5px), 테두리를 끊는 legend 글자도 10.5px로 맞춰 라벨 좌우 여백 통일
+// 카드 안 입력칸 공통 배경과 라벨 옆 테두리 끊김(legend) 오른쪽 여백
 const inputSx = {
-  "& .MuiInputBase-root": { fontSize: 12, backgroundColor: "#ffffff" },
-  "& .MuiInputLabel-root, & .MuiInputLabel-root.MuiInputLabel-shrink": { fontSize: 14 },
+  "& .MuiInputBase-root": { backgroundColor: "#ffffff" },
   "& .MuiInputLabel-root.MuiInputLabel-shrink ~ .MuiInputBase-root .MuiOutlinedInput-notchedOutline legend": {
-    fontSize: "10.5px",
     paddingRight: 0,
   },
 };
@@ -45,7 +42,7 @@ const inputSx = {
 // 읽기 전용 입력칸 (현장 화면의 조치 전 칸) 회색 배경
 const lockedInputSx = {
   ...inputSx,
-  "& .MuiInputBase-root": { fontSize: 12, backgroundColor: "#f3f5f7" },
+  "& .MuiInputBase-root": { backgroundColor: "#f3f5f7" },
 };
 
 // 조치 필요 카드 강조 테두리 (주황, 두께 2px 효과)
@@ -624,7 +621,7 @@ function HygieneCardBoard({
                         value={row.category_key || ""}
                         onChange={(e) => onCellChange(rowIndex, "category_key", e.target.value)}
                         displayEmpty
-                        sx={{ minWidth: 130, height: 32, fontSize: 12 }}
+                        sx={{ minWidth: 130, height: 32 }}
                       >
                         <MenuItem value="">구분 없음</MenuItem>
                         {(categoryList || []).map((c) => (

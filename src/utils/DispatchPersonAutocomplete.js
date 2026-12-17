@@ -33,12 +33,9 @@ export const dispatchDividerSx = { gridColumn: "1 / -1", borderTop: "1px dashed 
 export const dispatchFieldSx = {
   "& .MuiInputBase-root": {
     minHeight: 40,
-    fontSize: "0.875rem",
     borderRadius: "8px",
     bgcolor: "#fff",
   },
-  // 한글이 아래로 쏠려 보여 1px 올림
-  "& .MuiInputBase-input": { fontSize: "0.875rem", position: "relative", top: "-1px" },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "#dfe3e8" },
   "& .MuiInputBase-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#b0b8c4" },
   // 잠긴 칸 회색 배경
@@ -48,14 +45,10 @@ export const dispatchFieldSx = {
 // 직책 선택칸 스타일 (일반 입력칸과 같은 모양)
 export const dispatchSelectSx = {
   height: 40,
-  fontSize: "0.875rem",
   borderRadius: "8px",
-  // 선택값 글자가 위로 떠 보여 2px 내림
+  // 선택값 글자 왼쪽 여백
   "& .MuiSelect-select": {
-    fontSize: "0.875rem",
     pl: "10px !important",
-    position: "relative",
-    top: "2px",
   },
   "& .MuiSelect-icon": { display: "inline-block", right: 10, color: "#7b809a" },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "#dfe3e8" },

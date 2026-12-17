@@ -48,6 +48,19 @@ const autocomplete = {
       backgroundColor: transparent.main,
     },
 
+    // 자동완성 입력 테두리 안 여백: 글자 줄 20px + 입력 여백 5px과 합쳐 높이 40px
+    inputRoot: {
+      "&.MuiOutlinedInput-root": {
+        paddingTop: pxToRem(7.5),
+        paddingBottom: pxToRem(7.5),
+      },
+      // 한글 글자가 1px 위로 떠 보여 위 여백을 1px 더 준다(합계 5px 유지)
+      "&.MuiOutlinedInput-root .MuiAutocomplete-input": {
+        paddingTop: pxToRem(3.5),
+        paddingBottom: pxToRem(1.5),
+      },
+    },
+
     option: {
       padding: `${pxToRem(4.8)} ${pxToRem(16)}`,
       borderRadius: borderRadius.md,

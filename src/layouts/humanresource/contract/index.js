@@ -13,6 +13,8 @@ import ContractForm, { formatMoney, PAY_KEYS, sumPay } from "./ContractForm";
 import ContractTemplateEditor from "./ContractTemplateEditor";
 import { DEFAULT_DISPATCH_TERMS } from "./dispatchTerms";
 import useContractData from "./data/ContractData";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 직원 직책 코드 → 종사업무 기본값 (현장 직원관리 직책 구분과 동일)
 const POSITION_LABELS = {
@@ -250,9 +252,8 @@ function AccountSearch({ accountList, value, onSelect, allOption }) {
       )}
       sx={{
         width: 240,
-        // 옆 셀렉트 박스(37.25px)와 같은 높이, 글자 세로 가운데
-        "& .MuiOutlinedInput-root": { height: "37.25px" },
-        "& .MuiInputBase-input": { lineHeight: "1.4375em" },
+        // 옆 셀렉트 박스와 같은 입력 요소 공통 높이
+        "& .MuiOutlinedInput-root": { height: FORM_CONTROL_HEIGHT },
       }}
       renderInput={(params) => (
         <TextField {...params} label="거래처 검색" placeholder="거래처명을 입력" />
@@ -927,10 +928,8 @@ function ContractManager() {
     top: 0,
     zIndex: 1,
   };
-  // 입력칸·셀렉트 박스 글자를 세로 가운데로 맞추는 스타일 (줄 높이를 입력칸 높이와 같게)
-  const centerInputSx = { "& .MuiInputBase-input": { lineHeight: "1.4375em" } };
-  // 검색 선택칸(Autocomplete) 높이를 옆 셀렉트 박스(37.25px)와 같게 맞추는 스타일
-  const autocompleteSx = { "& .MuiOutlinedInput-root": { height: "37.25px" } };
+  // 검색 선택칸(Autocomplete) 높이를 옆 셀렉트 박스와 같은 입력 요소 공통 높이로 맞추는 스타일
+  const autocompleteSx = { "& .MuiOutlinedInput-root": { height: FORM_CONTROL_HEIGHT } };
   // 계약서 상세 상단 정보 칸 스타일 (옆 버튼과 같은 높이 40px, 세로 가운데 정렬)
   const infoChipSx = {
     display: "inline-flex",
@@ -1137,7 +1136,7 @@ function ContractManager() {
                   size="small"
                   value={filter.status}
                   onChange={(e) => setFilter((prev) => ({ ...prev, status: e.target.value }))}
-                  sx={{ minWidth: 130, ...centerInputSx }}
+                  sx={{ minWidth: 130 }}
                   SelectProps={{ native: true }}
                 >
                   <option value="">전체 상태</option>
@@ -1150,7 +1149,7 @@ function ContractManager() {
                   placeholder="직원 이름"
                   value={filter.name}
                   onChange={(e) => setFilter((prev) => ({ ...prev, name: e.target.value }))}
-                  sx={{ minWidth: 150, ...centerInputSx }}
+                  sx={{ minWidth: 150 }}
                 />
                 {/* 현재 검색 조건으로 계약서 현황 다시 조회 (앱 확인·서명 상태 반영) */}
                 <MDButton variant="outlined" color="dark" onClick={() => fetchContractList(filter)}>
@@ -1344,7 +1343,7 @@ function ContractManager() {
                         }}
                         sx={{ width: 220, ...autocompleteSx }}
                         renderInput={(params) => (
-                          <TextField {...params} placeholder="직원·파출 검색" sx={centerInputSx} />
+                          <TextField {...params} placeholder="직원·파출 검색" />
                         )}
                       />
                     )}
@@ -1353,7 +1352,7 @@ function ContractManager() {
                       size="small"
                       value={form.contract_kind}
                       onChange={(e) => handleFormChange("contract_kind", e.target.value)}
-                      sx={{ minWidth: 110, ...centerInputSx }}
+                      sx={{ minWidth: 110 }}
                       SelectProps={{ native: true }}
                     >
                       <option value="정규직">정규직</option>
@@ -1471,7 +1470,7 @@ function ContractManager() {
                         placeholder="이름 검색"
                         value={bulkSearch}
                         onChange={(e) => setBulkSearch(e.target.value)}
-                        sx={{ width: 150, ...centerInputSx }}
+                        sx={{ width: 150 }}
                       />
                       <MDBox sx={{ flex: 1 }} />
                       {/* 담긴 대상자 수 (여러 요양원이면 요양원별 인원을 마우스 올려 확인) */}

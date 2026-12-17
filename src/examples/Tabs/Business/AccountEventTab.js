@@ -28,6 +28,8 @@ import { API_BASE_URL } from "config";
 import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
 import useAccountEventData from "./accountEventData";
 import { KoreanDateInput } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 export default function AccountEventTab() {
   const theme = useTheme();
@@ -486,7 +488,7 @@ export default function AccountEventTab() {
     border: "none",
     outline: "none",
     background: "transparent",
-    fontSize: isMobile ? "10px" : "12px",
+    fontSize: isMobile ? "10px" : "13px",
     textAlign: "center",
     color: changed ? "red" : "black",
     boxSizing: "border-box",
@@ -576,9 +578,8 @@ export default function AccountEventTab() {
                     }
                   }}
                   sx={{
-                    "& .MuiInputBase-root": { height: 43, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
-                    "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                    "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                    "& input": { paddingLeft: "8px" },
                   }}
                 />
               )}

@@ -15,17 +15,20 @@ Coded by www.creative-tim.com
 
 // Material Dashboard 2 React Base Styles
 import colors from "assets/theme/base/colors";
-import typography from "assets/theme/base/typography";
 import borders from "assets/theme/base/borders";
 
+// 입력 요소 공통 글자 크기
+import { FORM_CONTROL_FONT_SIZE, FORM_CONTROL_LINE_HEIGHT } from "utils/formControlSize";
+
 const { info, inputBorderColor, dark } = colors;
-const { size } = typography;
 const { borderWidth } = borders;
 
 const input = {
   styleOverrides: {
     root: {
-      fontSize: size.sm,
+      // 밑줄형 입력칸 글자 크기도 외곽선형과 같은 13px
+      fontSize: FORM_CONTROL_FONT_SIZE,
+      lineHeight: FORM_CONTROL_LINE_HEIGHT,
       color: dark.main,
 
       "&:hover:not(.Mui-disabled):before": {

@@ -26,6 +26,8 @@ import useAccountEmergencyMemberSheetData, {
   formatNumber,
 } from "./accountEmergencyMemberSheetData";
 import LoadingScreen from "layouts/loading/loadingscreen";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 import {
   formatPhone,
   formatYear,
@@ -1190,7 +1192,7 @@ function AccountEmergencyMemberSheet() {
         outline: "none",
         boxSizing: "border-box",
         paddingInline: 0,
-        fontSize: isMobile ? "11px" : "12px",
+        fontSize: "13px",
         textAlign: "center",
         // 테마의 transparent 색 이름과 겹치지 않게 투명색을 값으로 지정
         backgroundColor: "rgba(0, 0, 0, 0)",
@@ -1391,15 +1393,9 @@ function AccountEmergencyMemberSheet() {
           // 빈 값일 때도 "전체" 표시
           SelectProps={{ displayEmpty: true }}
           InputLabelProps={{ shrink: true }}
-          // 옆 검색칸과 같은 높이(37px)·글자 크기 (테마 셀렉트 여백이 !important라 같이 지정)
-          // 위 11px·아래 9px로 글자를 1px 내려 검색칸 글자와 세로 위치를 맞춤
           sx={{
             minWidth: 110,
-            "& .MuiSelect-select": {
-              padding: "11px 30px 9px 12px !important",
-              fontSize: "12px !important",
-              lineHeight: "1.4375em",
-            },
+            "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
           }}
         >
           <MenuItem value="">전체</MenuItem>
@@ -1417,12 +1413,8 @@ function AccountEmergencyMemberSheet() {
           onKeyDown={(e) => {
             if (e.key === "Enter") handleSearch();
           }}
-          // 한글 글자가 위로 떠 보이는 만큼 빈 칸 라벨을 1px 내려 세로 가운데 맞춤
           sx={{
             minWidth: isMobile ? 160 : 220,
-            "& .MuiInputLabel-root:not(.MuiInputLabel-shrink)": {
-              transform: "translate(14px, 10px) scale(1)",
-            },
           }}
         />
 

@@ -8,6 +8,8 @@ import DashboardNavbar from "examples/Navbars/DashboardNavbar";
 import MDButton from "components/MDButton";
 import LoadingScreen from "layouts/loading/loadingscreen";
 import useVendorTallySheetData, { parseNumber, formatNumber } from "./data/VendorTallySheetData";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // ✅ 구분(account_type) 표시 순서 - 요양원을 우선 노출
 const ACCOUNT_TYPE_ORDER = ["요양원", "산업체", "학교", "도소매", "프랜차이즈"];
@@ -99,7 +101,15 @@ export default function VendorTallySheet() {
         <Grid item xs={12}>
           <Card>
             <MDBox pt={2} pb={2} px={2} sx={{ display: "flex", justifyContent: "flex-end" }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              {/* 연·월 선택과 조회 버튼 줄 (작은 버튼도 입력칸과 같은 높이) */}
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  "& .MuiButton-root": { minHeight: FORM_CONTROL_HEIGHT },
+                }}
+              >
                 <TextField
                   select
                   size="small"

@@ -557,7 +557,6 @@ export default function Tables() {
           "& .MuiOutlinedInput-input": {
             py: 0.25,
             px: 0.75,
-            fontSize: "0.75rem",
             textAlign: "center",
             color: isDirtyCell ? "#d32f2f" : "inherit",
             fontWeight: isDirtyCell ? 800 : 400,
@@ -586,7 +585,6 @@ export default function Tables() {
         sx={{
           width: 80,
           height: 28,
-          fontSize: "0.75rem",
           "& .MuiSelect-select": {
             py: 0.25,
             px: 1,
@@ -964,6 +962,8 @@ export default function Tables() {
                   size="small"
                   value={table.getState().pagination.pageSize}
                   onChange={(e) => table.setPageSize(Number(e.target.value))}
+                  // 쪽 이동 줄의 이전·다음 작은 버튼과 같은 32px
+                  sx={{ height: 32 }}
                 >
                   {[10, 15, 20].map((size) => (
                     <MenuItem key={size} value={size}>
@@ -1082,7 +1082,6 @@ function AddAccountModal({ open, onClose }) {
             name="account_name"
             value={formData.account_name}
             onChange={handleChange}
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
           />
 
           <Box display="flex" gap={1}>
@@ -1093,7 +1092,6 @@ function AddAccountModal({ open, onClose }) {
               name="account_address"
               value={formData.account_address}
               onChange={handleChange}
-              InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             />
             <Button
               variant="contained"
@@ -1118,7 +1116,6 @@ function AddAccountModal({ open, onClose }) {
             name="account_address_detail"
             value={formData.account_address_detail}
             onChange={handleChange}
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
           />
 
           <TextField
@@ -1128,7 +1125,6 @@ function AddAccountModal({ open, onClose }) {
             name="phone"
             value={formData.phone}
             onChange={handleChange}
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
           />
 
           <Box display="flex" gap={2}>
@@ -1173,7 +1169,6 @@ function AddAccountModal({ open, onClose }) {
               name="account_rqd_member"
               value={formData.account_rqd_member}
               onChange={handleChange}
-              InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             />
 
             <TextField
@@ -1183,7 +1178,6 @@ function AddAccountModal({ open, onClose }) {
               name="account_headcount"
               value={formData.account_headcount}
               onChange={handleChange}
-              InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             />
           </Box>
 

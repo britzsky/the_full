@@ -15,6 +15,8 @@ import { Pie } from "react-chartjs-2";
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from "chart.js";
 import dayjs from "dayjs";
 import useHeadofficeSchedulesheetData from "./HeadofficeScheduleSheetData";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 파이 차트 요소 등록
 ChartJS.register(ArcElement, Tooltip, Legend);
@@ -100,7 +102,7 @@ const TYPE_OPTIONS_BY_DEPT = {
 // 통계 집계 대상 팀 (개발팀·경영지원부는 준비 완료 시 추가)
 const STAT_DEPT_TYPES = ["operate", "catering", "business"];
 
-const TOP_FILTER_CONTROL_HEIGHT = 38;
+const TOP_FILTER_CONTROL_HEIGHT = FORM_CONTROL_HEIGHT;
 // 거래처별 집계 표 컬럼 너비
 const ACCOUNT_COL_WIDTHS = ["30%", "24%", "12%", "12%", "12%", "10%"];
 // 파이 차트 항목 색상

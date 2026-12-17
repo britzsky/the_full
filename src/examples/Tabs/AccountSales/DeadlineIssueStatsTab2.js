@@ -8,6 +8,8 @@ import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
 import LoadingScreen from "layouts/loading/loadingscreen";
 import useDeadlineIssueStatsTab2Data from "./deadlineIssueStatsTab2Data";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 파이 차트 컴포넌트에서 사용하는 요소 등록
 ChartJS.register(ArcElement, Tooltip, Legend);
@@ -25,7 +27,7 @@ const PIE_COLORS = [
   "#66bb6a",
   "#ff8f00",
 ];
-const TOP_FILTER_CONTROL_HEIGHT = 38;
+const TOP_FILTER_CONTROL_HEIGHT = FORM_CONTROL_HEIGHT;
 
 // 항목 수가 많을 때 상위 항목 + 기타로 압축
 const compactRows = (rows, maxItems = 8) => {
@@ -369,12 +371,9 @@ export default function DeadlineIssueStatsTab2() {
                     paddingTop: "0 !important",
                     paddingBottom: "0 !important",
                   },
-                  "& .MuiOutlinedInput-input": {
-                    height: `${TOP_FILTER_CONTROL_HEIGHT}px`,
-                    boxSizing: "border-box",
-                  },
                   "& .MuiAutocomplete-input": {
-                    padding: "0 8px !important",
+                    paddingLeft: "8px !important",
+                    paddingRight: "8px !important",
                   },
                   "& .MuiAutocomplete-endAdornment": {
                     top: `calc(50% - ${14}px)`,

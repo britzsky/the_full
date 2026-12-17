@@ -644,7 +644,6 @@ function UserManagement({ embedded = false }) {
       paddingBottom: "0 !important",
       paddingLeft: "8px !important",
       paddingRight: "8px !important",
-      fontSize: TABLE_FONT_SIZE,
       fontFamily: TABLE_FONT_FAMILY,
       fontWeight: 400,
       minHeight: `${CELL_INNER_HEIGHT}px !important`,
@@ -1429,7 +1428,6 @@ function UserManagement({ embedded = false }) {
                 alignItems: "center !important",
               },
               "& .MuiInputBase-input": {
-                fontSize: TABLE_FONT_SIZE,
                 fontFamily: TABLE_FONT_FAMILY,
                 lineHeight: `${CELL_INNER_HEIGHT}px !important`,
                 height: `${CELL_INNER_HEIGHT}px !important`,

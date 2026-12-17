@@ -11,6 +11,8 @@ import Swal from "sweetalert2";
 import XlsxPopulate from "xlsx-populate/browser/xlsx-populate";
 import FileSaver from "file-saver";
 import { getKoreanDateLabel } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 export default function HandoverSheetTab() {
   const [form, setForm] = useState({});
@@ -176,23 +178,23 @@ export default function HandoverSheetTab() {
           style: {
             ...(opts.inputProps?.style || {}),
             color,
-            fontSize: isMobile ? 10 : 12,
+            fontSize: isMobile ? 10 : undefined,
             padding: isMobile ? "2px 4px" : "4px 6px",
           },
         }}
         sx={{
           "& .MuiInputBase-input": {
             color,
-            fontSize: isMobile ? 10 : 12,
+            fontSize: isMobile ? 10 : undefined,
             padding: isMobile ? "2px 4px" : "4px 6px",
           },
           "& .MuiInputBase-inputMultiline": {
             color,
-            fontSize: isMobile ? 10 : 12,
+            fontSize: isMobile ? 10 : undefined,
           },
           "& input[type='date']": {
             color,
-            fontSize: isMobile ? 10 : 12,
+            fontSize: isMobile ? 10 : undefined,
           },
         }}
       />
@@ -474,9 +476,8 @@ export default function HandoverSheetTab() {
                 }
               }}
               sx={{
-                "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                "& .MuiInputLabel-root": { fontSize: 12 },
-                "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                "& input": { paddingLeft: "8px" },
               }}
             />
           )}

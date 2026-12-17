@@ -11,6 +11,7 @@ import PreviewOverlay from "utils/PreviewOverlay";
 import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
 import { toHeadOfficeDocumentViewUrl } from "utils/headOfficeDocumentImageUtils";
 import { API_BASE_URL } from "config";
+import { FORM_CONTROL_HEIGHT, FORM_CONTROL_FONT_SIZE } from "utils/formControlSize";
 import logo from "assets/images/the-full-logo4.png";
 import useHeadofficeNoticeData, { FIELD_LARGE_TYPE_OPTIONS } from "layouts/HeadofficeNotice/data/HeadofficeNoticeData";
 import { PostBody, writerText } from "layouts/HeadofficeNotice/BoardViews";
@@ -384,14 +385,14 @@ const tdCell = {
   textOverflow: "ellipsis",
 };
 
-// 필터 셀렉트·검색 입력칸 (높이 37px)
+// 필터 셀렉트·검색 입력칸 (공통 입력칸 높이·글자 크기)
 const filterControlSx = {
-  height: 37,
+  height: FORM_CONTROL_HEIGHT,
   boxSizing: "border-box",
   border: "1px solid #cfd8e3",
   borderRadius: 4,
   padding: "0 10px",
-  fontSize: 12,
+  fontSize: FORM_CONTROL_FONT_SIZE,
   background: "#fff",
   outline: "none",
   cursor: "pointer",

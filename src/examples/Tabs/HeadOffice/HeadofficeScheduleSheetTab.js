@@ -29,8 +29,10 @@ import useHeadofficeSchedulesheetData, {
 } from "./HeadofficeScheduleSheetData";
 import LoadingScreen from "layouts/loading/loadingscreen";
 import "layouts/headoffice/headoffice-schedule-sheet.css";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
-const CTRL_HEIGHT = 38;
+const CTRL_HEIGHT = FORM_CONTROL_HEIGHT;
 
 // 운영팀 일정 구분 옵션
 const TYPE_OPTIONS_OPERATE = [
@@ -789,6 +791,7 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
 
   // MUI 입력 높이 고정용 공통 sx
   const ctrlSx = {
+    height: CTRL_HEIGHT,
     "& .MuiOutlinedInput-root": {
       height: CTRL_HEIGHT,
       minHeight: CTRL_HEIGHT,
@@ -804,11 +807,6 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
     },
     "&.Mui-disabled .MuiOutlinedInput-notchedOutline": {
       borderColor: "rgba(0,0,0,0.12)",
-    },
-    "& .MuiSelect-select": {
-      lineHeight: `${CTRL_HEIGHT}px`,
-      paddingTop: "0 !important",
-      paddingBottom: "0 !important",
     },
   };
 
@@ -1247,10 +1245,6 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
                     paddingTop: "0 !important",
                     paddingBottom: "0 !important",
                   },
-                  "& .MuiOutlinedInput-input": {
-                    height: `${CTRL_HEIGHT}px`,
-                    boxSizing: "border-box",
-                  },
                 }}
                 renderInput={(params) => (
                   <TextField {...params} placeholder="거래처 (선택사항)" size="small" />
@@ -1364,7 +1358,7 @@ function HeadofficeScheduleSheetTab({ year, month, onYearChange, onMonthChange }
               width: "100%",
               resize: "vertical",
               padding: "10px 14px",
-              fontSize: "0.875rem",
+              fontSize: "13px",
               fontFamily: "inherit",
               border: "1px solid rgba(0,0,0,0.23)",
               borderRadius: "4px",

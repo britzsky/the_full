@@ -162,23 +162,23 @@ export default function HandoverSheetTab() {
           style: {
             ...(opts.inputProps?.style || {}),
             color,
-            fontSize: isMobile ? 10 : 12,
+            fontSize: isMobile ? 10 : 13,
             padding: isMobile ? "2px 4px" : "4px 6px",
           },
         }}
         sx={{
           "& .MuiInputBase-input": {
             color,
-            fontSize: isMobile ? 10 : 12,
+            fontSize: isMobile ? 10 : 13,
             padding: isMobile ? "2px 4px" : "4px 6px",
           },
           "& .MuiInputBase-inputMultiline": {
             color,
-            fontSize: isMobile ? 10 : 12,
+            fontSize: isMobile ? 10 : 13,
           },
           "& input[type='date']": {
             color,
-            fontSize: isMobile ? 10 : 12,
+            fontSize: isMobile ? 10 : 13,
           },
         }}
       />
@@ -454,7 +454,6 @@ export default function HandoverSheetTab() {
             onChange={onSearchList}
             sx={{
               minWidth: isMobile ? 160 : 200,
-              fontSize: isMobile ? "12px" : "14px",
               ...accountLabelSx,
             }}
             InputLabelProps={{ shrink: true }}

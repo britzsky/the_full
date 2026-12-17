@@ -35,6 +35,8 @@ import {
   resolveDownloadFileName,
 } from "utils/fileDownloadUrl";
 import { fetchAccountListByName } from "api/accountQueryApi";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 import useSiteCorpCardReceiptArchiveData, {
   buildCorpCardFilePreviewUrl,
   isCorpCardPdfFile,
@@ -53,15 +55,13 @@ const getYearOptions = () => {
 
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => String(i + 1));
 
-const CONTROL_HEIGHT = 40;
+const CONTROL_HEIGHT = FORM_CONTROL_HEIGHT;
 
 const SELECT_SX = {
   height: CONTROL_HEIGHT,
   "& .MuiSelect-select": {
     height: CONTROL_HEIGHT,
     minHeight: `${CONTROL_HEIGHT}px !important`,
-    display: "flex",
-    alignItems: "center",
     boxSizing: "border-box",
   },
 };
@@ -452,7 +452,6 @@ function SiteCorpCardReceiptArchiveTab() {
               renderInput={(params) => <TextField {...params} label="거래처 검색" />}
               sx={{
                 "& .MuiInputBase-root": { height: CONTROL_HEIGHT, minHeight: CONTROL_HEIGHT, alignItems: "center" },
-                "& .MuiInputBase-input": { height: "auto", py: 0 },
               }}
             />
           </Grid>

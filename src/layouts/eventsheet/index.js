@@ -13,6 +13,8 @@ import { Modal, Box, Button, TextField, Typography, Select, MenuItem, Autocomple
 import useEventsheetData from "./data/EventSheetData";
 import "./fullcalendar-custom.css";
 import LoadingScreen from "../loading/loadingscreen";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 function EventSheetTab() {
   const isMobileTablet = useMediaQuery("(max-width:1279.95px)");
@@ -382,7 +384,7 @@ function EventSheetTab() {
               size="small"
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
-              sx={{ minWidth: 170, width: isMobileTablet ? "100%" : "auto", height: 38, "& .MuiOutlinedInput-root": { height: 38 } }}
+              sx={{ minWidth: 170, width: isMobileTablet ? "100%" : "auto", height: FORM_CONTROL_HEIGHT, "& .MuiOutlinedInput-root": { height: FORM_CONTROL_HEIGHT } }}
             >
               <MenuItem value="2">
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -418,8 +420,7 @@ function EventSheetTab() {
                 sx={{
                   flex: 1,
                   width: isMobileTablet ? "100%" : undefined,
-                  "& .MuiOutlinedInput-root": { height: 38, paddingTop: "0 !important", paddingBottom: "0 !important" },
-                  "& .MuiOutlinedInput-input": { height: "38px", boxSizing: "border-box" },
+                  "& .MuiOutlinedInput-root": { height: FORM_CONTROL_HEIGHT, paddingTop: "0 !important", paddingBottom: "0 !important" },
                 }}
                 renderInput={(params) => (
                   <TextField {...params} placeholder="거래처 선택 (선택사항)" size="small" />
@@ -432,7 +433,6 @@ function EventSheetTab() {
           <TextField
             fullWidth
             label="내용 입력"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             multiline
             minRows={isMobileTablet ? 5 : 7}
             value={inputValue}

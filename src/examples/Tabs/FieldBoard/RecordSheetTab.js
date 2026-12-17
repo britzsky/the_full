@@ -43,6 +43,8 @@ import {
 } from "utils/maskingUtils";
 import { getDinerColumnAverages } from "utils/dinerTotalCalc";
 import accountLabelSx from "utils/accountLabelSx";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 근무 타입별 배경색
 const typeColors = {
@@ -474,7 +476,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
         onChange={(e) => handleChange("type", e.target.value)}
         className="attendance-select"
         style={{
-          fontSize: "0.75rem",
+          fontSize: "13px",
           width: "100%",
           minWidth: 0,
           maxWidth: "100%",
@@ -497,7 +499,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             onChange={(e) => handleChange("start", e.target.value)}
             className="attendance-select"
             style={{
-              fontSize: "0.725rem",
+              fontSize: "13px",
               width: "100%",
               minWidth: 0,
               maxWidth: "100%",
@@ -518,7 +520,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             onChange={(e) => handleChange("end", e.target.value)}
             className="attendance-select"
             style={{
-              fontSize: "0.725rem",
+              fontSize: "13px",
               width: "100%",
               minWidth: 0,
               maxWidth: "100%",
@@ -553,7 +555,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             handleChange("salary", e.currentTarget.value.replace(/[^0-9]/g, ""));
           }}
           style={{
-            fontSize: "0.725rem",
+            fontSize: "13px",
             textAlign: "center",
             border: "1px solid black",
             width: "100%",
@@ -578,7 +580,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             handleChange("note", e.currentTarget.value);
           }}
           style={{
-            fontSize: "0.725rem",
+            fontSize: "13px",
             textAlign: "center",
             border: "1px solid black",
             width: "100%",
@@ -682,7 +684,7 @@ function DispatchEditableCell({ getValue, row, table, field, maskingEnabled = fa
       readOnly={isMaskedSensitiveField}
       style={{
         width: "100%",
-        fontSize: "0.75rem",
+        fontSize: "13px",
         textAlign: "center",
         border: "1px solid #ccc",
         borderRadius: 4,
@@ -3458,10 +3460,9 @@ function RecordSheet() {
                     }
                   }}
                   sx={{
-                    "& .MuiInputBase-root": { height: 40, fontSize: 12 },
-                    "& .MuiInputLabel-root": { fontSize: 12 },
+                    "& .MuiInputBase-root": { height: 40 },
                     ...accountLabelSx,
-                    "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                    "& input": { paddingLeft: "8px" },
                   }}
                 />
               )}
@@ -3473,7 +3474,7 @@ function RecordSheet() {
               size="small"
               sx={{
                 minWidth: isMobile ? 90 : 110,
-                "& .MuiSelect-select": { fontSize: isMobile ? "0.75rem" : "0.875rem" },
+                height: FORM_CONTROL_HEIGHT,
               }}
             >
               {Array.from({ length: 10 }, (_, i) => today.year() - 5 + i).map((y) => (
@@ -3489,7 +3490,7 @@ function RecordSheet() {
               size="small"
               sx={{
                 minWidth: isMobile ? 80 : 100,
-                "& .MuiSelect-select": { fontSize: isMobile ? "0.75rem" : "0.875rem" },
+                height: FORM_CONTROL_HEIGHT,
               }}
             >
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
@@ -3917,10 +3918,8 @@ function RecordSheet() {
                     minWidth: isMobile ? 110 : 140,
                     background: "white",
                     borderRadius: 1,
-                    "& .MuiSelect-select": {
-                      fontSize: isMobile ? "0.75rem" : "0.8rem",
-                      py: 0.5,
-                    },
+                    // 같은 줄 작은 버튼(파출이력 조회·파출등록·저장)과 같은 32px
+                    height: 32,
                   }}
                 >
                   <MenuItem value="N">유지</MenuItem>

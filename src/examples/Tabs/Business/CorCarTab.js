@@ -59,8 +59,7 @@ const cardStyle = { border: "1px solid #dde5eb", borderRadius: 8, backgroundColo
 
 // 카드 안 입력칸 공통 스타일 (위생관리 카드 입력칸과 동일)
 const inputSx = {
-  "& .MuiInputBase-root": { fontSize: 12, backgroundColor: "#ffffff" },
-  "& .MuiInputLabel-root, & .MuiInputLabel-root.MuiInputLabel-shrink": { fontSize: 14 },
+  "& .MuiInputBase-root": { backgroundColor: "#ffffff" },
   "& .MuiInputLabel-root.MuiInputLabel-shrink ~ .MuiInputBase-root .MuiOutlinedInput-notchedOutline legend":
     {
       fontSize: "10.5px",
@@ -1522,7 +1521,6 @@ function CorCarTabStyled({ embedded = false }) {
             fullWidth
             margin="normal"
             label="차량번호"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="car_number"
             value={formData.car_number}
             onChange={handleChange}
@@ -1531,7 +1529,6 @@ function CorCarTabStyled({ embedded = false }) {
             fullWidth
             margin="normal"
             label="차량명"
-            InputLabelProps={{ style: { fontSize: "0.7rem" } }}
             name="car_name"
             value={formData.car_name}
             onChange={handleChange}

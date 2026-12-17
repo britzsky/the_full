@@ -51,6 +51,8 @@ import { PhotoThumb, compressImageFile } from "utils/HygieneCardBoard";
 import PreviewOverlay from "utils/PreviewOverlay";
 import { downloadDriveLogExcel } from "utils/sharedDriveLogExcel";
 import { API_BASE_URL } from "config";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 import {
   SHARED_CATEGORY_LABEL,
   buildDriveLogRows,
@@ -102,7 +104,7 @@ const PRIMARY_SX = {
   "&:hover": { backgroundColor: "#1765cc", boxShadow: "0 2px 6px rgba(26,115,232,0.3)" },
 };
 const SELECT_SX = {
-  height: 37,
+  height: FORM_CONTROL_HEIGHT,
   fontSize: 13,
   backgroundColor: "#fff",
   borderRadius: "8px",
@@ -1390,7 +1392,7 @@ function SharedReservationTab() {
                       fullWidth
                       value={driveLog.from}
                       onChange={(e) => setDriveLog((d) => ({ ...d, from: e.target.value }))}
-                      sx={{ "& .MuiInputBase-root": { height: 40, fontSize: 14 } }}
+                      sx={{ "& .MuiInputBase-root": { height: 40 } }}
                     />
                     <Typography sx={{ fontSize: 13, color: SUB_TEXT, flexShrink: 0 }}>~</Typography>
                     <TextField
@@ -1399,7 +1401,7 @@ function SharedReservationTab() {
                       fullWidth
                       value={driveLog.to}
                       onChange={(e) => setDriveLog((d) => ({ ...d, to: e.target.value }))}
-                      sx={{ "& .MuiInputBase-root": { height: 40, fontSize: 14 } }}
+                      sx={{ "& .MuiInputBase-root": { height: 40 } }}
                     />
                   </Box>
                 </FormRow>

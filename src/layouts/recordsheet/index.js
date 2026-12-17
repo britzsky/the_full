@@ -57,6 +57,8 @@ import {
 } from "utils/maskingUtils";
 import { getDinerColumnAverages } from "utils/dinerTotalCalc";
 import { KoreanDateField } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 근무 타입별 배경색
 const typeColors = {
@@ -553,7 +555,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
         onChange={(e) => handleChange("type", e.target.value)}
         className="attendance-select"
         style={{
-          fontSize: "0.75rem",
+          fontSize: "13px",
           width: "100%",
           minWidth: 0,
           maxWidth: "100%",
@@ -576,7 +578,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             onChange={(e) => handleChange("start", e.target.value)}
             className="attendance-select"
             style={{
-              fontSize: "0.725rem",
+              fontSize: "13px",
               width: "100%",
               minWidth: 0,
               maxWidth: "100%",
@@ -597,7 +599,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             onChange={(e) => handleChange("end", e.target.value)}
             className="attendance-select"
             style={{
-              fontSize: "0.725rem",
+              fontSize: "13px",
               width: "100%",
               minWidth: 0,
               maxWidth: "100%",
@@ -632,7 +634,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             handleChange("salary", e.currentTarget.value.replace(/[^0-9]/g, ""));
           }}
           style={{
-            fontSize: "0.725rem",
+            fontSize: "13px",
             textAlign: "center",
             border: "1px solid black",
             width: "100%",
@@ -677,7 +679,7 @@ const AttendanceCell = React.memo(function AttendanceCell({
             handleChange("note", e.currentTarget.value);
           }}
           style={{
-            fontSize: "0.725rem",
+            fontSize: "13px",
             textAlign: "center",
             border: "1px solid black",
             width: "100%",
@@ -787,7 +789,7 @@ function DispatchEditableCell({ getValue, row, table, field, maskingEnabled = fa
         width: "100%",
         height: 20,
         boxSizing: "border-box",
-        fontSize: "0.75rem",
+        fontSize: "13px",
         lineHeight: 1.1,
         textAlign: "center",
         textAlignLast: "center",
@@ -6263,9 +6265,8 @@ function RecordSheet() {
                 }
               }}
               sx={{
-                "& .MuiInputBase-root": { height: 40, fontSize: 12 },
-                "& .MuiInputLabel-root": { fontSize: 12 },
-                "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                "& .MuiInputBase-root": { height: 40 },
+                "& input": { paddingLeft: "8px" },
               }}
             />
           )}
@@ -6277,7 +6278,7 @@ function RecordSheet() {
           size="small"
           sx={{
             minWidth: isMobile ? 70 : 85,
-            "& .MuiSelect-select": { fontSize: isMobile ? "0.75rem" : "0.875rem" },
+            height: FORM_CONTROL_HEIGHT,
           }}
         >
           {Array.from({ length: 10 }, (_, i) => today.year() - 5 + i).map((y) => (
@@ -6293,7 +6294,7 @@ function RecordSheet() {
           size="small"
           sx={{
             minWidth: isMobile ? 60 : 75,
-            "& .MuiSelect-select": { fontSize: isMobile ? "0.75rem" : "0.875rem" },
+            height: FORM_CONTROL_HEIGHT,
           }}
         >
           {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
@@ -6871,12 +6872,10 @@ function RecordSheet() {
                   size="small"
                   sx={{
                     minWidth: isMobile ? 110 : 140,
+                    // 같은 줄 작은 버튼(파출이력 조회·파출등록·저장)과 같은 32px
+                    height: 32,
                     background: "white",
                     borderRadius: 1,
-                    "& .MuiSelect-select": {
-                      fontSize: isMobile ? "0.75rem" : "0.8rem",
-                      py: 0.5,
-                    },
                   }}
                 >
                   <MenuItem value="N">유지</MenuItem>
@@ -7624,10 +7623,6 @@ function RecordSheet() {
                           {...params}
                           label="실제 회원 선택"
                           placeholder="미선택 시 저장 안함"
-                          sx={{
-                            "& .MuiInputBase-root": { fontSize: 12 },
-                            "& .MuiInputLabel-root": { fontSize: 12 },
-                          }}
                         />
                       )}
                     />
@@ -7696,10 +7691,6 @@ function RecordSheet() {
                           {...params}
                           label="거래처 선택"
                           placeholder="미선택 시 저장 안함"
-                          sx={{
-                            "& .MuiInputBase-root": { fontSize: 12 },
-                            "& .MuiInputLabel-root": { fontSize: 12 },
-                          }}
                         />
                       )}
                     />

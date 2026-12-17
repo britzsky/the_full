@@ -15,6 +15,8 @@ import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
 import PreviewOverlay from "utils/PreviewOverlay";
 import accountLabelSx from "utils/accountLabelSx";
 import { KoreanDateInput } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // ✅ 문서종류 고정 목록 — 회원 1명당 이 순서대로 세로 행이 생김
 //    영양사: 영양사 면허증/조리사 면허증/보건증/위생교육/보수교육, 그 외: 면허증/보건증/위생교육
@@ -538,10 +540,9 @@ function AccountMembersFilesTab() {
                 }
               }}
               sx={{
-                "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
+                "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
                   ...accountLabelSx,
-                "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                "& input": { paddingLeft: "8px" },
               }}
             />
           )}

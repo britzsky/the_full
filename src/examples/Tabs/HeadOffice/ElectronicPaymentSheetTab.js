@@ -2466,17 +2466,12 @@ const td2Cell = {
 
 const inputSx = (isMobile) => ({
   "& .MuiInputBase-input": {
-    fontSize: isMobile ? 11 : 12,
     padding: isMobile ? "6px 8px" : "7px 10px",
-  },
-  "& .MuiInputBase-inputMultiline": {
-    fontSize: isMobile ? 11 : 12,
   },
 });
 
 const gridInputSx = (isMobile) => ({
   "& .MuiInputBase-input": {
-    fontSize: isMobile ? 11 : 12,
     padding: isMobile ? "6px 8px" : "6px 10px",
   },
 });

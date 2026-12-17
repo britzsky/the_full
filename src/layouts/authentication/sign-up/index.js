@@ -58,42 +58,15 @@ function SignUp() {
     "& .MuiOutlinedInput-root": {
       height: "40px",
     },
-    "& .MuiSelect-select": {
-      display: "flex",
-      alignItems: "center",
-      paddingTop: "10px",
-      paddingBottom: "10px",
-      fontSize: "0.8rem",
-    },
-    "& .MuiInputLabel-root": {
-      fontSize: "0.7rem",
-    },
   };
 
-  // 🔹 부서/직책 라벨 위치 보정
+  // 🔹 부서/직책 라벨: 위로 떠 있을 때 테두리 위에 흰 배경을 깔아 겹침 방지
   const selectLabelSx = {
-    fontSize: "0.7rem",
-    lineHeight: 1.4,
     overflow: "visible",
-    transform: "translate(14px, 13px) scale(1)",
     "&.MuiInputLabel-shrink": {
-      transform: "translate(14px, -7px) scale(0.75)",
       backgroundColor: "#fff",
       paddingLeft: "4px",
       paddingRight: "4px",
-    },
-  };
-
-  // 🔹 MDInput 라벨 잘림/겹침 방지 스타일
-  const inputSx = {
-    "& .MuiInputLabel-root": {
-      fontSize: "0.7rem",
-      lineHeight: 1.3,
-    },
-    "& .MuiOutlinedInput-input": {
-      paddingTop: "12px",
-      paddingBottom: "12px",
-      fontSize: "0.85rem",
     },
   };
 
@@ -363,10 +336,8 @@ function SignUp() {
                 value={form.user_name}
                 onChange={(e) => handleInputChange("user_name", e.target.value)}
                 fullWidth
-                sx={inputSx}
                 error={!!errors.user_name}
                 helperText={errors.user_name}
-                InputLabelProps={{ style: { fontSize: "0.7rem" } }}
               />
             </MDBox>
 
@@ -377,10 +348,8 @@ function SignUp() {
                 value={form.user_id}
                 onChange={(e) => handleInputChange("user_id", e.target.value)}
                 fullWidth
-                sx={inputSx}
                 error={!!errors.user_id}
                 helperText={errors.user_id}
-                InputLabelProps={{ style: { fontSize: "0.7rem" } }}
               />
             </MDBox>
 
@@ -391,10 +360,8 @@ function SignUp() {
                 value={form.password}
                 onChange={(e) => handleInputChange("password", e.target.value)}
                 fullWidth
-                sx={inputSx}
                 error={!!errors.password}
                 helperText={errors.password}
-                InputLabelProps={{ style: { fontSize: "0.7rem" } }}
               />
             </MDBox>
 
@@ -417,10 +384,8 @@ function SignUp() {
                     type="text"
                     label="입사일자"
                     fullWidth
-                    sx={inputSx}
                     error={!!errors.join_dt}
                     helperText={errors.join_dt}
-                    InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                   />
                 }
               />
@@ -452,10 +417,8 @@ function SignUp() {
                     type="text"
                     label="생년월일"
                     fullWidth
-                    sx={inputSx}
                     error={!!errors.birth_date}
                     helperText={errors.birth_date}
-                    InputLabelProps={{ style: { fontSize: "0.7rem" } }}
                   />
                 }
               />
@@ -603,10 +566,8 @@ function SignUp() {
                 value={form.phone}
                 onChange={(e) => handlePhoneChange(e.target.value)}
                 fullWidth
-                sx={inputSx}
                 error={!!errors.phone}
                 helperText={errors.phone}
-                InputLabelProps={{ style: { fontSize: "0.7rem" } }}
               />
             </MDBox>
 
@@ -617,11 +578,9 @@ function SignUp() {
                 value={form.address}
                 onChange={(e) => handleInputChange("address", e.target.value)}
                 fullWidth
-                sx={inputSx}
                 readOnly
                 error={!!errors.address}
                 helperText={errors.address}
-                InputLabelProps={{ style: { fontSize: "0.7rem" } }}
               />
               <MDButton
                 variant="gradient"
@@ -640,10 +599,8 @@ function SignUp() {
                 value={form.address_detail}
                 onChange={(e) => handleInputChange("address_detail", e.target.value)}
                 fullWidth
-                sx={inputSx}
                 error={!!errors.address_detail}
                 helperText={errors.address_detail}
-                InputLabelProps={{ style: { fontSize: "0.7rem" } }}
               />
             </MDBox>
 
@@ -654,9 +611,7 @@ function SignUp() {
                 value={form.zipcode}
                 onChange={(e) => handleInputChange("zipcode", e.target.value)}
                 fullWidth
-                sx={inputSx}
                 readOnly
-                InputLabelProps={{ style: { fontSize: "0.7rem" } }}
               />
             </MDBox>
 

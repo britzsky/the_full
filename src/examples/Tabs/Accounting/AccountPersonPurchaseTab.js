@@ -30,6 +30,8 @@ import useAccountPersonPurchaseData from "./AccountPersonPurchaseTabData";
 import useAccountingMonthLock from "utils/useAccountingMonthLock";
 import TallyCompareModal from "./TallyCompareModal";
 import { KoreanDateField } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // ========================= 상수/유틸 =========================
 const DEFAULT_CARD_BRAND = "";
@@ -1934,10 +1936,9 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
             justifyContent: isMobile ? "flex-start" : "flex-end",
             alignItems: "stretch",
             gap: 1,
-            // 툴바 버튼·필터 박스 높이 (36px)
+            // 툴바 버튼 최소 높이와 필터 박스 공통 높이
             "& .MuiButton-root": { minHeight: 36, py: 0 },
-            "& .MuiOutlinedInput-root": { height: 36 },
-            "& .MuiSelect-select": { display: "flex", alignItems: "center", py: 0 },
+            "& .MuiOutlinedInput-root": { height: FORM_CONTROL_HEIGHT },
           }}
         >
           {/* 조회 중인 거래처·연월의 집계표 금액과 비교하는 모달 열기 버튼 (툴바 줄 왼쪽 끝) */}
@@ -1982,9 +1983,8 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                   }
                 }}
                 sx={{
-                  "& .MuiInputBase-root": { height: 36, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
-                  "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                  "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                  "& input": { paddingLeft: "8px" },
                 }}
               />
             )}
@@ -2280,7 +2280,6 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                 }
                                 onClick={(ev) => ev.stopPropagation()}
                                 sx={{
-                                  fontSize: 12,
                                   height: 28,
                                   "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                   "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -2365,7 +2364,6 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                 );
                               }}
                               sx={{
-                                fontSize: 12,
                                 height: 28,
                                 "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                 "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -2403,7 +2401,6 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                 handleMasterCellChange(rowIndex, "cash_receipt_type", nextVal);
                               }}
                               sx={{
-                                fontSize: 12,
                                 height: 28,
                                 "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                 "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },
@@ -2444,10 +2441,9 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                 const nextDigits = onlyDigits(e.target.value).slice(0, 16);
                                 handleMasterCellChange(rowIndex, "cardNo", nextDigits);
                               }}
-                              inputProps={{ style: { textAlign: "center", fontSize: 12 } }}
+                              inputProps={{ style: { textAlign: "center" } }}
                               sx={{
-                                "& .MuiInputBase-root": { height: 28, fontSize: 12 },
-                                "& .MuiInputLabel-root": { fontSize: 12 },
+                                "& .MuiInputBase-root": { height: 28 },
                                 "& input": {
                                   padding: "6px 8px",
                                   color: changed ? "red" : "black",
@@ -2481,10 +2477,9 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                               onChange={(e) =>
                                 handleMasterCellChange(rowIndex, "cardBrand", e.target.value)
                               }
-                              inputProps={{ style: { textAlign: "center", fontSize: 12 } }}
+                              inputProps={{ style: { textAlign: "center" } }}
                               sx={{
-                                "& .MuiInputBase-root": { height: 28, fontSize: 12 },
-                                "& .MuiInputLabel-root": { fontSize: 12 },
+                                "& .MuiInputBase-root": { height: 28 },
                                 "& input": {
                                   padding: "6px 8px",
                                   color: changed ? "red" : "black",
@@ -2962,7 +2957,6 @@ function AccountCorporateCardSheet({ active, sharedFilter, onFilterChange }) {
                                   onClick={(ev) => ev.stopPropagation()}
                                   displayEmpty
                                   sx={{
-                                    fontSize: 12,
                                     height: 25,
                                     "& .MuiSelect-select": { color: changed ? "red" : "black" },
                                     "& .MuiSvgIcon-root": { color: changed ? "red" : "black" },

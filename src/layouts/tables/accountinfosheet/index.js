@@ -2716,10 +2716,11 @@ function AccountInfoSheet() {
                     ),
                   }}
                   sx={{
-                    "& .MuiInputBase-root": { height: 32, fontSize: 12 },
-                    "& .MuiInputLabel-root": { fontSize: 12 },
+                    // 상단 머리 줄은 첨부·목록보기·저장 버튼과 같은 32px 조밀한 줄
+                    "& .MuiInputBase-root": { height: 32 },
                     "& input": {
-                      padding: "0 8px",
+                      paddingLeft: "8px",
+                      paddingRight: "8px",
                       color: isDeletedAccount ? "#d32f2f" : "inherit",
                     },
                   }}

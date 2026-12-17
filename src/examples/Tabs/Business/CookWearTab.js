@@ -817,7 +817,6 @@ function CookWearTabStyled() {
             name="type_name"
             value={formData.type_name}
             onChange={(e) => setFormData({ ...formData, type_name: e.target.value })}
-            InputLabelProps={{ style: { fontSize: "0.8rem" } }}
           />
 
           <TextField
@@ -827,7 +826,6 @@ function CookWearTabStyled() {
             name="current_qty"
             value={formData.current_qty}
             onChange={(e) => setFormData({ ...formData, current_qty: e.target.value })}
-            InputLabelProps={{ style: { fontSize: "0.8rem" } }}
           />
 
           <Box mt={3} display="flex" justifyContent="flex-end" gap={1}>

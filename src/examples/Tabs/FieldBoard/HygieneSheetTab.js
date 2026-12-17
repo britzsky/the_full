@@ -27,6 +27,8 @@ import PreviewOverlay from "utils/PreviewOverlay";
 import accountLabelSx from "utils/accountLabelSx";
 import { askUnsavedChanges, setTabLeaveGuard } from "utils/unsavedChangesGuard";
 import useDetailBackGuard from "utils/useDetailBackGuard";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 const monthLabel = (key) => key ? key.replace("-", "년 ") + "월" : "등록일 미기록 · 전체 기간";
 
@@ -739,10 +741,9 @@ function HygieneSheetTab({ onPendingCount }) {
                   }
                 }}
                 sx={{
-                  "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                  "& .MuiInputLabel-root": { fontSize: 12 },
+                  "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
                   ...accountLabelSx,
-                  "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                  "& input": { paddingLeft: "8px" },
                 }}
               />
             )}

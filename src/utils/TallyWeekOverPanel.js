@@ -305,7 +305,6 @@ function TallyWeekOverPanel({ accountId, year, month, budget, dailyUsed, editabl
                   onChange={(e) => handleDraftChange(w.weekNo, "over_reason", e.target.value)}
                   InputProps={{ readOnly: !canEdit }}
                   disabled={!isExample && w.status !== "over"}
-                  sx={{ "& textarea": { fontSize: 12 } }}
                 />
                 <TextField
                   label={isExample ? "개선계획(예시)" : "개선계획"}
@@ -318,7 +317,6 @@ function TallyWeekOverPanel({ accountId, year, month, budget, dailyUsed, editabl
                   onChange={(e) => handleDraftChange(w.weekNo, "fix_plan", e.target.value)}
                   InputProps={{ readOnly: !canEdit }}
                   disabled={!isExample && w.status !== "over"}
-                  sx={{ "& textarea": { fontSize: 12 } }}
                 />
               </Box>
 

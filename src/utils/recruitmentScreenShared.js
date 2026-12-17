@@ -12,6 +12,8 @@ import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
 import FilterAltIcon from "@mui/icons-material/FilterAlt";
 import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 응답에서 목록 배열을 꺼내는 함수 (list·data·배열 형식 지원)
 export const extractRows = (data) => {
@@ -52,24 +54,19 @@ export function useTablePageSize() {
   return { tableRef, pageSize };
 }
 
-// 공고·파출업체 입력칸 기본 높이와 글자 크기
+// 공고·파출업체 입력칸 기본 높이와 배경
 export const fieldSx = {
   "& .MuiInputBase-root": { minHeight: 40, backgroundColor: "#fff" },
-  "& .MuiInputBase-input, & .MuiInputLabel-root": { fontSize: 12 },
 };
-// 목록 상단 검색창 스타일 (높이 35px, 글자 12px)
+// 목록 상단 검색창 스타일 (입력 요소 공통 높이, 글자 크기는 테마 기본)
 export const toolbarSx = {
   pt: 1,
-  // 입력칸 공통 높이(40px)보다 우선하도록 선택자를 한 단계 더 구체적으로 지정
-  "& .MuiFormControl-root .MuiInputBase-root": { height: 35, minHeight: 35, fontSize: 12 },
-  // 입력 글자 세로 가운데 보정
-  "& .MuiInputBase-input": { paddingTop: 0, paddingBottom: "2px" },
-  // 셀렉트에서 고른 값 글자 세로 가운데 보정 (위 여백 2px로 1px 내림, 테마 셀렉트 여백이 !important라 같이 지정)
-  "& .MuiInputBase-root .MuiSelect-select": { paddingTop: "2px !important" },
-  // 빈 칸 라벨 세로 가운데 보정
-  "& .MuiInputLabel-root:not(.MuiInputLabel-shrink)": {
-    transform: "translate(14px, 9px) scale(1)",
+  "& .MuiFormControl-root .MuiInputBase-root": {
+    height: FORM_CONTROL_HEIGHT,
+    minHeight: FORM_CONTROL_HEIGHT,
   },
+  // 같은 줄 작은 버튼도 입력칸과 같은 높이
+  "& .MuiButton-root": { minHeight: FORM_CONTROL_HEIGHT },
 };
 // 카드 남은 높이를 채우고 바깥 스크롤 방지
 export const managementContentSx = {
@@ -853,7 +850,7 @@ export const sheetTableSx = {
     outline: "none",
     boxSizing: "border-box",
     paddingInline: 0,
-    fontSize: 12,
+    fontSize: "13px",
     color: "inherit",
     textAlign: "center",
     // 테마의 transparent 색 이름과 겹치지 않게 투명색을 값으로 지정

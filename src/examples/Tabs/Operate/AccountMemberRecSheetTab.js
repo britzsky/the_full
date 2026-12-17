@@ -37,6 +37,8 @@ import {
   isHeadOfficeDocumentSupportedFile,
 } from "utils/headOfficeDocumentImageUtils";
 import { KoreanDateInput } from "components/KoreanDateInput";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 인사 -> 채용관리 -> 현장 채용현황
 
@@ -1124,7 +1126,7 @@ function AccountMemberRecSheet({ initialStatus = "Y", initialJoinTodayOnly = fal
           },
           "& td[contenteditable]::-webkit-scrollbar": { display: "none" },
           "& select": {
-            fontSize: "12px",
+            fontSize: "13px",
             padding: "4px",
             minWidth: "80px",
             border: "none",
@@ -1134,7 +1136,7 @@ function AccountMemberRecSheet({ initialStatus = "Y", initialJoinTodayOnly = fal
           },
           "& select.edited-cell": { color: "#d32f2f", fontWeight: 500 },
           "& input[type='date']": {
-            fontSize: "12px",
+            fontSize: "13px",
             padding: "4px",
             minWidth: "80px",
             border: "none",
@@ -1479,7 +1481,6 @@ function AccountMemberRecSheet({ initialStatus = "Y", initialJoinTodayOnly = fal
                                   inputProps={{
                                     ...params.inputProps,
                                     style: {
-                                      fontSize: "12px",
                                       padding: 0,
                                       color: isChanged ? "#d32f2f" : "inherit",
                                       fontWeight: isChanged ? 600 : 400,
@@ -1491,7 +1492,6 @@ function AccountMemberRecSheet({ initialStatus = "Y", initialJoinTodayOnly = fal
                                 width: "100%",
                                 "& .MuiInputBase-root": { minHeight: 24 },
                                 "& .MuiAutocomplete-input": {
-                                  fontSize: "12px",
                                   padding: "0px !important",
                                   color: isChanged ? "#d32f2f" : "inherit",
                                   fontWeight: isChanged ? 600 : 400,
@@ -1707,9 +1707,8 @@ function AccountMemberRecSheet({ initialStatus = "Y", initialJoinTodayOnly = fal
                 }
               }}
               sx={{
-                "& .MuiInputBase-root": { height: 35, fontSize: 12 },
-                "& .MuiInputLabel-root": { fontSize: 12 },
-                "& input": { paddingLeft: "8px", paddingTop: 0, paddingBottom: 0, lineHeight: 1 },
+                "& .MuiInputBase-root": { height: FORM_CONTROL_HEIGHT },
+                "& input": { paddingLeft: "8px" },
               }}
             />
           )}

@@ -80,16 +80,9 @@ const cardStyle = { border: `1px solid ${BORDER}`, borderRadius: 8, backgroundCo
 const KIND_COLOR = { menu: ACCENT, plate: "#2a9d6a" };
 const EMPTY_BAR = "#e3e8ed";
 
-// 입력칸 공통 스타일 (높이 40px 고정, 안쪽 위아래 여백을 없애 글자를 상하 가운데 정렬)
+// 입력칸 공통 스타일 (높이 40px 고정, 글자 크기·세로 가운데는 테마가 맞춤)
 const inputBoxSx = {
-  "& .MuiInputBase-root": { height: 40, fontSize: 13, display: "flex", alignItems: "center" },
-  "& .MuiInputBase-input": {
-    height: "100%",
-    paddingTop: "0 !important",
-    paddingBottom: "0 !important",
-    boxSizing: "border-box",
-    lineHeight: 1,
-  },
+  "& .MuiInputBase-root": { height: 40 },
 };
 
 // URL을 지정한 파일명으로 내려받는 함수

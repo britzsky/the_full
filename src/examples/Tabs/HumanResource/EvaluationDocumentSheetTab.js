@@ -904,7 +904,7 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
                               onChange={(e) => onChangeRow(row.id, "goal", normalizePercentValue(e.target.value))}
                               sx={percentInputSx}
                               placeholder="0"
-                              inputProps={{ style: { textAlign: "right", fontSize: 11, padding: "6px 2px 4px 4px" } }}
+                              inputProps={{ style: { textAlign: "right", padding: "6px 2px 4px 4px" } }}
                               InputProps={{ endAdornment: <span style={percentAdornSx}>%</span> }}
                             />
                           </td>
@@ -928,7 +928,7 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
                               onChange={(e) => onChangeRow(row.id, "weight", normalizePercentValue(e.target.value))}
                               sx={percentInputSx}
                               placeholder="0"
-                              inputProps={{ style: { textAlign: "right", fontSize: 11, padding: "6px 2px 4px 4px" } }}
+                              inputProps={{ style: { textAlign: "right", padding: "6px 2px 4px 4px" } }}
                               InputProps={{ endAdornment: <span style={percentAdornSx}>%</span> }}
                             />
                           </td>
@@ -941,7 +941,7 @@ export default function EvaluationDocumentSheetTab({ editData, onEditClear }) {
                               onChange={(e) => onChangeRow(row.id, "performance", normalizePercentValue(e.target.value))}
                               sx={percentInputSx}
                               placeholder="0"
-                              inputProps={{ style: { textAlign: "right", fontSize: 11, padding: "6px 2px 4px 4px" } }}
+                              inputProps={{ style: { textAlign: "right", padding: "6px 2px 4px 4px" } }}
                               InputProps={{ endAdornment: <span style={percentAdornSx}>%</span> }}
                             />
                           </td>
@@ -1247,14 +1247,13 @@ const tdCellTop = {
 };
 
 const inputSx = (isMobile) => ({
-  "& .MuiInputBase-input": { fontSize: isMobile ? 11 : 12, padding: isMobile ? "4px 6px" : "5px 8px" },
+  "& .MuiInputBase-input": { padding: isMobile ? "4px 6px" : "5px 8px" },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "transparent" },
   "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#cfd8e3" },
   "& .Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#1f4e79" },
 });
 
 const textareaSx = {
-  "& .MuiInputBase-inputMultiline": { fontSize: 12 },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "transparent" },
   "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#cfd8e3" },
   "& .Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#1f4e79" },
@@ -1264,7 +1263,6 @@ const textareaSx = {
 const textareaAutoSx = {
   ...textareaSx,
   "& .MuiInputBase-inputMultiline": {
-    fontSize: 12,
     resize: "none",
   },
 };

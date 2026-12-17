@@ -12,6 +12,8 @@ import useBudgetTableData, { formatNumber } from "./data/BudgetTableData";
 import Swal from "sweetalert2";
 import api from "api/api";
 import { sortAccountRows } from "utils/accountSort";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 
@@ -449,12 +451,19 @@ export default function BudgetTableTab() {
                 </Box>
               </Box>
 
-              {/* 🔹 오른쪽: 연 / 월 / 저장 버튼 */}
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              {/* 🔹 오른쪽: 연 / 월 / 저장 버튼 (작은 버튼도 입력칸과 같은 높이) */}
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  "& .MuiButton-root": { minHeight: FORM_CONTROL_HEIGHT },
+                }}
+              >
                 {/* 이익률 제외 금액으로 보기 체크박스(켜면 원가 기준으로 다시 조회) */}
                 <Box
                   component="label"
-                  sx={{ display: "flex", alignItems: "center", gap: 0.5, height: 37, cursor: "pointer" }}
+                  sx={{ display: "flex", alignItems: "center", gap: 0.5, height: FORM_CONTROL_HEIGHT, cursor: "pointer" }}
                 >
                   <Checkbox
                     size="small"

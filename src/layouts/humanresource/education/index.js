@@ -18,6 +18,8 @@ import useEducationData from "./data/EducationData";
 import PreviewOverlay from "utils/PreviewOverlay";
 import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
 import { toHeadOfficeDocumentViewUrl } from "utils/headOfficeDocumentImageUtils";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 import logo from "assets/images/the-full-logo4.png";
 
 // 백엔드가 파일 경로를 상대경로(/uploads/...)로 내려주므로, 앞에 서버 주소를 붙여 실제 접근 URL을 만들 때 사용
@@ -957,17 +959,17 @@ const summaryTableSx = {
   tableLayout: "fixed",
 };
 
-// 필터 바 select/input 스타일 (높이 36px 통일)
+// 필터 바 select/input 스타일 (입력 요소 공통 높이·글자 크기)
 const filterSelectSx = {
   border: "1px solid #cfd8e3",
   borderRadius: 4,
   padding: "0 10px",
-  fontSize: 12,
+  fontSize: 13,
   background: "#fff",
   outline: "none",
   cursor: "pointer",
   minWidth: 140,
-  height: 36,
+  height: FORM_CONTROL_HEIGHT,
   boxSizing: "border-box",
 };
 

@@ -156,11 +156,10 @@ function ContractTemplateEditor({ clauses, info, corType, onCorTypeChange, previ
           size="small"
           value={corType}
           onChange={(e) => handleCorTypeChange(e.target.value)}
-          // 옆 편집·미리보기 스위치와 같은 높이(40px)로 맞추고, 한글이 위로 떠 보이는 만큼 글자를 1px 내림
+          // 옆 편집·미리보기 스위치와 같은 높이(40px)로 맞춤
           sx={{
             minWidth: 190,
             "& .MuiOutlinedInput-root": { height: 40 },
-            "& .MuiInputBase-input": { lineHeight: "1.4375em", pt: "9.5px", pb: "7.5px" },
           }}
           SelectProps={{ native: true }}
         >

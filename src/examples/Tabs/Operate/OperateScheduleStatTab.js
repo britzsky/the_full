@@ -14,6 +14,8 @@ import { Pie } from "react-chartjs-2";
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from "chart.js";
 import dayjs from "dayjs";
 import useOperateSchedulesheetData from "./operateScheduleSheetData";
+// 입력 요소 공통 높이
+import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // 파이 차트에서 사용하는 chart.js 요소 등록
 ChartJS.register(ArcElement, Tooltip, Legend);
@@ -37,7 +39,8 @@ const TYPE_OPTIONS = [
 
 // 통계 화면에서 집계할 대상 유형(행사/위생/관리/이슈)
 const STAT_TYPE_OPTIONS = TYPE_OPTIONS.filter((t) => ["1", "2", "3", "4"].includes(t.value));
-const TOP_FILTER_CONTROL_HEIGHT = 38;
+// 상단 연·월 필터 높이
+const TOP_FILTER_CONTROL_HEIGHT = FORM_CONTROL_HEIGHT;
 const ACCOUNT_COL_WIDTHS = ["35%", "17%", "12%", "12%", "12%", "12%"];
 const MEMBER_PIE_COLORS = [
   "#5e72e4",

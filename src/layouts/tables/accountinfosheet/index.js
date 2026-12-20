@@ -6,6 +6,7 @@ import Modal from "@mui/material/Modal";
 import IconButton from "@mui/material/IconButton";
 import DownloadIcon from "@mui/icons-material/Download";
 import ImageSearchIcon from "@mui/icons-material/ImageSearch";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 
 import DatePicker, { registerLocale } from "react-datepicker";
 import ko from "date-fns/locale/ko";
@@ -82,6 +83,21 @@ const EXTRA_DIET_YEAR_KEYS = [1, 2, 3, 4, 5].flatMap((i) => [
   `extra_diet${i}_name`,
   `extra_diet${i}_price`,
 ]);
+// 식단가와 같은 연도 단위로 저장되는 식수인원(마감기준) 항목
+// (만실 요양원·주간보호, 기초 일반식·경관식, 일반 일반식·경관식, 간식 인원·1일 제공횟수, 직원식 조식·중식·석식)
+const DINER_YEAR_KEYS = [
+  "full_room",
+  "full_room_daycare",
+  "basic",
+  "basic_ceremony",
+  "normal",
+  "ceremony",
+  "eat_snack",
+  "eat_snack_count",
+  "eat_employ",
+  "eat_employ_lunch",
+  "eat_employ_dinner",
+];
 const DIET_YEAR_KEYS = [
   "diet_price",
   "elderly",
@@ -91,6 +107,7 @@ const DIET_YEAR_KEYS = [
   "after_dt",
   "basic_price",
   ...EXTRA_DIET_YEAR_KEYS,
+  ...DINER_YEAR_KEYS,
 ];
 
 // 연도별 식단가 중 숫자 항목 (빈값은 NULL로 저장)
@@ -101,7 +118,11 @@ const DIET_YEAR_NUMERIC_KEYS = [
   "before_diet_price",
   "basic_price",
   ...[1, 2, 3, 4, 5].map((i) => `extra_diet${i}_price`),
+  "eat_snack_count",
 ];
+
+// 연도별 이력에 0으로 저장되면 미입력으로 보는 단가 항목
+const DIET_PRICE_KEYS = ["diet_price", "elderly", "snack", "before_diet_price", "basic_price"];
 
 // 행 데이터에서 연도별 식단가 항목만 뽑는 함수
 function pickDietYearFields(row) {
@@ -181,17 +202,49 @@ const FILE_TYPES = [
   { key: "nutritionist_room_img", label: "영양사실" },
   { key: "chef_lounge_img", label: "휴게실" },
   { key: "meal_service_contract", label: "위탁급식계약서" },
-  { key: "daycare_meal_service_contract", label: "주간보호 위탁급식계약서" },
 ];
 
-// 주간보호 계약서 타입 (별도 버튼 없이 위탁급식계약서 버튼 메뉴에서 선택)
-const DAYCARE_CONTRACT_TYPE = "daycare_meal_service_contract";
+// 위탁급식계약서 팝업의 계약서 구분별 구역 제목 (주간보호 함께 운영 거래처에서만 표시)
+const CONTRACT_SECTION_LABELS = {
+  meal_service_contract: "요양원",
+  daycare_meal_service_contract: "주간보호",
+};
 
-// 주간보호 함께 운영 거래처에서 위탁급식계약서 버튼 클릭 시 보여줄 선택 항목
-const CONTRACT_MENU_ITEMS = [
-  { type: "meal_service_contract", label: "요양원 계약서" },
-  { type: DAYCARE_CONTRACT_TYPE, label: "주간보호 계약서" },
-];
+// 위탁급식계약서 칸 종류 코드 목록
+const CONTRACT_TYPES = ["meal_service_contract", "daycare_meal_service_contract"];
+
+// 저장 파일명 앞에 붙는 "UUID_" 접두어 형식
+const CONTRACT_UUID_PREFIX = /^[0-9a-fA-F-]{36}_/;
+
+// 저장 경로의 마지막 파일명에서 UUID 접두어를 떼고 화면용 이름을 만드는 함수
+const contractNameFromPath = (path) => path.split("/").pop().replace(CONTRACT_UUID_PREFIX, "");
+
+// 계약서 칸 값(JSON 배열 또는 예전 경로 한 개)을 파일 목록으로 바꾸는 함수
+const parseContractFileList = (raw) => {
+  const value = String(raw ?? "").trim();
+  if (!value) return [];
+
+  // JSON 배열이면 path가 있는 항목만 남기고 name, reg_dt 기본값을 채운다.
+  if (value.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter((item) => typeof item?.path === "string" && item.path)
+          .map((item) => ({
+            path: item.path,
+            name: item.name || contractNameFromPath(item.path),
+            reg_dt: item.reg_dt || "",
+          }));
+      }
+    } catch {
+      // 깨진 JSON은 아래에서 경로 한 개로 읽는다.
+    }
+  }
+
+  // 예전 방식: 저장 경로 문자열 한 개를 파일 한 개짜리 목록으로 만든다.
+  return [{ path: value, name: contractNameFromPath(value), reg_dt: "" }];
+};
 
 // 첨부파일 상태값에 파일(선택 파일 또는 저장 경로)이 있는지 확인
 const hasFileValue = (v) =>
@@ -222,17 +275,11 @@ const responsiveTableLayoutSx = {
   },
 };
 
-// 식단가 표(요양원·학교·산업체 공통)의 연도 선택·인상시점 달력 크기 규칙
+// 식단가 표(요양원·학교·산업체 공통)의 인상시점 달력 크기 규칙
 const dietYearTableSx = {
   // 인상시점 달력 입력칸 폭 (날짜 10자리에 맞춘 고정 폭)
   "& td .react-datepicker__input-container .MuiFormControl-root": {
     width: "110px",
-  },
-  // 식단가 연도 선택은 반응형 표 규칙(select 100% 폭)에서 제외하고 내용 크기로 표시
-  "& select.diet-year-select": {
-    width: "auto !important",
-    minWidth: "0 !important",
-    fontSize: "13px !important",
   },
 };
 
@@ -376,12 +423,39 @@ function AccountInfoSheet() {
     kitchen_drawing: null,
     nutritionist_room_img: null,
     chef_lounge_img: null,
-    meal_service_contract: null,
-    daycare_meal_service_contract: null,
   });
 
-  // 위탁급식계약서 요양원·주간보호 관리 팝업의 기준 위치(버튼) 상태
+  // 위탁급식계약서 목록 팝업의 기준 위치(버튼) 상태
   const [contractMenuAnchor, setContractMenuAnchor] = useState(null);
+  // 팝업을 항상 가운데 맞춰 띄울 위탁급식계약서 이름 버튼
+  const contractButtonRef = useRef(null);
+
+  // 계약서 구분별 등록 파일 목록 ({path, name, reg_dt} 배열)
+  const [contractFiles, setContractFiles] = useState({
+    meal_service_contract: [],
+    daycare_meal_service_contract: [],
+  });
+
+  // 위탁급식계약서 다운로드·미리보기 아이콘 활성 여부에 쓰는 두 구분 파일 수 합계
+  const contractTotal = CONTRACT_TYPES.reduce(
+    (sum, type) => sum + (contractFiles[type]?.length || 0),
+    0
+  );
+
+  // 다운로드 아이콘으로 바로 받을 최근 계약서 (요양원 목록 맨 앞, 없으면 주간보호 맨 앞)
+  const latestContractFile =
+    contractFiles.meal_service_contract?.[0] ||
+    contractFiles.daycare_meal_service_contract?.[0] ||
+    null;
+
+  // 주간보호 구역 표시 여부 (주간보호 함께 운영 거래처이거나 주간보호 계약서가 이미 있을 때)
+  const showDaycareContract =
+    hasDaycare || (contractFiles.daycare_meal_service_contract?.length || 0) > 0;
+
+  // 계약서 목록 팝업에 보여줄 구역 순서
+  const contractSectionTypes = showDaycareContract
+    ? ["meal_service_contract", "daycare_meal_service_contract"]
+    : ["meal_service_contract"];
 
   // ✅ "{k=v, k2=v2}" 형태 문자열 파싱
   const parseServerMapString = (s) => {
@@ -548,8 +622,20 @@ function AccountInfoSheet() {
         kind: resolvePreviewKind(it),
       });
     });
+
+    // 위탁급식계약서 파일 목록 (구분 순서대로 뒤에 붙임)
+    CONTRACT_TYPES.forEach((contractType) => {
+      (contractFiles[contractType] || []).forEach((item) => {
+        arr.push({
+          type: `contract|${item.path}`,
+          url: buildFilePreviewUrl(item.path),
+          name: item.name,
+          kind: resolvePreviewKind({ kind: "path", path: item.path, name: item.name }),
+        });
+      });
+    });
     return arr;
-  }, [getItemFromSelected, getSrcOfItem, resolvePreviewKind]);
+  }, [getItemFromSelected, getSrcOfItem, resolvePreviewKind, contractFiles, buildFilePreviewUrl]);
 
   // ✅ unmount 시 blob url cleanup
   useEffect(() => {
@@ -659,34 +745,111 @@ function AccountInfoSheet() {
     document.getElementById(type).click();
   };
 
-  // 위탁급식계약서 버튼/다운로드 클릭 시 요양원·주간보호 관리 팝업을 여는 함수
+  // 위탁급식계약서 버튼·미리보기 아이콘 클릭 시 이름 버튼 아래에 계약서 목록 팝업을 여는 함수
   const openContractMenu = (e) => {
-    setContractMenuAnchor(e.currentTarget);
+    setContractMenuAnchor(contractButtonRef.current || e.currentTarget);
   };
 
+  // 계약서 목록 팝업을 닫는 함수
   const closeContractMenu = () => {
     setContractMenuAnchor(null);
   };
 
-  // 팝업에서 계약서 칸의 파일 선택 창을 여는 함수
-  const handleContractSelect = (type) => {
-    closeContractMenu();
-    handleFileSelect(type);
+  // 서버 응답의 두 구분 계약서 목록으로 화면 목록을 바꾸는 함수
+  const applyContractFiles = (data) => {
+    setContractFiles(
+      Object.fromEntries(
+        CONTRACT_TYPES.map((type) => [type, Array.isArray(data?.[type]) ? data[type] : []])
+      )
+    );
   };
 
-  // 팝업에서 계약서 칸의 미리보기 창을 여는 함수
-  const handleContractPreview = (type) => {
+  // 팝업 [파일 추가] 클릭 시 해당 구분의 파일 선택 창을 여는 함수
+  const handleContractFileSelect = (type) => {
     closeContractMenu();
-    handlePreviewByType(type);
+    document.getElementById(`contract-input-${type}`)?.click();
   };
 
-  // 팝업 각 줄에 보여줄 계약서 등록 상태 문구 (업로드 전 선택 파일 / 저장 파일명 / 미등록)
-  const getContractStatusText = (type) => {
-    const v = selectedFiles[type];
-    if (v instanceof File) return `업로드 대기 · ${v.name}`;
-    if (v?.path) return v.name || String(v.path).split("/").pop();
-    if (typeof v === "string" && v) return v.split("/").pop();
-    return "미등록";
+  // 선택한 계약서 파일들을 바로 업로드하는 함수
+  const handleContractFileChange = (type, e) => {
+    const files = Array.from(e.target.files || []);
+    // 같은 파일 다시 선택 가능하도록 value 초기화
+    e.target.value = "";
+    if (!files.length) return;
+    uploadContractFiles(type, files);
+  };
+
+  // 계약서 파일 여러 개를 해당 구분 목록에 추가 업로드하는 함수
+  const uploadContractFiles = async (type, files) => {
+    if (isDeletedAccount) {
+      showDeletedAccountReadonlyAlert();
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("account_id", activeId || basicInfo.account_id);
+    formData.append("contract_type", type);
+    files.forEach((file) => formData.append("files", file));
+
+    showSwalLoading("업로드 중...");
+
+    try {
+      const res = await api.post("/Account/AccountContractFileUpload", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      applyContractFiles(res?.data);
+      Swal.fire("완료", "계약서 파일 업로드 완료!", "success");
+    } catch (err) {
+      console.error(err);
+      Swal.fire("실패", err?.response?.data?.message || "업로드 실패!", "error");
+    }
+  };
+
+  // 계약서 파일 한 개를 확인 후 삭제하는 함수
+  const deleteContractFile = async (type, item) => {
+    closeContractMenu();
+    if (isDeletedAccount) {
+      showDeletedAccountReadonlyAlert();
+      return;
+    }
+
+    const result = await Swal.fire({
+      title: "삭제 확인",
+      text: "이 계약서 파일을 삭제할까요?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      confirmButtonText: "삭제",
+      cancelButtonText: "취소",
+    });
+    if (!result.isConfirmed) return;
+
+    showSwalLoading("삭제 중...");
+
+    try {
+      const res = await api.delete("/Account/AccountContractFileDelete", {
+        params: {
+          account_id: activeId || basicInfo.account_id,
+          contract_type: type,
+          path: item.path,
+        },
+      });
+      applyContractFiles(res?.data);
+      if (res?.data?.removed === false) {
+        Swal.fire("안내", "이미 삭제된 파일입니다.", "info");
+      } else {
+        Swal.fire("완료", "계약서 파일을 삭제했습니다.", "success");
+      }
+    } catch (err) {
+      console.error(err);
+      Swal.fire("실패", err?.response?.data?.message || "삭제 실패!", "error");
+    }
+  };
+
+  // 계약서 파일 한 개를 미리보기 창으로 여는 함수
+  const handleContractPreview = (item) => {
+    closeContractMenu();
+    handleViewByType(`contract|${item.path}`);
   };
 
   // ✅ 추가: 어떤 타입이 변경되었는지 추적
@@ -787,8 +950,6 @@ function AccountInfoSheet() {
         "kitchen_drawing",
         "nutritionist_room_img",
         "chef_lounge_img",
-        "meal_service_contract",
-        "daycare_meal_service_contract",
       ];
 
       const next = {};
@@ -891,12 +1052,15 @@ function AccountInfoSheet() {
       "kitchen_drawing",
       "nutritionist_room_img",
       "chef_lounge_img",
-      "meal_service_contract",
-      "daycare_meal_service_contract",
     ];
 
     // 서버에서 내려온 row
     const img = (businessImgRows && businessImgRows.length > 0 && businessImgRows[0]) || null;
+
+    // 계약서 두 칸 값을 구분별 파일 목록으로 변환
+    setContractFiles(
+      Object.fromEntries(CONTRACT_TYPES.map((type) => [type, parseContractFileList(img?.[type])]))
+    );
 
     setSelectedFiles((prev) => {
       const updated = { ...prev };
@@ -956,32 +1120,43 @@ function AccountInfoSheet() {
     (key) => String(dietYearRow[key] ?? "") !== String(originalDietYearRow[key] ?? "")
   );
 
-  // 선택 연도의 식단가를 불러오는 함수
-  // 올해는 현재 단가(currentSource: tb_account_info 기준 행), 다른 연도는 연도별 이력의 최신 행(없으면 빈값)
+  // 선택 연도의 식단가·식수인원을 불러오는 함수
+  // 연도별 이력의 최신 행(없으면 빈값)을 쓰고, 올해는 이력이 없거나 비어 있는 항목을
+  // 현재 단가(currentSource: tb_account_info 기준 행)로 채운다 (단가 0은 손익표·예산 프로시저처럼 미입력으로 봄)
+  // 올해 추가 식단가는 식단가 추가 설정 팝업이 현재 단가에만 저장하므로 현재 단가를 그대로 쓴다
   const fetchDietYearPrice = async (year, currentSource) => {
     if (!activeId) return;
     dietYearRequestSeq.current += 1;
     const seq = dietYearRequestSeq.current;
-    let source = {};
+    const isCurrent = Number(year) === currentYear;
+    let history = {};
     let failed = false;
-    if (Number(year) === currentYear) {
-      source = currentSource || {};
-    } else {
-      try {
-        const res = await api.get("/Account/AccountDietPriceYearList", {
-          params: { account_id: activeId, price_year: year },
-        });
-        source = res.data?.[0] || {};
-      } catch (e) {
-        console.error("연도별 식단가 조회 실패:", e);
-        failed = true;
-      }
+    try {
+      const res = await api.get("/Account/AccountDietPriceYearList", {
+        params: { account_id: activeId, price_year: year },
+      });
+      history = res.data?.[0] || {};
+    } catch (e) {
+      console.error("연도별 식단가 조회 실패:", e);
+      failed = true;
     }
     if (seq !== dietYearRequestSeq.current) return;
+
+    let source = history;
+    if (isCurrent) {
+      source = { ...(currentSource || {}) };
+      DIET_YEAR_KEYS.forEach((key) => {
+        if (EXTRA_DIET_YEAR_KEYS.includes(key)) return;
+        const v = history[key];
+        const isEmptyPrice = DIET_PRICE_KEYS.includes(key) && Number(v) === 0;
+        if (v !== null && v !== undefined && !isEmptyPrice) source[key] = v;
+      });
+    }
     const row = pickDietYearFields(source);
     setDietYearRow(row);
     setOriginalDietYearRow(row);
-    setDietYearLoadFailed(failed);
+    // 올해는 조회에 실패해도 현재 단가로 표시·저장할 수 있으므로 실패로 보지 않음
+    setDietYearLoadFailed(!isCurrent && failed);
   };
 
   // 거래처(요양원/주간보호 탭 포함) 데이터가 새로 조회되면 올해 식단가로 다시 맞춘다
@@ -995,7 +1170,7 @@ function AccountInfoSheet() {
     if (isDietYearDirty) {
       const result = await Swal.fire({
         title: "연도 변경",
-        text: "저장하지 않은 식단가 수정이 있습니다. 연도를 바꿀까요?",
+        text: "저장하지 않은 식단가·식수인원 수정이 있습니다. 연도를 바꿀까요?",
         icon: "warning",
         showCancelButton: true,
         confirmButtonColor: "#d33",
@@ -1035,6 +1210,14 @@ function AccountInfoSheet() {
         </option>
       ))}
     </select>
+  );
+
+  // 식단가·식수인원 표 위에 놓는 적용 연도 라벨과 선택 박스 (선택 연도가 식단가와 식수인원에 함께 적용됨)
+  const renderDietYearLabel = () => (
+    <MDBox sx={{ display: "flex", alignItems: "center", mr: 1 }}>
+      <span style={{ fontSize: "13px", fontWeight: 600, whiteSpace: "nowrap" }}>[식단가, 식수인원] 적용 연도 :</span>
+      {renderDietYearSelect()}
+    </MDBox>
   );
 
   // 식단가 표 인상시점 입력 (달력 선택 + YYYY-MM-DD 직접입력, 선택 연도 값에 반영)
@@ -1115,8 +1298,10 @@ function AccountInfoSheet() {
 
   const isType1 = Number(formData.account_type) === 1;
 
-  // 간식 1일 제공횟수: priceData 첫 번째 행 기준 (type1 전용, 그 외에는 1로 고정)
-  const snackFreq = isType1 ? Number(priceData[0]?.eat_snack_count) || 0 : 1;
+  // 간식 1일 제공횟수: 간식시간 열 개수를 정하는 값 (type1 전용, 그 외에는 1로 고정)
+  // 올해를 보고 있으면 수정 중인 올해 값, 다른 연도를 보고 있으면 현재값(priceData 첫 번째 행) 기준
+  const currentSnackSource = dietYear === currentYear ? dietYearRow : priceData[0];
+  const snackFreq = isType1 ? Number(currentSnackSource?.eat_snack_count) || 0 : 1;
 
   // 🔹 학교 / 산업체 여부 (문자/숫자 둘 다 대응)
   const isSchoolOrIndustry =
@@ -1438,21 +1623,11 @@ function AccountInfoSheet() {
           <thead>
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
-                {hg.headers.map((header) => {
-                  // 연도별 식단가를 쓰는 거래처(학교·산업체)의 "식단가" 그룹 제목 옆에는 적용 연도 선택을 표시
-                  const isDietGroupHeader =
-                    usesDietYear &&
-                    tableType === "price" &&
-                    !header.isPlaceholder &&
-                    header.column.columns.length > 0 &&
-                    header.column.columnDef.header === "식단가";
-                  return (
-                    <th key={header.id} colSpan={header.colSpan}>
-                      {flexRender(header.column.columnDef.header, header.getContext())}
-                      {isDietGroupHeader && <> {renderDietYearSelect()}</>}
-                    </th>
-                  );
-                })}
+                {hg.headers.map((header) => (
+                  <th key={header.id} colSpan={header.colSpan}>
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                  </th>
+                ))}
               </tr>
             ))}
           </thead>
@@ -1718,7 +1893,7 @@ function AccountInfoSheet() {
         val = val === "" ? null : Number(val.replace(/,/g, ""));
         e.currentTarget.innerText = val != null ? formatNumber(val) : "";
       }
-      // 연도별 식단가 항목은 선택 연도 값에, 나머지(추가 식단가·식수인원)는 기존 priceData에 반영
+      // 연도별 항목(식단가·식수인원)은 선택 연도 값에, 나머지(추가 식단가 등)는 기존 priceData에 반영
       if (DIET_YEAR_KEYS.includes(key)) {
         setDietYearRow((prev) => ({ ...prev, [key]: val }));
         return;
@@ -1747,8 +1922,7 @@ function AccountInfoSheet() {
           <thead>
             {/* 그룹 헤더 */}
             <tr>
-              {/* 식단가 제목 및 적용 연도 선택 영역 */}
-              <th colSpan={dietCols.length}>식단가 {renderDietYearSelect()}</th>
+              <th colSpan={dietCols.length}>식단가</th>
               <th colSpan={waterColSpan}>식수인원</th>
             </tr>
             {/* 식단가 컬럼명 및 식수인원 그룹명 */}
@@ -1813,14 +1987,19 @@ function AccountInfoSheet() {
                   })}
                   {waterGroups.flatMap((wg) =>
                     wg.subs.map((sub) => {
-                      const val = row[sub.key] ?? "";
+                      // 식수인원도 선택 연도 값으로 표시하고 변경 여부도 그 원본과 비교
+                      const isYearKey = rowIndex === 0 && DIET_YEAR_KEYS.includes(sub.key);
+                      const val = (isYearKey ? dietYearRow[sub.key] : row[sub.key]) ?? "";
+                      const isChanged = isYearKey
+                        ? normalizeVal(val) !== normalizeVal(originalDietYearRow[sub.key])
+                        : isChangedKey(sub.key);
                       return (
                         <td
-                          key={sub.key}
+                          key={isYearKey ? `${sub.key}-${dietYear}` : sub.key}
                           contentEditable={!isDeletedAccount}
                           suppressContentEditableWarning
                           style={{
-                            color: isChangedKey(sub.key) ? "red" : "black",
+                            color: isChanged ? "red" : "black",
                             backgroundColor: isDeletedAccount ? "#f8f8f8" : "transparent",
                           }}
                           onBlur={(e) => handleCellBlur(e, rowIndex, sub.key, !!sub.isNumericOnly)}
@@ -2147,9 +2326,9 @@ function AccountInfoSheet() {
       return;
     }
 
-    // type1: 간식 1일 제공횟수가 4 이상이면 저장 차단
+    // type1: 선택 연도의 간식 1일 제공횟수가 4 이상이면 저장 차단
     if (isType1) {
-      const snackCount = Number(priceData[0]?.eat_snack_count) || 0;
+      const snackCount = Number(dietYearRow.eat_snack_count) || 0;
       if (snackCount >= 4) {
         Swal.fire({
           title: "입력 오류",
@@ -2416,32 +2595,16 @@ function AccountInfoSheet() {
           }}
         >
           {FILE_TYPES.map(({ key: type, label }) => {
-            // 주간보호 계약서는 버튼 없이 파일 입력만 두고, 위탁급식계약서 메뉴에서 선택한다
-            if (type === DAYCARE_CONTRACT_TYPE) {
-              return (
-                <input
-                  key={type}
-                  type="file"
-                  id={type}
-                  style={{ display: "none" }}
-                  disabled={isDeletedAccount}
-                  onChange={(e) => handleFileChange(type, e)}
-                />
-              );
-            }
-
-            // 주간보호 함께 운영 거래처의 위탁급식계약서 (요양원·주간보호 2장 묶음)
-            const isContractGroup = hasDaycare && type === "meal_service_contract";
-            const contractCount = isContractGroup
-              ? CONTRACT_MENU_ITEMS.filter((x) => hasFileValue(selectedFiles[x.type])).length
-              : 0;
+            // 위탁급식계약서 버튼 (클릭 시 계약서 목록 팝업)
+            const isContractGroup = type === "meal_service_contract";
             const hasPreview = isContractGroup
-              ? contractCount > 0
+              ? contractTotal > 0
               : hasFileValue(selectedFiles[type]);
 
             return (
               <Box key={type} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                 <MDButton
+                  ref={isContractGroup ? contractButtonRef : undefined}
                   variant="gradient"
                   color="success"
                   size="small"
@@ -2454,7 +2617,7 @@ function AccountInfoSheet() {
                     lineHeight: 1,
                   }}
                 >
-                  {isContractGroup ? `${label} ${contractCount}/2` : label}
+                  {label}
                 </MDButton>
 
                 <Box
@@ -2472,7 +2635,15 @@ function AccountInfoSheet() {
                     mt: 0.06,
                   }}
                 >
-                  <Tooltip title={hasPreview ? "다운로드" : "다운로드 불가"}>
+                  <Tooltip
+                    title={
+                      hasPreview
+                        ? isContractGroup
+                          ? "최근 계약서 다운로드"
+                          : "다운로드"
+                        : "다운로드 불가"
+                    }
+                  >
                     <span>
                       <IconButton
                         size="small"
@@ -2482,8 +2653,14 @@ function AccountInfoSheet() {
                             ? { ...fileIconSx, mt: -0.25 }
                             : { color: "#bdbdbd", mt: -0.25 }
                         }
-                        onClick={(e) =>
-                          isContractGroup ? openContractMenu(e) : handleDownloadByType(type)
+                        onClick={() =>
+                          isContractGroup
+                            ? handleDownloadAny({
+                                kind: "path",
+                                path: latestContractFile?.path,
+                                name: latestContractFile?.name,
+                              })
+                            : handleDownloadByType(type)
                         }
                       >
                         <DownloadIcon fontSize="small" />
@@ -2501,12 +2678,8 @@ function AccountInfoSheet() {
                             ? { ...fileIconSx, mt: -0.25 }
                             : { color: "#bdbdbd", mt: -0.25 }
                         }
-                        onClick={() =>
-                          handlePreviewByType(
-                            isContractGroup && !hasFileValue(selectedFiles[type])
-                              ? DAYCARE_CONTRACT_TYPE
-                              : type
-                          )
+                        onClick={(e) =>
+                          isContractGroup ? openContractMenu(e) : handlePreviewByType(type)
                         }
                       >
                         <ImageSearchIcon fontSize="small" />
@@ -2515,87 +2688,172 @@ function AccountInfoSheet() {
                   </Tooltip>
                 </Box>
 
-                <input
-                  type="file"
-                  id={type}
-                  style={{ display: "none" }}
-                  disabled={isDeletedAccount}
-                  onChange={(e) => handleFileChange(type, e)}
-                />
+                {isContractGroup ? (
+                  // 계약서 구분별 숨긴 파일 입력 (여러 파일 선택, 팝업이 닫혀도 남도록 팝업 밖에 둠)
+                  CONTRACT_TYPES.map((contractType) => (
+                    <input
+                      key={contractType}
+                      type="file"
+                      multiple
+                      id={`contract-input-${contractType}`}
+                      style={{ display: "none" }}
+                      disabled={isDeletedAccount}
+                      onChange={(e) => handleContractFileChange(contractType, e)}
+                    />
+                  ))
+                ) : (
+                  <input
+                    type="file"
+                    id={type}
+                    style={{ display: "none" }}
+                    disabled={isDeletedAccount}
+                    onChange={(e) => handleFileChange(type, e)}
+                  />
+                )}
               </Box>
             );
           })}
 
-          {/* 위탁급식계약서 요양원·주간보호 관리 팝업 (줄마다 상태·선택·다운로드·미리보기) */}
+          {/* 위탁급식계약서 목록 팝업 (구분별 파일 추가·다운로드·미리보기·삭제) */}
           <Menu
             anchorEl={contractMenuAnchor}
             open={Boolean(contractMenuAnchor)}
             onClose={closeContractMenu}
+            anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+            transformOrigin={{ vertical: "top", horizontal: "center" }}
+            MenuListProps={{ sx: { py: 0 } }}
           >
-            {CONTRACT_MENU_ITEMS.map(({ type, label }) => {
-              const has = hasFileValue(selectedFiles[type]);
-              const isPending = selectedFiles[type] instanceof File;
-              return (
-                // 계약서 한 칸의 상태와 버튼 줄
-                <Box
-                  key={type}
-                  sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.5, py: 0.5 }}
-                >
-                  <Box sx={{ width: 96, fontSize: 13, fontWeight: 600 }}>{label}</Box>
+            {/* 계약서 목록 표 영역 (화면의 다른 표와 같은 테두리·머리줄 형식) */}
+            <Box
+              sx={{
+                p: 1.5,
+                display: "flex",
+                flexDirection: "column",
+                gap: 1.5,
+                "& table": { borderCollapse: "collapse", width: 480, tableLayout: "fixed" },
+                "& th, & td": {
+                  border: "1px solid #686D76",
+                  textAlign: "center",
+                  padding: "3px",
+                  fontSize: "13px",
+                  whiteSpace: "nowrap",
+                },
+                "& th": { backgroundColor: "#f0f0f0", fontWeight: 600 },
+              }}
+            >
+              {contractSectionTypes.map((contractType) => {
+                const list = contractFiles[contractType] || [];
+                // 주간보호 구역이 있으면 구분명을, 없으면 계약서 이름을 제목으로 씀
+                const sectionTitle = showDaycareContract
+                  ? `${CONTRACT_SECTION_LABELS[contractType]} 계약서`
+                  : "위탁급식계약서";
+                return (
+                  // 위탁급식계약서 구역별 파일 목록
+                  <Box key={contractType}>
+                    {/* 구역 제목과 파일 추가 버튼 줄 */}
+                    <Box sx={{ display: "flex", alignItems: "center", mb: 0.75 }}>
+                      <MDTypography sx={{ fontSize: "13px", fontWeight: "bold" }}>
+                        {sectionTitle}
+                      </MDTypography>
+                      <MDButton
+                        variant="gradient"
+                        color="success"
+                        size="small"
+                        onClick={() => handleContractFileSelect(contractType)}
+                        sx={{
+                          ml: "auto",
+                          minWidth: 72,
+                          height: 28,
+                          px: 1,
+                          fontSize: 12,
+                          lineHeight: 1,
+                        }}
+                      >
+                        파일 추가
+                      </MDButton>
+                    </Box>
 
-                  {/* 등록 파일명 또는 업로드 대기/미등록 상태 */}
-                  <Box
-                    sx={{
-                      width: 180,
-                      fontSize: 12,
-                      color: isPending ? "#e65100" : has ? "#333" : "#9e9e9e",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                    title={getContractStatusText(type)}
-                  >
-                    {getContractStatusText(type)}
+                    <table>
+                      <colgroup>
+                        <col style={{ width: 96 }} />
+                        <col />
+                        <col style={{ width: 104 }} />
+                      </colgroup>
+                      <thead>
+                        <tr>
+                          <th>등록일</th>
+                          <th>파일명</th>
+                          <th>관리</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {list.length === 0 ? (
+                          // 등록 파일이 없을 때 안내 줄
+                          <tr>
+                            <td colSpan={3} style={{ color: "#9e9e9e", padding: "8px 3px" }}>
+                              등록된 계약서가 없습니다.
+                            </td>
+                          </tr>
+                        ) : (
+                          list.map((item) => (
+                            // 계약서 파일 한 개의 등록일·파일명·관리 버튼 줄
+                            <tr key={item.path}>
+                              <td>{item.reg_dt || "-"}</td>
+                              <td
+                                title={item.name}
+                                style={{
+                                  textAlign: "left",
+                                  padding: "3px 6px",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                }}
+                              >
+                                {item.name}
+                              </td>
+                              <td>
+                                <Tooltip title="다운로드">
+                                  <IconButton
+                                    size="small"
+                                    sx={{ ...fileIconSx, p: "2px" }}
+                                    onClick={() =>
+                                      handleDownloadAny({
+                                        kind: "path",
+                                        path: item.path,
+                                        name: item.name,
+                                      })
+                                    }
+                                  >
+                                    <DownloadIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                                <Tooltip title="미리보기(창)">
+                                  <IconButton
+                                    size="small"
+                                    sx={{ ...fileIconSx, p: "2px", mx: 0.5 }}
+                                    onClick={() => handleContractPreview(item)}
+                                  >
+                                    <ImageSearchIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                                <Tooltip title="삭제">
+                                  <IconButton
+                                    size="small"
+                                    sx={{ color: "#d32f2f", p: "2px" }}
+                                    onClick={() => deleteContractFile(contractType, item)}
+                                  >
+                                    <DeleteOutlineIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
                   </Box>
-
-                  <MDButton
-                    variant="gradient"
-                    color="success"
-                    size="small"
-                    onClick={() => handleContractSelect(type)}
-                    sx={{ minWidth: 64, height: 28, px: 1, fontSize: 12, lineHeight: 1 }}
-                  >
-                    {has ? "재업로드" : "업로드"}
-                  </MDButton>
-
-                  <Tooltip title={has ? "다운로드" : "다운로드 불가"}>
-                    <span>
-                      <IconButton
-                        size="small"
-                        disabled={!has}
-                        sx={has ? fileIconSx : { color: "#bdbdbd" }}
-                        onClick={() => handleDownloadByType(type)}
-                      >
-                        <DownloadIcon fontSize="small" />
-                      </IconButton>
-                    </span>
-                  </Tooltip>
-
-                  <Tooltip title={has ? "미리보기(창)" : "미리보기 불가"}>
-                    <span>
-                      <IconButton
-                        size="small"
-                        disabled={!has}
-                        sx={has ? fileIconSx : { color: "#bdbdbd" }}
-                        onClick={() => handleContractPreview(type)}
-                      >
-                        <ImageSearchIcon fontSize="small" />
-                      </IconButton>
-                    </span>
-                  </Tooltip>
-                </Box>
-              );
-            })}
+                );
+              })}
+            </Box>
           </Menu>
 
           <MDButton
@@ -2629,7 +2887,7 @@ function AccountInfoSheet() {
           {(accountList || []).length > 0 && (
             <Autocomplete
               size="small"
-              sx={{ minWidth: 220 }}
+              sx={{ minWidth: 220, mt: "2px" }}
               options={accountList || []}
               value={selectedAccountOption}
               onChange={(_, newValue) => {
@@ -3515,6 +3773,8 @@ function AccountInfoSheet() {
                 <Tab label="식수관리" />
                 <Tab label="운영관리" />
               </Tabs>
+              {/* 식단가·식수인원 적용 연도 선택 영역 (탭 오른쪽) */}
+              {usesDietYear && <MDBox sx={{ ml: 2 }}>{renderDietYearLabel()}</MDBox>}
             </MDBox>
 
             {/* 식수관리: 식단가+식수인원 / 경비 / 배식방법 */}
@@ -3537,6 +3797,8 @@ function AccountInfoSheet() {
               <MDBox
                 sx={{ display: "flex", justifyContent: "flex-start", alignItems: "center", mb: 1 }}
               >
+                {/* 식단가·식수인원 적용 연도 선택 영역 */}
+                {usesDietYear && renderDietYearLabel()}
                 {isExtraDietEnabled && (
                   <MDButton
                     variant="outlined"

@@ -2887,7 +2887,7 @@ function AccountInfoSheet() {
           {(accountList || []).length > 0 && (
             <Autocomplete
               size="small"
-              sx={{ minWidth: 220, mt: "2px" }}
+              sx={{ minWidth: 220, mt: "4px" }}
               options={accountList || []}
               value={selectedAccountOption}
               onChange={(_, newValue) => {

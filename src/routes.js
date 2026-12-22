@@ -452,7 +452,6 @@ const routes = [
         allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
         accessMode: "AND",
         allowUserIds: [
-          "db1", // 송다빈 매니저
           "si1", // 김세인 매니저
         ],
       },
@@ -495,9 +494,6 @@ const routes = [
         component: <ContractManager />,
         allowedDepartments: [0, 3, 6, 9], // 🔹 부서권한 (현장관리와 동일)
         allowedPositions: [0, 1, 2, 3, 4], // 🔹 직책권한
-        allowUserIds: [
-          "db1", // 송다빈 매니저
-        ],
         accessMode: "AND",
       },
       // {

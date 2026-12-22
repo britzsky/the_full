@@ -34,6 +34,17 @@ import bgImage2 from "assets/images/thefull-Photoroom.png";
 // ✅ 저장 API (백엔드에 맞게 변경)
 const SAVE_API = "/User/UserUpdate"; // 필요 시 "/User/UserRgt" 등으로 변경
 
+// 직책 코드별 서열 (작을수록 높음): 대표 > 실장 > 팀장 > 파트장 > 매니저
+const POSITION_RANK = { 0: 0, 4: 1, 1: 2, 2: 3, 3: 4 };
+
+// 본사 직원이 고를 수 있는 직책 목록
+const POSITION_OPTIONS = [
+  { value: "4", label: "실장" },
+  { value: "1", label: "팀장" },
+  { value: "2", label: "파트장" },
+  { value: "3", label: "매니저" },
+];
+
 function UserProfileModal({ open, onClose }) {
   const theme = useTheme();
   const isMdDown = useMediaQuery(theme.breakpoints.down("md"));
@@ -56,6 +67,8 @@ function UserProfileModal({ open, onClose }) {
     birth_date: "",
   });
 
+  // DB에 저장된 본인 직책 (직책 선택 범위의 기준)
+  const [savedPosition, setSavedPosition] = useState("");
   const [errors, setErrors] = useState({});
   const [openPostcode, setOpenPostcode] = useState(false);
   const [accountList, setAccountList] = useState([]);
@@ -113,58 +126,6 @@ function UserProfileModal({ open, onClose }) {
       setAccountList([]);
     }
   }, []);
-
-  const handleUserTypeChange = (code) => {
-    if (code === "1") {
-      setForm((prev) => ({
-        ...prev,
-        user_type: code,
-        util_member_type: "",
-        department: "0",
-        position: "0",
-        account_id: "",
-      }));
-    } else if (code === "2") {
-      setForm((prev) => ({
-        ...prev,
-        user_type: code,
-        util_member_type: "",
-        department: prev.department ?? "",
-        position: prev.position ?? "",
-        account_id: "",
-      }));
-    } else if (code === "3") {
-      setForm((prev) => ({
-        ...prev,
-        user_type: code,
-        util_member_type: "",
-        department: "7",
-        position: "8",
-        account_id: prev.account_id ?? "",
-      }));
-      fetchAccountList();
-    } else if (code === "4") {
-      setForm((prev) => ({
-        ...prev,
-        user_type: code,
-        util_member_type: "",
-        department: "7", // 통합/유틸은 현장(7) 고정
-        position: "8",   // 통합/유틸도 영양사(8) 고정
-        account_id: "",
-      }));
-    } else {
-      setForm((prev) => ({ ...prev, user_type: code }));
-    }
-
-    setErrors((prev) => ({
-      ...prev,
-      user_type: "",
-      util_member_type: "",
-      department: "",
-      position: "",
-      account_id: "",
-    }));
-  };
 
   const handleJoinDateChange = (date) => {
     if (!date) return handleInputChange("join_dt", "");
@@ -240,6 +201,7 @@ function UserProfileModal({ open, onClose }) {
         };
 
         setForm(next);
+        setSavedPosition(next.position);
 
         if (String(next.user_type) === "3") {
           await fetchAccountList();
@@ -364,6 +326,7 @@ function UserProfileModal({ open, onClose }) {
         const re = await api.get("/User/SelectUserInfo", { params: { user_id } });
         const row = Array.isArray(re.data) ? re.data[0] : re.data;
         if (row) {
+          setSavedPosition(row.position != null ? String(row.position) : "");
           setForm((prev) => ({
             ...prev,
             user_name: row.user_name ?? prev.user_name,
@@ -409,7 +372,7 @@ function UserProfileModal({ open, onClose }) {
             <MDBox pt={1} pb={1} px={isMdDown ? 1.5 : 3} textAlign="center">
               <img src={bgImage2} alt="logo" style={{ maxWidth: isMdDown ? 120 : 150 }} />
 
-              <MDBox component="form" role="form" mt={1} sx={{ overflowX: "hidden" }}>
+              <MDBox component="form" role="form" pt={1} sx={{ overflowX: "hidden" }}>
                 <MDBox mb={2}>
                   <MDInput
                     type="text"
@@ -504,7 +467,7 @@ function UserProfileModal({ open, onClose }) {
                   />
                 </MDBox>
 
-                {/* 사용자타입 */}
+                {/* 사용자타입 (보기 전용, 변경은 사용자 관리 화면에서 처리) */}
                 <MDBox mb={2}>
                   <MDBox
                     sx={{
@@ -517,7 +480,7 @@ function UserProfileModal({ open, onClose }) {
                   >
                     {USER_TYPE_OPTIONS.map((opt) => (
                       <MDBox key={opt.code} display="flex" alignItems="center" sx={{ minWidth: isMdDown ? "45%" : "auto" }}>
-                        <Checkbox checked={form.user_type === opt.code} onChange={() => handleUserTypeChange(opt.code)} />
+                        <Checkbox checked={form.user_type === opt.code} disabled />
                         <MDTypography variant="body2" sx={{ fontSize: "0.75rem" }}>
                           {opt.labelKo}
                         </MDTypography>
@@ -531,7 +494,7 @@ function UserProfileModal({ open, onClose }) {
                   )}
                 </MDBox>
 
-                {/* 본사일 때 부서/직책 */}
+                {/* 본사일 때 부서(보기 전용)/직책(본인 직책 이하만 선택) */}
                 {form.user_type === "2" && (
                   <MDBox
                     mb={2}
@@ -543,7 +506,7 @@ function UserProfileModal({ open, onClose }) {
                   >
                     <FormControl fullWidth error={!!errors.department} sx={{ flex: 1, ...selectSx }}>
                       <InputLabel sx={selectLabelSx}>부서</InputLabel>
-                      <Select label="부서" value={form.department} onChange={(e) => handleInputChange("department", e.target.value)}>
+                      <Select label="부서" value={form.department} disabled>
                         {/* <MenuItem value="0">대표</MenuItem> */}
                         <MenuItem value="2">회계팀</MenuItem>
                         <MenuItem value="3">인사팀</MenuItem>
@@ -566,10 +529,13 @@ function UserProfileModal({ open, onClose }) {
                       <InputLabel sx={selectLabelSx}>직책</InputLabel>
                       <Select label="직책" value={form.position} onChange={(e) => handleInputChange("position", e.target.value)}>
                         {/* <MenuItem value="0">대표</MenuItem> */}
-                        <MenuItem value="4">실장</MenuItem>
-                        <MenuItem value="1">팀장</MenuItem>
-                        <MenuItem value="2">파트장</MenuItem>
-                        <MenuItem value="3">매니저</MenuItem>
+                        {POSITION_OPTIONS.filter(
+                          (opt) => POSITION_RANK[opt.value] >= (POSITION_RANK[savedPosition] ?? 4)
+                        ).map((opt) => (
+                          <MenuItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </MenuItem>
+                        ))}
                         {/* <MenuItem value="2">부장</MenuItem>
                         <MenuItem value="3">차장</MenuItem>
                         <MenuItem value="4">과장</MenuItem>

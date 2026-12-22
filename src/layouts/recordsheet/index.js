@@ -923,9 +923,9 @@ function RecordSheet() {
   // ✅ 파출이력 조회 버튼 전체 노출
   const canViewDispatchHistory = true;
 
-  // ✅ "유틸 출근부" 버튼 노출 권한: department 6, 또는 user_id가 si1/db1/yj1인 경우만
+  // ✅ "유틸 출근부" 버튼 노출 권한: department 6, 또는 user_id가 si1/yj1인 경우만
   const loginUserId = safeTrim(localStorage.getItem("user_id"), "");
-  const canUseUtilRecord = loginDepartmentCode === "6" || ["si1", "db1", "yj1"].includes(loginUserId);
+  const canUseUtilRecord = loginDepartmentCode === "6" || ["si1", "yj1"].includes(loginUserId);
   // ✅ "통합 출근부" 버튼 노출 권한: department 6, 또는 user_id가 iy1인 경우만
   const canUseIntegrationRecord = loginDepartmentCode === "6" || loginUserId === "iy1";
 

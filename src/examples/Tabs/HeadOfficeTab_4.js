@@ -62,7 +62,7 @@ function HeadOfficeTab_4() {
       allowedDepartments: [0, 6],
       allowedPositions: [0, 1, 4],
       accessMode: "OR",
-      allowUserIds: ["db1", "si1"],
+      allowUserIds: ["si1"],
     },
     {
       key: "erpSurvey",

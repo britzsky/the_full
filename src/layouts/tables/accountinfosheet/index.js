@@ -336,6 +336,9 @@ function AccountInfoSheet() {
   const activeId =
     hasDaycare && daycareTab === 1 ? String(selectedAccountOption.daycare_id) : selectedAccountId;
 
+  // 삭제업장 수정 차단 막(zIndex 20) 위로 올려 조회용 요소(적용 연도·탭)는 누를 수 있게 하는 스타일
+  const deletedAccountViewableSx = isDeletedAccount ? { position: "relative", zIndex: 21 } : {};
+
   const showDeletedAccountReadonlyAlert = useCallback(() => {
     if (Swal.isVisible()) return;
     Swal.fire("안내", "삭제업장은 수정할 수 없습니다.", "info");
@@ -767,6 +770,10 @@ function AccountInfoSheet() {
   // 팝업 [파일 추가] 클릭 시 해당 구분의 파일 선택 창을 여는 함수
   const handleContractFileSelect = (type) => {
     closeContractMenu();
+    if (isDeletedAccount) {
+      showDeletedAccountReadonlyAlert();
+      return;
+    }
     document.getElementById(`contract-input-${type}`)?.click();
   };
 
@@ -1214,7 +1221,7 @@ function AccountInfoSheet() {
 
   // 식단가·식수인원 표 위에 놓는 적용 연도 라벨과 선택 박스 (선택 연도가 식단가와 식수인원에 함께 적용됨)
   const renderDietYearLabel = () => (
-    <MDBox sx={{ display: "flex", alignItems: "center", mr: 1 }}>
+    <MDBox sx={{ display: "flex", alignItems: "center", mr: 1, ...deletedAccountViewableSx }}>
       <span style={{ fontSize: "13px", fontWeight: 600, whiteSpace: "nowrap" }}>[식단가, 식수인원] 적용 연도 :</span>
       {renderDietYearSelect()}
     </MDBox>
@@ -1742,7 +1749,11 @@ function AccountInfoSheet() {
                           style={{
                             width: colKey === "food_process_type" ? "170px" : "100%",
                             minWidth: colKey === "food_process_type" ? "170px" : undefined,
-                            color: String(currentValue) === String(originalValue) ? "black" : "red",
+                            // 빈 값은 화면에 '해당없음'(0)으로 보이므로 0으로 보고 비교
+                            color:
+                              Number(currentValue || 0) === Number(originalValue || 0)
+                                ? "black"
+                                : "red",
                             backgroundColor: isDeletedAccount ? "#f2f2f2" : undefined,
                           }}
                           onChange={(e) => {
@@ -2230,7 +2241,9 @@ function AccountInfoSheet() {
                             disabled={isDeletedAccount}
                             style={{
                               width: "100%",
-                              color: isChangedKey(col.typeKey) ? "red" : "black",
+                              // 빈 값은 '해당없음'(0)으로 보이므로 0으로 보고 비교
+                              color:
+                                typeVal !== Number(origRow[col.typeKey] ?? 0) ? "red" : "black",
                               backgroundColor: isDeletedAccount ? "#f2f2f2" : "transparent",
                               fontSize: "13px",
                             }}
@@ -2583,15 +2596,12 @@ function AccountInfoSheet() {
 
         {/* 첨부파일 업로드 및 미리보기 영역 */}
         <MDBox
-          onMouseDownCapture={isDeletedAccount ? handleBlockedMouseAction : undefined}
-          onClickCapture={isDeletedAccount ? handleBlockedMouseAction : undefined}
           sx={{
             display: "flex",
             gap: 0.5,
             alignItems: "center",
             flexWrap: "wrap",
             justifyContent: "flex-start",
-            ...(isDeletedAccount ? { cursor: "not-allowed" } : {}),
           }}
         >
           {FILE_TYPES.map(({ key: type, label }) => {
@@ -3768,6 +3778,7 @@ function AccountInfoSheet() {
                 sx={{
                   minHeight: 36,
                   "& .MuiTab-root": { minHeight: 36, fontSize: 13, fontWeight: 600, px: 2 },
+                  ...deletedAccountViewableSx,
                 }}
               >
                 <Tab label="식수관리" />

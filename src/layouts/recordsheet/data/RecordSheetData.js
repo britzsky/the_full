@@ -53,6 +53,7 @@ export default function useRecordsheetData(account_id, year, month) {
           member_id: safeTrim(item.member_id ?? item.memberId ?? "", ""),
           name: item.name,
           position: item.position,
+          work_system: item.work_system || "",
           cor_type: safeTrim(item.cor_type ?? item.corType ?? "", ""),
           del_yn: item.del_yn ?? "",
           del_dt: safeTrim(item.del_dt ?? "", ""),

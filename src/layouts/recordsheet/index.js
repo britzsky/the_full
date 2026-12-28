@@ -5633,6 +5633,7 @@ function RecordSheet() {
     columns: [
       { header: "직원명", accessorKey: "name", size: "3%", cell: ReadonlyCell },
       { header: "직책", accessorKey: "position", size: "3%", cell: ReadonlyCell },
+      { header: "근무체계", accessorKey: "work_system", size: "3%", cell: ReadonlyCell },
       { header: "근로일수", accessorKey: "working_day", size: "3%", cell: ReadonlyCell },
       { header: "초과", accessorKey: "over_work", size: "3%", cell: ReadonlyCell },
       { header: "결근", accessorKey: "non_work", size: "3%", cell: ReadonlyCell },

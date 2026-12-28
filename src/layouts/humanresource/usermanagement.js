@@ -1157,7 +1157,10 @@ function UserManagement({ embedded = false }) {
       });
 
       if (payloads.length > 0) {
-        const res = await api.post("/User/UserRgt_v2", payloads);
+        // 서버가 사용자 관리 권한을 확인할 수 있도록 로그인 사용자 아이디를 함께 전달
+        const res = await api.post("/User/UserRgt_v2", payloads, {
+          params: { requester_id: String(localStorage.getItem("user_id") || "").trim() },
+        });
         const code = parseApiCode(res.data);
         if (code && code !== "200") {
           throw new Error(`사용자 정보 저장 실패${res?.data?.message ? `: ${res.data.message}` : ""}`);

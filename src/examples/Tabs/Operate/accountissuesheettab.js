@@ -78,14 +78,14 @@ const FILTER_OPTION_SX = {
 const LEFT_COL_WIDTH = {
   subDate: 90,
   account: 150,
-  reg_user_name: 70,
   type: 60,
   issue: 220,
   result: 66,
-  result_user_name: 90,
   endDate: 90,
   solution: 220,
   note: 220,
+  result_user_name: 90,
+  reg_user_name: 70,
 };
 const RIGHT_DETAIL_COL_WIDTH = {
   withAccount: 220,
@@ -99,14 +99,14 @@ const ALL_ACCOUNT_OPTION = {
 const COLUMN_LABELS = {
   subDate: "접수일",
   account: "거래처",
-  reg_user_name: "등록자",
   type: "구분",
   issue: "이슈",
   result: "결과",
-  result_user_name: "결과수정자",
   endDate: "마감일",
   solution: "해결방안",
   note: "비고",
+  result_user_name: "결과수정자",
+  reg_user_name: "등록자",
 };
 // 왼쪽 편집 테이블에만 표시하는 컬럼
 const LEFT_ONLY_COLUMNS = ["reg_user_name", "result_user_name"];
@@ -1171,14 +1171,14 @@ export default function AccountIssueSheetTab() {
               <colgroup>
                 <col style={colStyle(LEFT_COL_WIDTH.subDate)} />
                 <col style={colStyle(LEFT_COL_WIDTH.account)} />
-                <col style={colStyle(LEFT_COL_WIDTH.reg_user_name)} />
                 <col style={colStyle(LEFT_COL_WIDTH.type)} />
                 <col style={colStyle(LEFT_COL_WIDTH.issue)} />
                 <col style={colStyle(LEFT_COL_WIDTH.result)} />
-                <col style={colStyle(LEFT_COL_WIDTH.result_user_name)} />
                 <col style={colStyle(LEFT_COL_WIDTH.endDate)} />
                 <col style={colStyle(LEFT_COL_WIDTH.solution)} />
                 <col style={colStyle(LEFT_COL_WIDTH.note)} />
+                <col style={colStyle(LEFT_COL_WIDTH.result_user_name)} />
+                <col style={colStyle(LEFT_COL_WIDTH.reg_user_name)} />
               </colgroup>
               <thead>
                 <tr>
@@ -1462,7 +1462,6 @@ export default function AccountIssueSheetTab() {
                           </Box>
                         )}
                       </td>
-                      {renderUserNameCell(row, "reg_user_name")}
                       <td style={{ textAlign: "center", verticalAlign: "middle" }}>
                         {isSelectedRow ? (
                           <Select
@@ -1640,7 +1639,6 @@ export default function AccountIssueSheetTab() {
                           </Box>
                         )}
                       </td>
-                      {renderUserNameCell(row, "result_user_name")}
                       <td>
                         {isSelectedRow ? (
                           <Box
@@ -1843,6 +1841,8 @@ export default function AccountIssueSheetTab() {
                           </Box>
                         )}
                       </td>
+                      {renderUserNameCell(row, "result_user_name")}
+                      {renderUserNameCell(row, "reg_user_name")}
                     </tr>
                   );
                 })}

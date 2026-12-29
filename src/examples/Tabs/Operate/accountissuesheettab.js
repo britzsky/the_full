@@ -78,9 +78,11 @@ const FILTER_OPTION_SX = {
 const LEFT_COL_WIDTH = {
   subDate: 90,
   account: 150,
+  reg_user_name: 70,
   type: 60,
   issue: 220,
   result: 66,
+  result_user_name: 90,
   endDate: 90,
   solution: 220,
   note: 220,
@@ -97,13 +99,17 @@ const ALL_ACCOUNT_OPTION = {
 const COLUMN_LABELS = {
   subDate: "접수일",
   account: "거래처",
+  reg_user_name: "등록자",
   type: "구분",
   issue: "이슈",
   result: "결과",
+  result_user_name: "결과수정자",
   endDate: "마감일",
   solution: "해결방안",
   note: "비고",
 };
+// 왼쪽 편집 테이블에만 표시하는 컬럼
+const LEFT_ONLY_COLUMNS = ["reg_user_name", "result_user_name"];
 
 const compareSortValue = (aValue, bValue) => {
   const aText = String(aValue ?? "").trim();
@@ -443,6 +449,21 @@ export default function AccountIssueSheetTab() {
 
   const colStyle = (w) => ({ minWidth: w, width: w });
 
+  // 등록자/결과수정자 이름을 보여주는 읽기 전용 셀
+  const renderUserNameCell = (row, key) => (
+    <td
+      style={{
+        maxWidth: LEFT_COL_WIDTH[key],
+        verticalAlign: "middle",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+      }}
+      title={row[key] || "-"}
+    >
+      {row[key] || "-"}
+    </td>
+  );
+
   // 우측 상세 테이블에서도 결과값(문자/코드)을 동일 코드(1/2)로 맞춰 색상 매핑을 고정
   const normalizeResultCode = (value) => {
     const code = String(value || "").trim();
@@ -589,11 +610,13 @@ export default function AccountIssueSheetTab() {
           !hasFilters ||
           ((row.idx != null || !isRowEmpty(row)) && matchesTableFilters(row, filters, getLeftColumnValue))
       )
-      .sort(
-        (a, b) =>
-          compareRowsBySort(a, b, leftSort, getLeftColumnValue) ||
-          leftRowById.get(a.id).sourceIndex - leftRowById.get(b.id).sourceIndex
-      )
+      .sort((a, b) => {
+        const sourceOrder = leftRowById.get(a.id).sourceIndex - leftRowById.get(b.id).sourceIndex;
+        // 행 추가로 만든 미저장 행은 최근에 추가한 순서로 맨 위에 표시
+        if (a.isAdded && b.isAdded) return -sourceOrder;
+        if (a.isAdded || b.isAdded) return a.isAdded ? -1 : 1;
+        return compareRowsBySort(a, b, leftSort, getLeftColumnValue) || sourceOrder;
+      })
       .map((row) => row.id);
   }, [
     filteredRows,
@@ -763,7 +786,7 @@ export default function AccountIssueSheetTab() {
         <thead>
           <tr>
             {Object.keys(COLUMN_LABELS)
-              .filter((key) => showAccount || key !== "account")
+              .filter((key) => !LEFT_ONLY_COLUMNS.includes(key) && (showAccount || key !== "account"))
               .map((key, index) => (
                 <React.Fragment key={key}>
                   {renderColumnHeader(key, table, sortModel, index === 0 ? firstHeadCellStyle : headCellStyle)}
@@ -1148,9 +1171,11 @@ export default function AccountIssueSheetTab() {
               <colgroup>
                 <col style={colStyle(LEFT_COL_WIDTH.subDate)} />
                 <col style={colStyle(LEFT_COL_WIDTH.account)} />
+                <col style={colStyle(LEFT_COL_WIDTH.reg_user_name)} />
                 <col style={colStyle(LEFT_COL_WIDTH.type)} />
                 <col style={colStyle(LEFT_COL_WIDTH.issue)} />
                 <col style={colStyle(LEFT_COL_WIDTH.result)} />
+                <col style={colStyle(LEFT_COL_WIDTH.result_user_name)} />
                 <col style={colStyle(LEFT_COL_WIDTH.endDate)} />
                 <col style={colStyle(LEFT_COL_WIDTH.solution)} />
                 <col style={colStyle(LEFT_COL_WIDTH.note)} />
@@ -1437,6 +1462,7 @@ export default function AccountIssueSheetTab() {
                           </Box>
                         )}
                       </td>
+                      {renderUserNameCell(row, "reg_user_name")}
                       <td style={{ textAlign: "center", verticalAlign: "middle" }}>
                         {isSelectedRow ? (
                           <Select
@@ -1614,6 +1640,7 @@ export default function AccountIssueSheetTab() {
                           </Box>
                         )}
                       </td>
+                      {renderUserNameCell(row, "result_user_name")}
                       <td>
                         {isSelectedRow ? (
                           <Box
@@ -1822,7 +1849,7 @@ export default function AccountIssueSheetTab() {
                 {leftSortedRowIds.length === 0 && (
                   <tr>
                     <td
-                      colSpan={8}
+                      colSpan={Object.keys(COLUMN_LABELS).length}
                       style={{ textAlign: "center", padding: "16px" }}
                     >
                       표시할 건이 없습니다.

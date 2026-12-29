@@ -118,6 +118,9 @@ const makeBlankRow = (id) => ({
   solution: "",
   note: "",
   user_id: "",
+  // 등록자와 결과 최종 수정자 이름(조회 전용)
+  reg_user_name: "",
+  result_user_name: "",
   // 삭제 플래그 기본값(N): 화면 기본 행은 항상 노출 대상
   del_yn: "N",
 });
@@ -148,6 +151,8 @@ const normalizeRow = (row) => ({
   solution: row.solution || "",
   note: row.note || "",
   user_id: row.user_id ? String(row.user_id) : "",
+  reg_user_name: row.reg_user_name || "",
+  result_user_name: row.result_user_name || "",
   // 소프트삭제 컬럼(미존재/NULL 대비 기본값 N)
   del_yn: String(row.del_yn || "N").toUpperCase(),
 });
@@ -209,9 +214,16 @@ const openDateInputPicker = (inputId) => {
 };
 
 export default function useAccountIssueSheetData(teamCode = 1) {
-  // 행 추가 시 자동 하단 이동을 위한 스크롤 컨테이너 참조
+  // 행 추가 시 추가된 행 위치로 이동하기 위한 스크롤 컨테이너 참조
   const mainTableScrollRef = useRef(null);
   const typeTableScrollRef = useRef(null);
+
+  // 메인 테이블은 새 행이 맨 위에 표시되므로 스크롤을 맨 위로 이동
+  const scrollToTop = (ref) => {
+    requestAnimationFrame(() => {
+      if (ref.current) ref.current.scrollTop = 0;
+    });
+  };
 
   const scrollToBottom = (ref) => {
     if (typeof window === "undefined") return;
@@ -622,13 +634,15 @@ export default function useAccountIssueSheetData(teamCode = 1) {
 
   // 편집 행 직접 추가
   const handleAddTableRow = () => {
-    const newRow = makeBlankRow(makeLocalId());
+    // isAdded: 저장 전까지 정렬과 관계없이 테이블 맨 위에 표시할 행
+    const newRow = { ...makeBlankRow(makeLocalId()), isAdded: true };
+    // 저장 시 originalRows와 같은 순서로 비교하므로 배열에는 맨 뒤에 추가한다.
     setRows((prev) => [...prev, newRow]);
     // 행 추가 직후 새 행을 선택 상태로 만들어 즉시 입력 가능하게 한다.
     setSelectedRowId(newRow.id);
     setSelectedAccountKey(null);
     setFilterType("");
-    scrollToBottom(mainTableScrollRef);
+    scrollToTop(mainTableScrollRef);
   };
 
   // 우클릭 컨텍스트 메뉴 열기

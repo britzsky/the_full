@@ -14,7 +14,7 @@ import MDButton from "components/MDButton";
 import LoadingScreen from "layouts/loading/loadingscreen";
 
 // ── 내부 훅 및 유틸리티 임포트 ───────────────────────────────
-import useHeadofficeNoticeData, { FIELD_LARGE_TYPE_OPTIONS } from "./data/HeadofficeNoticeData";
+import useHeadofficeNoticeData, { FIELD_LARGE_TYPE_OPTIONS, FIELD_MIDDLE_TYPE_MAP, MAX_NOTICE_FILES } from "./data/HeadofficeNoticeData";
 import { BoardTabs, BoardGallery, BoardFeed, CommentSection, PostArticle, PostBody, REACTIONS, IMAGE_MARKER_RE, stripImageMarkers } from "./BoardViews";
 import PreviewOverlay from "utils/PreviewOverlay";
 import { buildFileDownloadUrl } from "utils/fileDownloadUrl";
@@ -26,7 +26,6 @@ import { FORM_CONTROL_HEIGHT } from "utils/formControlSize";
 
 // ── 환경 변수 및 파일 제한 상수 ──────────────────────────────
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080";
-const MAX_NOTICE_FILES = 10; // 첨부파일 최대 개수
 const MAX_CAPTION_LENGTH = 200; // 첨부 이미지 설명 최대 글자 수 (DB VARCHAR(200))
 const BOARD_PAGE_SIZE = { NOTICE: 20, SHARE: 20, CREATIVE: 12, FIELD: 20 }; // 공지 표와 창작 갤러리의 한 페이지 글 수
 
@@ -53,7 +52,7 @@ const MIDDLE_TYPE_MAP = {
 // key: DB board_type 값
 // layout: 목록 화면 형태 (table: 표, gallery: 카드 갤러리, feed: 피드)
 // canWrite: 글작성 권한 (position 기준), useCategory: 대분류 사용 여부
-// largeOptions: 대분류 목록, middleMap: 대분류별 중분류 목록(없으면 중분류 미사용), useExpire: 게시 유효일 사용 여부
+// largeOptions: 대분류 목록, middleMap: 대분류별 중분류 목록(없으면 중분류 미사용), middleOptional: 중분류를 고르지 않아도 저장 가능, useExpire: 게시 유효일 사용 여부
 // showViews: 목록·상세 조회수 표시 여부 (유머게시판은 상세 대신 피드 카드에 화면 노출 기준 조회수 표시)
 const BOARDS = {
   NOTICE: {
@@ -106,7 +105,8 @@ const BOARDS = {
     layout: "table",
     useCategory: true,
     largeOptions: FIELD_LARGE_TYPE_OPTIONS,
-    middleMap: null,
+    middleMap: FIELD_MIDDLE_TYPE_MAP,
+    middleOptional: true,
     useExpire: false,
     showViews: true,
     canWrite: (position) => position <= 4,
@@ -360,7 +360,7 @@ function HeadofficeNotice() {
       Swal.fire({ title: "확인", text: "대분류를 선택해주세요.", icon: "warning" });
       return;
     }
-    if (boardConf.middleMap && !formMiddleType) {
+    if (boardConf.middleMap && !boardConf.middleOptional && !formMiddleType) {
       Swal.fire({ title: "확인", text: "중분류를 선택해주세요.", icon: "warning" });
       return;
     }
@@ -411,7 +411,7 @@ function HeadofficeNotice() {
       title: formTitle.trim(),
       content: finalContent,
       largeType: boardConf.useCategory ? formLargeType : null,
-      middleType: boardConf.middleMap ? formMiddleType : null,
+      middleType: (boardConf.middleMap && formMiddleType) || null,
       expireDt: (boardConf.useExpire && formExpireDt) || "2099-12-31",
       userId: loginUserId,
     });
@@ -491,7 +491,7 @@ function HeadofficeNotice() {
     const existingCount = (noticeFiles.length - deletedFileOrders.size) + pendingFiles.length;
     const available = MAX_NOTICE_FILES - existingCount;
     if (available <= 0) {
-      Swal.fire("첨부 파일은 최대 10개까지 등록 가능합니다.", "", "warning");
+      Swal.fire(`첨부 파일은 최대 ${MAX_NOTICE_FILES}개까지 등록 가능합니다.`, "", "warning");
       return;
     }
     const files = Array.from(fileList || []).slice(0, available);
@@ -709,7 +709,7 @@ function HeadofficeNotice() {
             pt={1} pb={1} px={1}
             sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap", flexShrink: 0, borderBottom: "1px solid #e8ecf0", background: "#fff" }}
           >
-            {/* 좌측: 대분류 필터(공지사항·현장 공지사항) + 중분류 필터(공지사항만) + 건수 */}
+            {/* 좌측: 대분류 필터(공지사항·현장 공지사항) + 중분류 필터(공지사항·공유게시판·현장 공지사항) + 건수 */}
             <MDBox sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
               {boardConf.useCategory && (
                 <select
@@ -735,8 +735,8 @@ function HeadofficeNotice() {
                       setFilterMiddle(Number(e.target.value));
                       changeListPage(1);
                     }}
-                    style={{ ...filterSelectSx, opacity: boardConf.useCategory && !filterLarge ? 0.5 : 1 }}
-                    disabled={boardConf.useCategory && !filterLarge}
+                    style={{ ...filterSelectSx, opacity: boardConf.middleMap[filterLarge] ? 1 : 0.5 }}
+                    disabled={!boardConf.middleMap[filterLarge]}
                   >
                     <option value={0}>전체 중분류</option>
                     {(boardConf.middleMap[filterLarge] || []).map((o) => (
@@ -834,8 +834,8 @@ function HeadofficeNotice() {
               <MDBox sx={sheetWrapSx(isMobile)}>
                 <MDBox sx={sectionTitleSx}>목록</MDBox>
                 <MDBox sx={{ overflowX: "auto" }}>
-                  {/* 중분류는 공지사항, 게시 유효일은 공지사항에만 표시 (현장 공지사항은 대분류만) */}
-                  <table style={{ width: "100%", borderCollapse: "collapse", minWidth: boardConf.useCategory && boardConf.middleMap ? 1120 : 800, tableLayout: "fixed" }}>
+                  {/* 게시 유효일은 공지사항에만 표시, 중분류가 없는 글은 "-"로 표시 */}
+                  <table style={{ width: "100%", borderCollapse: "collapse", minWidth: boardConf.useExpire ? 1120 : boardConf.useCategory ? 1000 : 800, tableLayout: "fixed" }}>
                     <colgroup>
                       <col style={{ width: 50 }} />                              {/* 번호 */}
                       {boardConf.useCategory && <col style={{ width: isMobile ? 100 : 140 }} />}  {/* 대분류 */}
@@ -1067,7 +1067,7 @@ function HeadofficeNotice() {
               <MDBox sx={{ p: "10px 12px", display: "flex", flexDirection: "column", gap: 1, ...(boardConf.layout === "table" ? {} : { px: isMobile ? 2 : 3 }) }}>
                 <MDBox sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
                   <MDBox component="span" sx={{ fontWeight: 700, color: "#1f4e79", fontSize: 12 }}>첨부파일 목록</MDBox>
-                  <MDBox component="span" sx={{ fontWeight: 700, color: "#1f4e79", fontSize: 12, ml: 0.5 }}>({noticeFiles.length}/10)</MDBox>
+                  <MDBox component="span" sx={{ fontWeight: 700, color: "#1f4e79", fontSize: 12, ml: 0.5 }}>({noticeFiles.length}/{MAX_NOTICE_FILES})</MDBox>
                 </MDBox>
                 {noticeFiles.length === 0 ? (
                   <MDBox component="span" sx={{ fontSize: 11, color: "#8a93a3" }}>첨부된 파일이 없습니다.</MDBox>
@@ -1310,7 +1310,7 @@ function HeadofficeNotice() {
                   <col />
                 </colgroup>
                 <tbody>
-                  {/* 대분류 선택(공지사항·현장 공지사항) / 중분류 선택(공지사항·공유게시판) */}
+                  {/* 대분류 선택(공지사항·현장 공지사항) / 중분류 선택(공지사항·공유게시판·현장 공지사항) */}
                   {(boardConf.useCategory || boardConf.middleMap) && (
                     <tr>
                       {boardConf.useCategory && (
@@ -1349,11 +1349,12 @@ function HeadofficeNotice() {
                           value={formMiddleType || ""}
                           onChange={(e) => setFormMiddleType(Number(e.target.value))}
                           SelectProps={{ native: true }}
-                          disabled={boardConf.useCategory && !formLargeType}
+                          disabled={boardConf.useCategory && middleOptions.length === 0}
                           inputProps={{ style: { fontSize: isMobile ? 11 : 13 } }}
                           sx={formTextFieldSx}
                         >
-                          <option value="">선택</option>
+                          {/* 중분류 없이 저장할 수 있는 게시판은 빈 값을 "-"로 표시 */}
+                          <option value="">{boardConf.middleOptional ? "-" : "선택"}</option>
                           {middleOptions.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
                           ))}
@@ -1553,10 +1554,10 @@ function HeadofficeNotice() {
                 {noticeFiles.length === 0 && pendingFiles.length === 0 && (
                   <MDBox component="span" sx={{ fontSize: 11, color: "#8a93a3" }}>
                     {boardConf.useCategory
-                      ? "첨부된 파일이 없습니다. (모든 형식, 최대 10개)"
+                      ? `첨부된 파일이 없습니다. (모든 형식, 최대 ${MAX_NOTICE_FILES}개)`
                       : isHumor
-                        ? "사진은 첨부 순서대로 한 장씩 볼 수 있습니다. (최대 10개)"
-                        : "첨부된 파일이 없습니다. 첫 번째 사진이 목록의 대표 이미지로 보입니다. (최대 10개)"}
+                        ? `사진은 첨부 순서대로 한 장씩 볼 수 있습니다. (최대 ${MAX_NOTICE_FILES}개)`
+                        : `첨부된 파일이 없습니다. 첫 번째 사진이 목록의 대표 이미지로 보입니다. (최대 ${MAX_NOTICE_FILES}개)`}
                   </MDBox>
                 )}
               </MDBox>

@@ -11,6 +11,14 @@ export const FIELD_LARGE_TYPE_OPTIONS = [
   { value: 106, label: "기타" },
 ];
 
+// 현장 공지 대분류별 중분류 옵션 (목록에 없는 대분류는 중분류 없음, 이름은 백엔드 CASE WHEN과 동일)
+export const FIELD_MIDDLE_TYPE_MAP = {
+  101: [{ value: 1011, label: "테마특식" }, { value: 1012, label: "메뉴개발" }],
+};
+
+// 게시글 첨부파일 최대 개수 (백엔드 MAX_NOTICE_FILE_COUNT와 동일)
+export const MAX_NOTICE_FILES = 20;
+
 // 로그인 사용자 ID (반응 여부 조회·반응/댓글 작성자 기준)
 const getLoginUserId = () => String(localStorage.getItem("user_id") || "").trim();
 

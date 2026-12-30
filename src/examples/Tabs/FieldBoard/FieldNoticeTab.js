@@ -13,7 +13,7 @@ import { toHeadOfficeDocumentViewUrl } from "utils/headOfficeDocumentImageUtils"
 import { API_BASE_URL } from "config";
 import { FORM_CONTROL_HEIGHT, FORM_CONTROL_FONT_SIZE } from "utils/formControlSize";
 import logo from "assets/images/the-full-logo4.png";
-import useHeadofficeNoticeData, { FIELD_LARGE_TYPE_OPTIONS } from "layouts/HeadofficeNotice/data/HeadofficeNoticeData";
+import useHeadofficeNoticeData, { FIELD_LARGE_TYPE_OPTIONS, FIELD_MIDDLE_TYPE_MAP, MAX_NOTICE_FILES } from "layouts/HeadofficeNotice/data/HeadofficeNoticeData";
 import { PostBody, writerText } from "layouts/HeadofficeNotice/BoardViews";
 // 본사 공지사항 상세와 같은 문서형 스타일·첨부파일 썸네일 함수
 import {
@@ -50,14 +50,16 @@ function FieldNoticeTab() {
   const [view, setView] = useState("list");
   // 본문 사진 확대 미리보기 상태
   const [previewIndex, setPreviewIndex] = useState(-1);
-  // 목록 필터 상태 (대분류 0 = 전체, 제목 검색어, 현재 페이지)
+  // 목록 필터 상태 (대분류·중분류 0 = 전체, 제목 검색어, 현재 페이지)
   const [filterLarge, setFilterLarge] = useState(0);
+  const [filterMiddle, setFilterMiddle] = useState(0);
   const [filterText, setFilterText] = useState("");
   const [page, setPage] = useState(1);
 
-  // 대분류·제목 검색으로 거른 목록과 현재 페이지 글
+  // 대분류·중분류·제목 검색으로 거른 목록과 현재 페이지 글
   const filteredRows = rows.filter((row) => {
     if (filterLarge && Number(row.large_type) !== filterLarge) return false;
+    if (filterMiddle && Number(row.middle_type) !== filterMiddle) return false;
     const keyword = filterText.trim().toLowerCase();
     return !keyword || String(row.title || "").toLowerCase().includes(keyword);
   });
@@ -135,10 +137,12 @@ function FieldNoticeTab() {
             </colgroup>
             <tbody>
               <tr>
-                <td style={docThCell}>분류</td>
-                <td style={docTdCell} colSpan={3}>
+                <td style={docThCell}>대분류</td>
+                <td style={docTdCell}>
                   {detail?.large_type_nm ? <MDBox component="span" sx={categoryBadgeSx(detail.large_type)}>{detail.large_type_nm}</MDBox> : "-"}
                 </td>
+                <td style={docThCell}>중분류</td>
+                <td style={docTdCell}>{detail?.middle_type_nm || "-"}</td>
               </tr>
               <tr>
                 <td style={docThCell}>제목</td>
@@ -170,7 +174,7 @@ function FieldNoticeTab() {
         <MDBox sx={{ ...sheetWrapSx, mb: 2, fontSize: isMobile ? 11 : 12 }}>
           <MDBox sx={docSectionTitleSx}>첨부파일</MDBox>
           <MDBox sx={{ p: "10px 12px", display: "flex", flexDirection: "column", gap: 1 }}>
-            <MDBox component="span" sx={{ fontWeight: 700, color: "#1f4e79", fontSize: 12 }}>{`첨부파일 목록 (${noticeFiles.length}/10)`}</MDBox>
+            <MDBox component="span" sx={{ fontWeight: 700, color: "#1f4e79", fontSize: 12 }}>{`첨부파일 목록 (${noticeFiles.length}/${MAX_NOTICE_FILES})`}</MDBox>
             {noticeFiles.length === 0 ? (
               <MDBox component="span" sx={{ fontSize: 11, color: "#8a93a3" }}>첨부된 파일이 없습니다.</MDBox>
             ) : (
@@ -245,18 +249,34 @@ function FieldNoticeTab() {
   // 공지 목록 화면 (본사 공지사항 목록과 같은 표 형태)
   return (
     <MDBox sx={sheetWrapSx}>
-      {/* 대분류·제목 검색 필터와 건수 영역 */}
+      {/* 대분류·중분류·제목 검색 필터와 건수 영역 */}
       <MDBox sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", py: 1, pl: 0.5, pr: 1, borderBottom: "1px solid #e8ecf0" }}>
         <select
           value={filterLarge}
           onChange={(e) => {
             setFilterLarge(Number(e.target.value));
+            setFilterMiddle(0);
             setPage(1);
           }}
           style={filterControlSx}
         >
-          <option value={0}>전체 분류</option>
+          <option value={0}>전체 대분류</option>
           {FIELD_LARGE_TYPE_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+        {/* 중분류 필터 (선택한 대분류에 중분류가 있을 때만 사용 가능) */}
+        <select
+          value={filterMiddle}
+          onChange={(e) => {
+            setFilterMiddle(Number(e.target.value));
+            setPage(1);
+          }}
+          disabled={!FIELD_MIDDLE_TYPE_MAP[filterLarge]}
+          style={{ ...filterControlSx, opacity: FIELD_MIDDLE_TYPE_MAP[filterLarge] ? 1 : 0.5 }}
+        >
+          <option value={0}>전체 중분류</option>
+          {(FIELD_MIDDLE_TYPE_MAP[filterLarge] || []).map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
@@ -273,11 +293,12 @@ function FieldNoticeTab() {
         <span style={{ fontSize: 12, color: "#888", whiteSpace: "nowrap" }}>{`${filteredRows.length}건`}</span>
       </MDBox>
 
-      {/* 공지 목록 표: 번호·분류·제목(새 글·첨부 표시)·작성자·작성일 */}
+      {/* 공지 목록 표: 번호·대분류·중분류·제목(새 글·첨부 표시)·작성자·작성일 */}
       <MDBox sx={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", minWidth: 640, borderCollapse: "collapse", tableLayout: "fixed" }}>
+        <table style={{ width: "100%", minWidth: 760, borderCollapse: "collapse", tableLayout: "fixed" }}>
           <colgroup>
             <col style={{ width: 60 }} />
+            <col style={{ width: isMobile ? 90 : 120 }} />
             <col style={{ width: isMobile ? 90 : 120 }} />
             <col />
             <col style={{ width: isMobile ? 110 : 150 }} />
@@ -286,7 +307,8 @@ function FieldNoticeTab() {
           <thead>
             <tr>
               <th style={thCell}>번호</th>
-              <th style={thCell}>분류</th>
+              <th style={thCell}>대분류</th>
+              <th style={thCell}>중분류</th>
               <th style={thCell}>제목</th>
               <th style={thCell}>작성자</th>
               <th style={thCell}>작성일</th>
@@ -295,7 +317,7 @@ function FieldNoticeTab() {
           <tbody>
             {pageRows.length === 0 ? (
               <tr>
-                <td style={{ ...tdCell, padding: 24, color: "#8a93a3" }} colSpan={5}>
+                <td style={{ ...tdCell, padding: 24, color: "#8a93a3" }} colSpan={6}>
                   {rows.length === 0 ? "등록된 공지사항이 없습니다." : "검색 조건에 맞는 공지사항이 없습니다."}
                 </td>
               </tr>
@@ -311,6 +333,7 @@ function FieldNoticeTab() {
                   <td style={tdCell}>
                     {row.large_type_nm ? <MDBox component="span" sx={categoryBadgeSx(row.large_type)}>{row.large_type_nm}</MDBox> : "-"}
                   </td>
+                  <td style={tdCell}>{row.middle_type_nm || "-"}</td>
                   <td style={{ ...tdCell, textAlign: "left", padding: "0 12px" }}>
                     <MDBox sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
                       {/* 제목 + 새 글(N) 표시 (남는 폭 차지) */}

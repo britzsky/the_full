@@ -33,10 +33,14 @@ const STATUS_COLORS = {
   확인: { bg: "#e2f0fb", fg: "#1687b2" },
   서명완료: { bg: "#e1f4e7", fg: "#2a7a49" },
   "이전 계약": { bg: "#eceff1", fg: "#7a8998" },
+  채용취소: { bg: "#fde8e8", fg: "#c0392b" },
 };
 
-// 화면에 보일 상태 (같은 직원의 더 나중 서명완료 계약서가 있으면 이전 서명본은 '이전 계약')
-const statusLabel = (row) => (row?.replaced_yn === "Y" ? "이전 계약" : row?.status);
+// 화면에 보일 상태 (채용취소된 사람의 계약서는 '채용취소', 같은 직원의 더 나중 서명완료 계약서가 있으면 이전 서명본은 '이전 계약')
+const statusLabel = (row) => {
+  if (row?.rec_cancel_yn === "Y") return "채용취소";
+  return row?.replaced_yn === "Y" ? "이전 계약" : row?.status;
+};
 
 // 상태 배지 스타일 (고정 높이 + 세로 가운데 정렬, small: 직원 검색 목록용 작은 배지)
 // 한글이 대체 글꼴로 그려져 위로 뜨는 만큼 위 여백을 1px 더 줘서 글자를 배지 가운데에 맞춤
@@ -372,9 +376,11 @@ function ContractManager() {
     ...memberList.map((row) => ({ ...row, member_type: "직원" })),
     ...latestDispatch.map((row) => ({ ...row, member_type: "파출", address: "" })),
   ];
-  // 직원 검색 목록 표시 이름 (직책이 없는 파출은 파출업체)
+  // 직원 검색 목록 표시 이름 (본사 직원은 부서, 직책이 없는 파출은 파출업체, 채용관리 인원은 채용 진행중 표시)
   const personLabel = (opt) =>
-    `${opt.name} (${POSITION_LABELS[opt.position_type] || opt.dispatch_account || "-"})`;
+    `${opt.name} (${POSITION_LABELS[opt.position_type] || opt.dept_name || opt.dispatch_account || "-"}${
+      opt.rec_yn === "Y" ? ", 채용 진행중" : ""
+    })`;
 
   // 일괄 작성 대상 목록 (현재 탭·이름 검색 조건)
   const bulkRows = (
@@ -479,7 +485,8 @@ function ContractManager() {
         contract_start_dt: member.act_join_dt || base.contract_start_dt,
         start_time: member.start_time || base.start_time,
         end_time: member.end_time || base.end_time,
-        job_name: POSITION_LABELS[member.position_type] || base.job_name,
+        // 본사 직원은 현장 직책이 없어 부서명으로 채움
+        job_name: POSITION_LABELS[member.position_type] || member.dept_name || base.job_name,
       };
     });
   };
@@ -715,6 +722,8 @@ function ContractManager() {
 
     // 주민등록번호가 없으면 앱 본인 확인(생년월일 6자리)이 안 되므로 저장 전에 알림
     const noRrn = targets.filter((t) => !String(t.rrn || "").trim()).map((t) => t.name);
+    // 본사 직원은 생년월일 6자리만 있어 주민등록번호 뒷자리를 저장 후 입력해야 함
+    const headOfficeNames = targets.filter((t) => t.dept_name && t.rrn).map((t) => t.name);
     const confirm = await Swal.fire({
       title: `${targets.length}명의 계약서를 저장할까요?`,
       html:
@@ -723,6 +732,10 @@ function ContractManager() {
         (noRrn.length
           ? `<br/><br/><b style="color:#c0392b">주민등록번호 없음: ${noRrn.join(", ")}</b>` +
           "<br/>저장 후 계약서를 열어 주민등록번호를 입력해야 앱에서 확인할 수 있습니다."
+          : "") +
+        (headOfficeNames.length
+          ? `<br/><br/><b style="color:#c0392b">주민등록번호 뒷자리 없음: ${headOfficeNames.join(", ")}</b>` +
+          "<br/>본사 직원은 앞 6자리만 저장됩니다. 서명 전에 계약서를 열어 뒷자리를 입력해 주세요."
           : ""),
       icon: "question",
       showCancelButton: true,
@@ -754,7 +767,8 @@ function ContractManager() {
         // 대상자별 작성일자(실입사일 전날)·계약 시작일(실입사일), 실입사일이 없으면 공통 입력값
         contract_dt: dayBefore(t.act_join_dt) || form.contract_dt,
         contract_start_dt: t.act_join_dt || form.contract_start_dt,
-        job_name: (isDispatch && form.job_name) || POSITION_LABELS[t.position_type] || "",
+        job_name:
+          (isDispatch && form.job_name) || POSITION_LABELS[t.position_type] || t.dept_name || "",
         ...(isDispatch && {
           dispatch_terms: { ...form.dispatch_terms, phone: t.phone || "" },
           work_place: form.work_place || t.account_name,
@@ -1341,7 +1355,7 @@ function ContractManager() {
                             </li>
                           );
                         }}
-                        sx={{ width: 220, ...autocompleteSx }}
+                        sx={{ width: 330, ...autocompleteSx }}
                         renderInput={(params) => (
                           <TextField {...params} placeholder="직원·파출 검색" />
                         )}
@@ -1548,8 +1562,13 @@ function ContractManager() {
                                     sx={{ p: 0, pointerEvents: "none" }}
                                   />
                                 </td>
-                                <td style={tdSx}>{row.name}</td>
-                                <td style={tdSx}>{POSITION_LABELS[row.position_type] || "-"}</td>
+                                <td style={tdSx}>
+                                  {row.name}
+                                  {row.rec_yn === "Y" && " (채용 진행중)"}
+                                </td>
+                                <td style={tdSx}>
+                                  {POSITION_LABELS[row.position_type] || row.dept_name || "-"}
+                                </td>
                                 <td style={tdSx}>{row.dispatch_account || "-"}</td>
                                 <td style={tdSx}>
                                   {row.record_year
@@ -1568,7 +1587,7 @@ function ContractManager() {
                                   {String(row.rrn || "").trim()
                                     ? `${String(row.rrn)
                                       .replace(/[^0-9]/g, "")
-                                      .slice(0, 6)}-*******`
+                                      .slice(0, 6)}${row.dept_name ? " (뒷자리 없음)" : "-*******"}`
                                     : "없음"}
                                 </td>
                                 <td style={tdSx}>

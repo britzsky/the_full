@@ -926,6 +926,52 @@ function AccountMemberRecSheet({ initialStatus = "Y", initialJoinTodayOnly = fal
       }
 
       // =========================================================
+      // ✅ 채용취소(N)로 바꾸는 사람의 근로계약서 확인
+      //    - 서명 전 계약서는 저장할 때 서버가 회수하므로 저장 전에 대상과 건수를 안내
+      // =========================================================
+      const cancelRows = changedRowsWithRid.filter(
+        ({ row, rid }) =>
+          String(row.use_yn ?? "") === "N" &&
+          String(originalByRid.get(rid)?.use_yn ?? "") !== "N" &&
+          normalizeKey(row.member_id)
+      );
+      const contractNotices = [];
+      let hasUnsigned = false; // 회수될 서명 전 계약서가 있는지 (회수 안내 문장 표시용)
+      for (const { row } of cancelRows) {
+        const res = await api.get("/Operate/ContractList", {
+          params: { member_id: row.member_id },
+        });
+        const contracts = (res.data || []).filter((c) => c.member_type !== "파출");
+        const signed = contracts.filter((c) => c.status === "서명완료").length;
+        const unsigned = contracts.length - signed;
+        const parts = [];
+        if (unsigned > 0) {
+          parts.push(`서명 전 ${unsigned}건 회수`);
+          hasUnsigned = true;
+        }
+        if (signed > 0) parts.push(`서명완료 ${signed}건 보관`);
+        if (parts.length > 0) contractNotices.push(`- ${row.name || ""}: ${parts.join(", ")}`);
+      }
+      if (contractNotices.length > 0) {
+        setLoading(false); // 로딩 화면이 확인창을 가리지 않게 잠시 끔
+        const confirmed = await Swal.fire({
+          icon: "warning",
+          title: "근로계약서가 있는 인원입니다",
+          html:
+            `채용취소로 저장하면 근로계약서가 아래처럼 처리됩니다.<br/><br/>` +
+            contractNotices.join("<br/>") +
+            (hasUnsigned
+              ? `<br/><br/>회수한 계약서는 앱과 문자 링크에서 열리지 않으며,<br/>다시 채용하면 새로 작성해야 합니다.`
+              : ""),
+          showCancelButton: true,
+          confirmButtonText: "채용취소 저장",
+          cancelButtonText: "돌아가기",
+        });
+        if (!confirmed.isConfirmed) return;
+        setLoading(true);
+      }
+
+      // =========================================================
       // ✅ 2) 이미지 업로드 포함 저장 데이터 가공
       // =========================================================
       const processedWithRid = await Promise.all(

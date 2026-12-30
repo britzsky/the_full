@@ -86,6 +86,9 @@ const inputBoxSx = {
   "& .MuiInputBase-root": { height: 40 },
 };
 
+// 다운로드 기간 날짜 칸 스타일 (숨겨진 브라우저 기본 날짜 글자가 칸 밖으로 나가 가로 스크롤을 만들지 않게 칸 안에 가둠)
+const dateFieldSx = { flex: 1, minWidth: 0, ...inputBoxSx, ...accountLabelSx, "& input": { position: "relative" } };
+
 // URL을 지정한 파일명으로 내려받는 함수
 const triggerDownload = (url, fileName) => {
   const a = document.createElement("a");
@@ -561,7 +564,8 @@ function PlateCommentFields({ value, hasSaved, label, onChange }) {
 // 달력 보기 (월~일 주차 단위, 월 경계 주의 다른 달 날짜는 흐리게 표시, 날짜 클릭 시 해당 주차 목록으로 이동)
 // 각 날짜: 식판 사진 등록 여부, 월요일 칸: 주간 식단표 등록 여부도 함께 표시
 // summaryMode: 전체 거래처 조회 여부 (등록 여부 대신 등록한 거래처 수 표시)
-function UploadCalendar({ year, month, weeks, rows, isMobile, summaryMode, onSelectWeek }) {
+// typeFilter: 식판 사진 구분 필터 (있으면 그 구분 사진이 있는 날짜에만 구분 이름 표시)
+function UploadCalendar({ year, month, weeks, rows, isMobile, summaryMode, typeFilter, onSelectWeek }) {
   const todayStr = dayjs().format("YYYY-MM-DD");
   const monthKey = `${year}-${String(month).padStart(2, "0")}`;
   // 날짜별 행 묶음
@@ -569,6 +573,22 @@ function UploadCalendar({ year, month, weeks, rows, isMobile, summaryMode, onSel
     (acc[row.meal_date] = acc[row.meal_date] || []).push(row);
     return acc;
   }, {});
+
+  // 구분 필터가 있을 때 그 구분 사진이 있는 날짜에 표시하는 한 줄
+  const typeInfo = COMMENT_CHOICES.find((t) => t.label === typeFilter);
+  const typeLine = (dayRows) => {
+    const count = dayRows.filter((row) => plateTypeOf(row) === typeFilter).length;
+    if (count === 0) return null;
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 5, fontSize: 11, lineHeight: 1, whiteSpace: "nowrap" }}>
+        <span style={{ width: 8, height: 8, borderRadius: 2, flexShrink: 0, backgroundColor: typeInfo.color }} />
+        <span style={{ color: TEXT, fontWeight: 700 }}>
+          {typeFilter}
+          {summaryMode && ` ${count}곳`}
+        </span>
+      </div>
+    );
+  };
 
   // 칸 안의 자료 상태 한 줄 (등록: 자료 색, 미등록: 회색 / 전체 거래처: 등록 거래처 수)
   const statusLine = (kindKey, label, dayRows) => {
@@ -606,14 +626,22 @@ function UploadCalendar({ year, month, weeks, rows, isMobile, summaryMode, onSel
           {year}년 {month}월
         </span>
         <span style={{ marginLeft: "auto", display: "flex", gap: 12, fontSize: 12, color: SUB }}>
-          {FILE_KINDS.map(({ key, label }) => (
-            <span key={key}>
-              <span style={{ color: KIND_COLOR[key] }}>●</span> {label}
+          {typeInfo ? (
+            <span>
+              <span style={{ color: typeInfo.color }}>●</span> {typeFilter}
             </span>
-          ))}
-          <span>
-            <span style={{ color: EMPTY_BAR }}>●</span> 미등록
-          </span>
+          ) : (
+            <>
+              {FILE_KINDS.map(({ key, label }) => (
+                <span key={key}>
+                  <span style={{ color: KIND_COLOR[key] }}>●</span> {label}
+                </span>
+              ))}
+              <span>
+                <span style={{ color: EMPTY_BAR }}>●</span> 미등록
+              </span>
+            </>
+          )}
         </span>
       </div>
 
@@ -713,9 +741,9 @@ function UploadCalendar({ year, month, weeks, rows, isMobile, summaryMode, onSel
                       {inMonth ? d.date() : d.format("M/D")}
                     </span>
                     {/* 월요일 칸: 주간 식단표 상태 */}
-                    {di === 0 && statusLine("menu", isMobile ? "식단" : "식단표", dayRows)}
-                    {/* 날짜별 식판 사진 상태 */}
-                    {statusLine("plate", isMobile ? "식판" : "식판 사진", dayRows)}
+                    {!typeFilter && di === 0 && statusLine("menu", isMobile ? "식단" : "식단표", dayRows)}
+                    {/* 날짜별 식판 사진 상태 (구분 필터가 있으면 해당 구분만) */}
+                    {typeFilter ? typeLine(dayRows) : statusLine("plate", isMobile ? "식판" : "식판 사진", dayRows)}
                   </div>
                 );
               })}
@@ -768,6 +796,7 @@ PlateCommentFields.propTypes = {
 };
 CommentBadge.propTypes = { info: PropTypes.shape({ value: PropTypes.string, color: PropTypes.string }) };
 UploadCalendar.propTypes = {
+  typeFilter: PropTypes.string,
   summaryMode: PropTypes.bool,
   year: PropTypes.number.isRequired,
   month: PropTypes.number.isRequired,
@@ -1066,6 +1095,9 @@ const savedCommentOf = (row) =>
       }
     : null;
 
+// 식판 사진이 있는 행의 구분 이름 (코멘트가 없으면 일반, 사진이 없으면 빈 값)
+const plateTypeOf = (row) => (fileOf(row, "plate") ? savedCommentOf(row)?.type || "일반" : "");
+
 // isHeadOffice: 본사 메뉴 화면 여부 (전체 거래처 조회, 거래처 고정 없음, 다운로드 시 거래처 범위 선택)
 function BranchUploadTab({ isHeadOffice }) {
   const theme = useTheme();
@@ -1099,6 +1131,8 @@ function BranchUploadTab({ isHeadOffice }) {
   const [month, setMonth] = useState(today.month() + 1);
   // 목록 필터: 고른 주차의 월요일 날짜 ("": 전체 주차)
   const [selectedWeek, setSelectedWeek] = useState("");
+  // 목록·달력 필터: 식판 사진 구분 이름 ("": 전체 구분)
+  const [typeFilter, setTypeFilter] = useState("");
   // 화면 보기 방식 (list: 목록, calendar: 달력)
   const [viewMode, setViewMode] = useState("list");
 
@@ -1178,10 +1212,15 @@ function BranchUploadTab({ isHeadOffice }) {
     const ids = selectedAccountId === ALL_ACCOUNTS ? [] : [String(selectedAccountId)];
     return groupWeekRows(rows, weeks, ids, names);
   }, [rows, weeks, accountList, selectedAccountId]);
-  // 목록 표시 줄 (주차 필터가 있으면 그 주차만)
+  // 목록 표시 줄 (주차 필터가 있으면 그 주차만, 구분 필터가 있으면 그 구분 사진이 하루라도 있는 주차만)
   const visibleItems = useMemo(
-    () => (selectedWeek ? weekItems.filter((item) => item.week.start === selectedWeek) : weekItems),
-    [weekItems, selectedWeek]
+    () =>
+      weekItems.filter(
+        (item) =>
+          (!selectedWeek || item.week.start === selectedWeek) &&
+          (!typeFilter || Object.values(item.dayRows).some((row) => plateTypeOf(row) === typeFilter))
+      ),
+    [weekItems, selectedWeek, typeFilter]
   );
 
   const allChecked = visibleItems.length > 0 && visibleItems.every((item) => checkedKeys.includes(item.key));
@@ -1510,6 +1549,7 @@ function BranchUploadTab({ isHeadOffice }) {
 
   // 지정 자료를 ZIP으로 내려받는 함수
   // 체크한 줄이 있으면 그 줄만, 없으면 거래처·기간(시작일 ~ 종료일) 선택 후 해당 자료
+  // 구분 필터가 있으면 그 구분의 식판 사진만, 식단표는 그 구분 사진이 있는 거래처·주차 것만 담음
   // 진행 상황: 조회 중 → 파일 받는 중 (n / 전체) → 압축 중 (%) → 완료 알림
   const handleZipDownload = async ({ label, kinds }) => {
     setDownloadAnchor(null);
@@ -1523,7 +1563,7 @@ function BranchUploadTab({ isHeadOffice }) {
     let plateFrom = "";
     if (checkedKeys.length === 0) {
       try {
-        const scope = await askDownloadScope(label);
+        const scope = await askDownloadScope(typeFilter ? `${typeFilter} · ${label}` : label);
         if (!scope) return;
         targets = scope.rows;
         byAccountFolder = scope.allAccounts;
@@ -1534,13 +1574,18 @@ function BranchUploadTab({ isHeadOffice }) {
         return;
       }
     }
+    // 식판 사진이 기간과 구분 필터에 맞는지 여부
+    const plateMatches = (row) => row.meal_date >= plateFrom && (!typeFilter || plateTypeOf(row) === typeFilter);
+    // 구분 필터에 맞는 사진이 있는 거래처·주차 (식단표를 담을 대상)
+    const weekKeyOf = (row) => `${row.account_id}|${mondayOf(row.meal_date)}`;
+    const matchedWeeks = new Set(targets.filter(plateMatches).map(weekKeyOf));
     const jobs = targets.flatMap((row) =>
       kinds
-        .filter((kind) => fileOf(row, kind) && !(kind === "plate" && row.meal_date < plateFrom))
+        .filter((kind) => fileOf(row, kind) && (kind === "plate" ? plateMatches(row) : !typeFilter || matchedWeeks.has(weekKeyOf(row))))
         .map((kind) => ({ row, kind }))
     );
     if (jobs.length === 0) {
-      Swal.fire("내려받을 자료가 없습니다.", "선택한 기간에 등록된 자료가 없습니다.", "info");
+      Swal.fire("내려받을 자료가 없습니다.", `선택한 기간에 등록된 ${typeFilter ? `${typeFilter} ` : ""}자료가 없습니다.`, "info");
       return;
     }
 
@@ -1569,7 +1614,7 @@ function BranchUploadTab({ isHeadOffice }) {
       updateSwalLoading("0%");
       const blob = await zip.generateAsync({ type: "blob" }, (meta) => updateSwalLoading(`${Math.floor(meta.percent)}%`));
       const url = URL.createObjectURL(blob);
-      triggerDownload(url, `지점업로드_${periodLabel}.zip`);
+      triggerDownload(url, `지점업로드_${typeFilter ? `${typeFilter}_` : ""}${periodLabel}.zip`);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       Swal.fire("다운로드 실패", "압축 파일을 만들지 못했습니다.", "error");
@@ -1594,9 +1639,11 @@ function BranchUploadTab({ isHeadOffice }) {
       commentKey
         ? rows
             .filter((row) => String(row.account_id) === commentKey.account_id && fileOf(row, "plate"))
+            // 구분 필터가 있으면 그 구분 사진끼리만 이동 (보고 있는 사진은 구분을 바꿔 저장해도 유지)
+            .filter((row) => !typeFilter || plateTypeOf(row) === typeFilter || row.meal_date === commentKey.meal_date)
             .sort((a, b) => a.meal_date.localeCompare(b.meal_date))
         : [],
-    [rows, commentKey]
+    [rows, commentKey, typeFilter]
   );
   const commentIndex = commentKey ? commentRows.findIndex((row) => row.meal_date === commentKey.meal_date) : -1;
   const commentRow = commentIndex >= 0 ? commentRows[commentIndex] : null;
@@ -1635,6 +1682,12 @@ function BranchUploadTab({ isHeadOffice }) {
     setSelectedWeek(weekStart);
     setCheckedKeys([]);
     setViewMode("list");
+  };
+
+  // 구분 필터를 고르는 함수 (보이는 줄이 바뀌므로 다운로드 체크는 해제)
+  const handleTypeFilter = (type) => {
+    setTypeFilter(type);
+    setCheckedKeys([]);
   };
 
   const toggleChecked = (key) =>
@@ -1695,7 +1748,7 @@ function BranchUploadTab({ isHeadOffice }) {
           borderBottom: "1px solid #eef2f5",
         }}
       >
-        {/* 목록 필터 칩 (전체, 달력에서 주차를 고르면 해당 주차 칩 표시) */}
+        {/* 목록 필터 칩 (전체, 식판 사진 구분, 달력에서 주차를 고르면 해당 주차 칩 표시) */}
         <div
           style={{
             display: "flex",
@@ -1705,9 +1758,28 @@ function BranchUploadTab({ isHeadOffice }) {
             flex: isMobile ? "1 1 100%" : "1 1 auto",
           }}
         >
-          <button type="button" onClick={() => setSelectedWeek("")} style={chipStyle(!selectedWeek)}>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedWeek("");
+              handleTypeFilter("");
+            }}
+            style={chipStyle(!selectedWeek && !typeFilter)}
+          >
             전체
           </button>
+          {/* 식판 사진 구분 필터 */}
+          {COMMENT_CHOICES.map((t) => (
+            <button
+              key={t.label}
+              type="button"
+              aria-pressed={typeFilter === t.label}
+              onClick={() => handleTypeFilter(t.label)}
+              style={chipStyle(typeFilter === t.label, t.color)}
+            >
+              {t.label}
+            </button>
+          ))}
           {/* 달력에서 고른 주차 (누르면 해제) */}
           {selectedWeek && (
             <button
@@ -1864,6 +1936,7 @@ function BranchUploadTab({ isHeadOffice }) {
           rows={rows}
           isMobile={isMobile}
           summaryMode={selectedAccountId === ALL_ACCOUNTS}
+          typeFilter={typeFilter}
           onSelectWeek={handleSelectWeek}
         />
       ) : (
@@ -1923,10 +1996,12 @@ function BranchUploadTab({ isHeadOffice }) {
                       ) : (
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
                           <CloudUploadOutlinedIcon sx={{ fontSize: 32, color: "#b8c3cc" }} />
-                          <span>등록된 자료가 없습니다.</span>
-                          <span style={{ color: ACCENT, cursor: "pointer" }} onClick={openRegister}>
-                            눌러서 자료 등록
-                          </span>
+                          <span>{typeFilter ? `${typeFilter} 사진이 없습니다.` : "등록된 자료가 없습니다."}</span>
+                          {!typeFilter && (
+                            <span style={{ color: ACCENT, cursor: "pointer" }} onClick={openRegister}>
+                              눌러서 자료 등록
+                            </span>
+                          )}
                         </div>
                       )}
                     </td>
@@ -1976,7 +2051,16 @@ function BranchUploadTab({ isHeadOffice }) {
                                 borderRight: di === 6 ? `1px solid ${BORDER}` : "none",
                               }}
                             >
-                              <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                              {/* 구분 필터가 있으면 해당하지 않는 날짜는 흐리게 표시 */}
+                              <div
+                                style={{
+                                  display: "inline-flex",
+                                  flexDirection: "column",
+                                  alignItems: "center",
+                                  gap: 4,
+                                  opacity: typeFilter && plateTypeOf(row) !== typeFilter ? 0.25 : 1,
+                                }}
+                              >
                                 <FileCell
                                   compact
                                   file={fileOf(row, "plate")}
@@ -2285,8 +2369,16 @@ function BranchUploadTab({ isHeadOffice }) {
             ListboxProps={{ style: { fontSize: "12px" } }}
             sx={{ mt: 1 }}
           />
-          {/* 다운로드 기간 (시작일 ~ 종료일, 달을 넘겨도 선택 가능, 식단표는 기간에 걸친 주의 것 포함) */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14 }}>
+          {/* 다운로드 기간 (시작일 ~ 종료일, 달을 넘겨도 선택 가능, 식단표는 기간에 걸친 주의 것 포함 / 모바일은 위아래로 배치) */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: isMobile ? "column" : "row",
+              alignItems: isMobile ? "stretch" : "center",
+              gap: isMobile ? 14 : 8,
+              marginTop: 14,
+            }}
+          >
             <KoreanDateField
               size="small"
               label="시작일"
@@ -2294,9 +2386,9 @@ function BranchUploadTab({ isHeadOffice }) {
               onChange={(e) => setScopeDialog((d) => ({ ...d, startDate: e.target.value }))}
               inputProps={{ max: scopeDialog.endDate || undefined }}
               InputLabelProps={{ shrink: true }}
-              sx={{ flex: 1, ...inputBoxSx, ...accountLabelSx }}
+              sx={dateFieldSx}
             />
-            <span style={{ color: SUB }}>~</span>
+            {!isMobile && <span style={{ color: SUB }}>~</span>}
             <KoreanDateField
               size="small"
               label="종료일"
@@ -2304,7 +2396,7 @@ function BranchUploadTab({ isHeadOffice }) {
               onChange={(e) => setScopeDialog((d) => ({ ...d, endDate: e.target.value }))}
               inputProps={{ min: scopeDialog.startDate || undefined }}
               InputLabelProps={{ shrink: true }}
-              sx={{ flex: 1, ...inputBoxSx, ...accountLabelSx }}
+              sx={dateFieldSx}
             />
           </div>
           <div style={{ fontSize: 12, color: "#9aa6b1", marginTop: 8, lineHeight: 1.6 }}>

@@ -482,6 +482,14 @@ export default function ProfitLossTableTab() {
     })
     .filter((h) => h.cols.length > 0);
 
+  // 화면 표에서만 숨기는 컬럼 (엑셀은 filteredHeaders를 사용하므로 그대로 출력된다. 배열을 비우면 화면에 다시 표시)
+  const screenHiddenCols = ["판장금", "총 영업이익"];
+
+  // 화면 표에 표시할 헤더 구조
+  const screenHeaders = filteredHeaders
+    .map((h) => ({ ...h, cols: h.cols.filter((col) => !screenHiddenCols.includes(col)) }))
+    .filter((h) => h.cols.length > 0);
+
   // 생계비/일반식대(기본 컬럼)와 생계비(2)/일반식대(2)(강남의 인천강남 병합분)가 모두 없는
   // 월은 합계 계산 대상에서 제외한다. (2026년 5월분부터 강남은 자체 금액까지 전부
   // living_cost2/basic_cost2로만 저장되어 living_cost/basic_cost가 0이 되므로, (2) 필드도 함께 확인해야
@@ -2761,7 +2769,7 @@ export default function ProfitLossTableTab() {
                   <th className="sticky-col sticky-header" rowSpan={2} style={{ zIndex: 7 }}>
                     월
                   </th>
-                  {filteredHeaders.flatMap((h) =>
+                  {screenHeaders.flatMap((h) =>
                     h.group
                       ? [
                           <th key={h.group} colSpan={h.cols.length}>
@@ -2784,7 +2792,7 @@ export default function ProfitLossTableTab() {
                   )}
                 </tr>
                 <tr>
-                  {filteredHeaders
+                  {screenHeaders
                     .filter((h) => h.group)
                     .flatMap((h) =>
                       h.cols.map((c) => (
@@ -2821,7 +2829,7 @@ export default function ProfitLossTableTab() {
                       >
                         합계
                       </td>
-                      {filteredHeaders.flatMap((h) =>
+                      {screenHeaders.flatMap((h) =>
                         h.cols.map((col) => {
                           const field = fieldMap[col]?.value;
                           const isNote = field === noteField;
@@ -2849,7 +2857,7 @@ export default function ProfitLossTableTab() {
                       )}
                     </tr>
                     <tr style={{ background: "#fff9e6" }}>
-                      {filteredHeaders.flatMap((h) =>
+                      {screenHeaders.flatMap((h) =>
                         h.cols.map((col) => {
                           const ratioField = fieldMap[col]?.ratio;
                           return (
@@ -2876,7 +2884,7 @@ export default function ProfitLossTableTab() {
                         {r.month}월
                       </td>
 
-                      {filteredHeaders.flatMap((h) =>
+                      {screenHeaders.flatMap((h) =>
                         h.cols.map((col) => {
                           const field = fieldMap[col]?.value;
 
@@ -3010,7 +3018,7 @@ export default function ProfitLossTableTab() {
                     </tr>
 
                     <tr>
-                      {filteredHeaders.flatMap((h) =>
+                      {screenHeaders.flatMap((h) =>
                         h.cols.map((col) => {
                           const ratioField = fieldMap[col]?.ratio;
                           const isNote = fieldMap[col]?.value === noteField;

@@ -482,8 +482,9 @@ export default function ProfitLossTableTab() {
     })
     .filter((h) => h.cols.length > 0);
 
-  // 화면 표에서만 숨기는 컬럼 (엑셀은 filteredHeaders를 사용하므로 그대로 출력된다. 배열을 비우면 화면에 다시 표시)
-  const screenHiddenCols = ["판장금", "총 영업이익"];
+  // 로그인 계정에 따라 손익표 화면에서만 숨기는 컬럼
+  const canViewPayback = ["ceo", "hh2"].includes(localStorage.getItem("user_id"));
+  const screenHiddenCols = canViewPayback ? [] : ["판장금", "총 영업이익"];
 
   // 화면 표에 표시할 헤더 구조
   const screenHeaders = filteredHeaders

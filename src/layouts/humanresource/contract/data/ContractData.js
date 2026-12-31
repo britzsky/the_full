@@ -24,6 +24,23 @@ export default function useContractData() {
   // 작성 탭에서 선택한 거래처의 파출 직원 목록 (기준월별)
   const [dispatchList, setDispatchList] = useState([]);
 
+  // 시급제 근무타입 순번 목록 (직원의 idx가 여기 있으면 급여(salary) 값이 월급이 아니라 시급)
+  const [hourlyWorkIdxs, setHourlyWorkIdxs] = useState([]);
+
+  // 이름이 "시급"으로 시작하는 근무타입 조회 (인건비 계산과 같은 기준, 화면 진입 시 1회)
+  useEffect(() => {
+    api
+      .get("/Operate/AccountMemberWorkSystemList")
+      .then((res) =>
+        setHourlyWorkIdxs(
+          (res.data || [])
+            .filter((row) => String(row.work_system || "").startsWith("시급"))
+            .map((row) => String(row.idx))
+        )
+      )
+      .catch((err) => console.error("AccountMemberWorkSystemList 조회 실패:", err));
+  }, []);
+
   // 거래처 목록 조회 (화면 진입 시 1회)
   useEffect(() => {
     api
@@ -215,6 +232,7 @@ export default function useContractData() {
 
   return {
     accountList,
+    hourlyWorkIdxs,
     contractRows,
     memberList,
     setMemberList,

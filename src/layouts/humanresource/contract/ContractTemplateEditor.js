@@ -6,7 +6,7 @@ import { TextField } from "@mui/material";
 import Swal from "sweetalert2";
 import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
-import ContractForm from "./ContractForm";
+import ContractForm, { SCHOOL_TOKEN, applySchoolLines } from "./ContractForm";
 import { DISPATCH_FIELDS } from "./dispatchTerms";
 
 // 조항 본문에 쓸 수 있는 값 자리 안내 (ERP에서는 노란 입력칸, PDF에서는 계약서 값으로 바뀜)
@@ -26,6 +26,7 @@ const TOKEN_GUIDE = [
   ["{{ot_table}}", "연장·야간·휴일근로 표 (한 줄에 단독)"],
   ["{{pay_table}}", "임금 구성항목 표 (한 줄에 단독)"],
   ["{{sign}}", "근로자 성명·서명칸 (줄 오른쪽)"],
+  [SCHOOL_TOKEN, "학교 거래처 계약서에만 넣을 줄 (줄 맨 앞, 예: {{학교}}□ 내용)"],
 ];
 
 const DISPATCH_TOKEN_GUIDE = [
@@ -33,6 +34,7 @@ const DISPATCH_TOKEN_GUIDE = [
     ["contract_period", "week_work_days", "start_time", "end_time", "job_name", "work_place", "name"]
       .some((key) => token === `{{${key}}}`)
   ),
+  TOKEN_GUIDE.find(([token]) => token === SCHOOL_TOKEN),
   ["{{base_pay}}", "임금 금액"],
   ["{{wage_hour}}", "시급 선택"],
   ["{{break_minutes}}", "오전·오후 휴게시간"],
@@ -100,7 +102,10 @@ function ContractTemplateEditor({ clauses, info, corType, onCorTypeChange, previ
       html:
         `<b>${CORP_LABELS[corType]}</b> 양식입니다.<br/>` +
         `서명 전 ${CORP_LABELS[corType]} 계약서 <b>${info.unsigned_count || 0}건</b>에도 바로 반영됩니다.` +
-        "<br/>서명이 끝난 계약서(서명본 PDF)는 바뀌지 않습니다.",
+        "<br/>서명이 끝난 계약서(서명본 PDF)는 바뀌지 않습니다." +
+        (draft.some((row) => String(row.body || "").includes(SCHOOL_TOKEN))
+          ? `<br/>${SCHOOL_TOKEN} 줄은 학교 거래처 계약서에만 들어갑니다.`
+          : ""),
       icon: "question",
       showCancelButton: true,
       confirmButtonText: "저장",
@@ -235,7 +240,13 @@ function ContractTemplateEditor({ clauses, info, corType, onCorTypeChange, previ
 
       {/* 미리보기: 편집 중인 조항으로 그린 실제 양식 (예시 값) */}
       {view === "preview" && (
-        <ContractForm form={previewForm} onChange={() => {}} readOnly dispatch={dispatch} clauses={draft} />
+        <ContractForm
+          form={previewForm}
+          onChange={() => {}}
+          readOnly
+          dispatch={dispatch}
+          clauses={applySchoolLines(draft, true, " (학교만 표시)")}
+        />
       )}
       </MDBox>
     </>

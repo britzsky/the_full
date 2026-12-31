@@ -9,7 +9,13 @@ import MDBox from "components/MDBox";
 import MDButton from "components/MDButton";
 import DashboardLayout from "examples/LayoutContainers/DashboardLayout";
 import DashboardNavbar from "examples/Navbars/DashboardNavbar";
-import ContractForm, { formatMoney, PAY_KEYS, sumPay } from "./ContractForm";
+import ContractForm, {
+  applySchoolLines,
+  formatMoney,
+  PAY_KEYS,
+  sumPay,
+  wageUnitValues,
+} from "./ContractForm";
 import ContractTemplateEditor from "./ContractTemplateEditor";
 import { DEFAULT_DISPATCH_TERMS } from "./dispatchTerms";
 import useContractData from "./data/ContractData";
@@ -179,6 +185,9 @@ const toFormValues = (row) => {
       phone: row.phone || "",
       ...JSON.parse(row.dispatch_terms || "{}"),
     };
+  } else {
+    // 직원 계약서는 시급제일 때만 임금 단위(wage_unit)가 저장되어 있음
+    next.dispatch_terms = JSON.parse(row.dispatch_terms || "{}");
   }
   return next;
 };
@@ -308,6 +317,7 @@ function ContractManager() {
   // 거래처·계약서·직원 조회와 저장·삭제 API (data/ContractData.js)
   const {
     accountList,
+    hourlyWorkIdxs,
     contractRows,
     memberList,
     setMemberList,
@@ -366,6 +376,18 @@ function ContractManager() {
   const isDispatch = (isBulk ? bulkTab : form.member_type) === "파출";
   const writeTemplate = templates[isDispatch ? 3 : form.cor_type === "2" ? 2 : 1];
   const dispatchTemplateUnavailable = isDispatch && !writeTemplate.clauses.length;
+  // 작성 중인 계약서의 거래처별 학교 여부 (일괄 작성은 담은 대상자들의 거래처, 없으면 선택한 거래처)
+  const bulkAccountIds = isBulk ? Object.values(bulkTargets).map((t) => t.account_id) : [];
+  const schoolFlags = (bulkAccountIds.length ? bulkAccountIds : [form.account_id]).map(
+    (id) =>
+      accountList.find((row) => String(row.account_id) === String(id))?.account_type === "학교"
+  );
+  // 학교 전용 줄을 거래처에 맞춘 조항 (실제 저장된 계약서는 서버가 거래처마다 같은 기준으로 넣음)
+  const writeClauses = applySchoolLines(
+    writeTemplate.clauses,
+    schoolFlags.includes(true),
+    schoolFlags.includes(false) ? " (학교만 표시)" : ""
+  );
 
   // 파출 직원별 가장 최근 기준월 1건 (조회 결과가 최신월 순이라 최근 기준월 파출부터 표시)
   const latestDispatch = dispatchList.filter(
@@ -439,6 +461,12 @@ function ContractManager() {
     }
   };
 
+  // 직원·채용 정보에 등록된 시급 (근무타입이 시급인 직원의 급여 값, 월급제이거나 미등록이면 빈 값)
+  const isHourlyMember = (member) =>
+    member.member_type === "직원" && hourlyWorkIdxs.includes(String(member.idx));
+  const registeredHourlyPay = (member) =>
+    isHourlyMember(member) ? formatMoney(member.salary || "") : "";
+
   // 작성 탭 직원 선택 처리 (성명·주민등록번호·주소·시업/종업 시각·종사업무를 직원·파출 정보로 채움)
   const handleMemberSelect = (member) => {
     if (!member) {
@@ -469,8 +497,14 @@ function ContractManager() {
         workPlace = COMPANY_PLACES[Number(corType) - 1];
       }
 
+      // 임금 단위는 직원의 근무타입을 따름 (시급제는 등록된 시급을 채우고, 시급제에서 월급제 직원으로 바꾸면 월급 표로 되돌림)
+      let wage = {};
+      if (isHourlyMember(member)) wage = wageUnitValues(true, registeredHourlyPay(member));
+      else if (base.dispatch_terms?.wage_unit === "시" && !dispatch) wage = wageUnitValues(false);
+
       return {
         ...base,
+        ...wage,
         member_id: member.member_id,
         member_type: member.member_type,
         contract_kind: dispatch && changedForm ? "계약직" : base.contract_kind,
@@ -479,7 +513,9 @@ function ContractManager() {
         name: member.name || "",
         rrn: member.rrn || "",
         address: member.address || "",
-        dispatch_terms: dispatch ? { ...base.dispatch_terms, phone: member.phone || "" } : {},
+        dispatch_terms: dispatch
+          ? { ...base.dispatch_terms, phone: member.phone || "" }
+          : wage.dispatch_terms || {},
         // 작성일자는 실입사일 전날, 계약 시작일은 실입사일 (실입사일이 없으면 입력값 유지)
         contract_dt: dayBefore(member.act_join_dt) || base.contract_dt,
         contract_start_dt: member.act_join_dt || base.contract_start_dt,
@@ -720,6 +756,22 @@ function ContractManager() {
     // 일괄 작성은 성명을 대상자 목록에서 가져오므로 계약기간만 확인
     if (alertMissing(false)) return;
 
+    // 시급제 일괄 작성에서 시급 칸을 비우면 대상자별 등록 시급을 쓰므로, 등록된 시급이 없는 대상자가 있으면 저장하지 않음
+    const bulkHourly = !isDispatch && form.dispatch_terms?.wage_unit === "시";
+    const noHourlyPay =
+      bulkHourly && !form.base_pay ? targets.filter((t) => !registeredHourlyPay(t)) : [];
+    if (noHourlyPay.length) {
+      Swal.fire(
+        "시급 확인",
+        `등록된 시급이 없는 대상자입니다: ${noHourlyPay.map((t) => t.name).join(", ")}<br/>` +
+        "시급을 직접 입력하거나 대상자에서 빼 주세요.",
+        "warning"
+      );
+      return;
+    }
+    // 고른 임금 단위와 직원 정보의 근무타입이 다른 대상자 (저장 전 안내용)
+    const wageMismatch = isDispatch ? [] : targets.filter((t) => isHourlyMember(t) !== bulkHourly);
+
     // 주민등록번호가 없으면 앱 본인 확인(생년월일 6자리)이 안 되므로 저장 전에 알림
     const noRrn = targets.filter((t) => !String(t.rrn || "").trim()).map((t) => t.name);
     // 본사 직원은 생년월일 6자리만 있어 주민등록번호 뒷자리를 저장 후 입력해야 함
@@ -732,6 +784,11 @@ function ContractManager() {
         (noRrn.length
           ? `<br/><br/><b style="color:#c0392b">주민등록번호 없음: ${noRrn.join(", ")}</b>` +
           "<br/>저장 후 계약서를 열어 주민등록번호를 입력해야 앱에서 확인할 수 있습니다."
+          : "") +
+        (wageMismatch.length
+          ? `<br/><br/><b style="color:#c0392b">${bulkHourly ? "월급제" : "시급제"} 직원: ${wageMismatch
+            .map((t) => t.name)
+            .join(", ")}</b><br/>지금은 모두 ${bulkHourly ? "시급" : "월급"} 계약서로 저장됩니다.`
           : "") +
         (headOfficeNames.length
           ? `<br/><br/><b style="color:#c0392b">주민등록번호 뒷자리 없음: ${headOfficeNames.join(", ")}</b>` +
@@ -769,6 +826,12 @@ function ContractManager() {
         contract_start_dt: t.act_join_dt || form.contract_start_dt,
         job_name:
           (isDispatch && form.job_name) || POSITION_LABELS[t.position_type] || t.dept_name || "",
+        // 시급제에서 시급 칸을 비웠으면 대상자별 등록 시급으로 저장
+        ...(bulkHourly &&
+          !form.base_pay && {
+          base_pay: registeredHourlyPay(t),
+          total_pay: registeredHourlyPay(t),
+        }),
         ...(isDispatch && {
           dispatch_terms: { ...form.dispatch_terms, phone: t.phone || "" },
           work_place: form.work_place || t.account_name,
@@ -1624,7 +1687,7 @@ function ContractManager() {
                     readOnly={isSigned}
                     bulk={isBulk}
                     dispatch={isDispatch}
-                    clauses={writeTemplate.clauses}
+                    clauses={writeClauses}
                   />
                 )}
               </MDBox>

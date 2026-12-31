@@ -175,6 +175,29 @@ const sumBreakHours = (form) => {
 export const sumPay = (form) =>
   PAY_KEYS.reduce((sum, key) => sum + (Number(String(form[key] ?? "").replace(/,/g, "")) || 0), 0);
 
+// 직원 계약서의 임금 단위를 바꿀 때 함께 채우는 값 (금액 칸을 비워 월급 금액이 시급으로 남지 않게 하고, 시급제는 1개월 소정근로시간도 비움)
+export const wageUnitValues = (hourly, basePay = "") => ({
+  dispatch_terms: hourly ? { wage_unit: "시" } : {},
+  ...Object.fromEntries(PAY_KEYS.map((key) => [key, ""])),
+  base_pay: basePay,
+  ...(hourly && { month_work_hours: "" }),
+});
+
+// 조항 본문에서 학교 거래처 계약서에만 넣을 줄 앞에 쓰는 표시 (서버 ContractHtmlBuilder.SCHOOL_TOKEN과 같은 값)
+export const SCHOOL_TOKEN = "{{학교}}";
+
+// 학교 전용 줄 정리: 학교는 표시만 지워 일반 문구로 보여주고, 그 외 거래처는 그 줄을 뺀다
+// note: 학교 전용임을 알려야 하는 화면(양식 미리보기, 학교와 다른 거래처를 함께 담은 일괄 작성)에서 줄 끝에 붙이는 안내
+export const applySchoolLines = (clauses, school, note = "") =>
+  clauses.map((clause) => ({
+    ...clause,
+    body: String(clause.body || "")
+      .split("\n")
+      .filter((line) => school || !line.includes(SCHOOL_TOKEN))
+      .map((line) => (line.includes(SCHOOL_TOKEN) ? line.replace(SCHOOL_TOKEN, "") + note : line))
+      .join("\n"),
+  }));
+
 function ContractForm({ form, onChange, readOnly, bulk, dispatch, clauses, onClausesChange }) {
   // 조항 글자 편집 모드 (계약서 양식 탭: 조항 제목·본문을 양식 안에서 바로 수정)
   const editable = Boolean(onClausesChange);
@@ -222,6 +245,13 @@ function ContractForm({ form, onChange, readOnly, bulk, dispatch, clauses, onCla
   const wageUnit = form.base_pay ? dispatchTerms.wage_unit : form.dispatch_terms?.wage_unit;
   const updateDispatchTerms = (values) =>
     onChange("dispatch_terms", { ...form.dispatch_terms, ...values });
+
+  // 직원 계약서의 시급제 여부 (시급 금액은 base_pay에 입력)
+  const hourly = !dispatch && form.dispatch_terms?.wage_unit === "시";
+
+  // 임금 단위(월급·시급) 직접 변경 처리
+  const changeWageUnit = (value) =>
+    Object.entries(wageUnitValues(value === "시")).forEach(([key, next]) => onChange(key, next));
 
   // 원본의 선택지는 모두 표시하고 선택한 항목에 원 또는 점을 표시한다.
   const dispatchOption = (key, value, label = value, mark = false, selected = dispatchTerms[key] === value, circle = true) => {
@@ -481,6 +511,37 @@ function ContractForm({ form, onChange, readOnly, bulk, dispatch, clauses, onCla
     </table>
   );
 
+  // 제7조 임금 영역: 월급·시급 선택과 임금 구성항목 표 (시급제는 표 대신 시급 한 줄)
+  const paySection = (
+    <>
+      {!readOnly && (
+        <select
+          value={hourly ? "시" : "월"}
+          aria-label="임금 단위"
+          onChange={(e) => changeWageUnit(e.target.value)}
+          style={{ fontSize: 13, padding: "1px 2px", marginLeft: 18 }}
+        >
+          <option value="월">월급</option>
+          <option value="시">시급</option>
+        </select>
+      )}
+      {hourly ? (
+        <div style={{ margin: "4px 0 4px 18px" }}>
+          시급 :{" "}
+          {input("base_pay", bulk ? 130 : 85, {
+            money: true,
+            label: "시급",
+            // 일괄 작성에서 비워 두면 대상자마다 직원 정보에 등록된 시급으로 저장
+            placeholder: bulk ? "직원별 등록 시급" : "",
+          })}
+          원
+        </div>
+      ) : (
+        payTable
+      )}
+    </>
+  );
+
   // 조항 본문의 값 자리({{항목}})를 입력칸·표시값으로 바꾸는 함수
   const renderToken = (key, idx) => {
     if (dispatch && dispatchChoices[key]) {
@@ -659,10 +720,12 @@ function ContractForm({ form, onChange, readOnly, bulk, dispatch, clauses, onCla
 
   // 조항 본문 한 줄 그리기 (표 자리, 서명 자리, □ 줄 들여쓰기)
   // labelWidth: 조항 안 가장 긴 항목명 폭(em), "□ 항목 : 내용" 줄은 항목명을 이 폭에 맞춰 콜론 위치를 정렬
-  const renderLine = (line, labelWidth = 0) => {
+  const renderLine = (text, labelWidth = 0) => {
+    // 시급제는 제3조의 1개월 소정근로시간을 표시하지 않음 (서버 ContractHtmlBuilder와 같은 규칙)
+    const line = hourly ? text.replace(/,?\s*1개월\s*\{\{month_work_hours\}\}\s*시간/, "") : text;
     const trimmed = line.trim();
     if (trimmed === "{{ot_table}}") return otTable;
-    if (trimmed === "{{pay_table}}") return payTable;
+    if (trimmed === "{{pay_table}}") return paySection;
     const hasSign = line.includes("{{sign}}");
     const labelMatch = !hasSign && labelWidth > 0 ? LABEL_LINE.exec(line) : null;
     const content = renderTextTokens(labelMatch ? labelMatch[2] : line.replace("{{sign}}", ""));
